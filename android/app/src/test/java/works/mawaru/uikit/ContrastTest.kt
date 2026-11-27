@@ -85,8 +85,9 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             "home" -> HomeScreen(onOpenPage = {}, onOpenEditor = {})
             "page" -> PageScreen(onBack = {})
             "editor" -> EditorScreen(onClose = {})
+            // 押し出された側は沈んでいて読む対象ではないので、文字のない面にする
             "drawer" -> PushDrawer(open = true, onClose = {}, drawer = { SampleRows() }) {
-                HomeScreen(onOpenPage = {}, onOpenEditor = {})
+                Box(Modifier.fillMaxSize().background(Mw.colors.panel))
             }
             "sheet" -> {
                 val nav = rememberSheetNav("root")
