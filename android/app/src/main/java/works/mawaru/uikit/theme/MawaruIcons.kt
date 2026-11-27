@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.dp
 /*
  * アイコン：Material Symbols Rounded（weight 400 / grade 0 / 24dp）。Google 公式、Apache License 2.0。
  * 角の丸い字形が Allo の丸みと合うので Rounded を使う。Android 標準の Icon() にそのまま渡せる ImageVector。
- * 出どころ：npm @material-symbols/svg-400 0.49.0 の rounded/*.svg（パスをそのまま写したもの）。
+ * 出どころ：npm @material-symbols/svg-400 0.49.0 の rounded フォルダの SVG（パスをそのまま写したもの）。
  * タブは Material のナビゲーションバーと同じく、選ばれているときだけ塗り（Filled）にする。
  */
 object MawaruIcons {
