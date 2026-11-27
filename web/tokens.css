@@ -77,6 +77,8 @@
   --mw-empty-icon: 48px;
   --mw-spinner: 32px;
   --mw-spinner-small: 20px;
+  --mw-badge-inset: 6px;
+  --mw-badge-drop: 8px;
   --mw-font: "Noto Sans JP", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: 0.48; } }
