@@ -13,15 +13,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
 import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
@@ -125,19 +125,19 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         rule.waitForIdle()
 
         val name = "$scene-${if (dark) "dark" else "light"}"
-        runCatching { save(rule.onRoot().captureToImage(), name) }
+        val shot = rule.runOnIdle { screenshot() }
+        save(shot, name)
 
         val matcher = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
-        val all = rule.onAllNodes(matcher, useUnmergedTree = true)
-        val nodes = all.fetchSemanticsNodes()
+        val nodes = rule.onAllNodes(matcher, useUnmergedTree = true).fetchSemanticsNodes()
         val problems = mutableListOf<String>()
         var checked = 0
         var worst = Double.MAX_VALUE
-        nodes.forEachIndexed { i, node ->
+        nodes.forEach { node ->
             val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
-            if (text.isBlank() || node.size.width < 4 || node.size.height < 4 || isDisabled(node)) return@forEachIndexed
-            val image = runCatching { all[i].captureToImage() }.getOrNull() ?: return@forEachIndexed
-            val r = measure(image)
+            if (text.isBlank() || node.size.width < 4 || node.size.height < 4 || isDisabled(node)) return@forEach
+            val crop = rule.runOnIdle { crop(shot, node) } ?: return@forEach
+            val r = measure(crop)
             checked++
             worst = min(worst, r)
             if (r < MIN_RATIO) problems += "「$text」 %.2f".format(r)
@@ -161,7 +161,9 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             }
         }
         rule.waitForIdle()
-        val r = measure(rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(androidx.compose.ui.text.AnnotatedString("Invisible"))), useUnmergedTree = true).captureToImage())
+        val shot = rule.runOnIdle { screenshot() }
+        val node = rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(androidx.compose.ui.text.AnnotatedString("Invisible"))), useUnmergedTree = true).fetchSemanticsNode()
+        val r = measure(rule.runOnIdle { crop(shot, node) }!!)
         if (r >= MIN_RATIO) fail("検査が見えない文字を見逃しました（比 %.2f）".format(r))
     }
 
@@ -175,8 +177,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
     }
 
     /** 文字の範囲の画素から「下の色（最も多い色）」と「文字の色（下の色と最も差がある色）」を取り、比を返す */
-    private fun measure(image: ImageBitmap): Double {
-        val bmp = image.asAndroidBitmap()
+    private fun measure(bmp: Bitmap): Double {
         val w = bmp.width
         val h = bmp.height
         val px = IntArray(w * h)
@@ -198,10 +199,46 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
 
     private fun contrast(a: Double, b: Double) = (max(a, b) + 0.05) / (min(a, b) + 0.05)
 
-    private fun save(image: ImageBitmap, name: String) {
+    private fun save(bmp: Bitmap, name: String) {
         val dir = File("build/contrast").apply { mkdirs() }
-        File(dir, "$name.png").outputStream().use {
-            image.asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** 画面に出ているすべての窓（本体・ダイアログ・メニュー・シート）を、重なり順に1枚へ描く */
+    private fun windowRoots(): List<View> {
+        val cls = Class.forName("android.view.WindowManagerGlobal")
+        val inst = cls.getMethod("getInstance").invoke(null)
+        val field = cls.getDeclaredField("mViews").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        return (field.get(inst) as List<View>).toList().filter { it.isShown && it.width > 0 && it.height > 0 }
+    }
+
+    private fun screenshot(): Bitmap {
+        val roots = windowRoots()
+        check(roots.isNotEmpty()) { "窓が見つかりません" }
+        val dm = roots.first().resources.displayMetrics
+        val bmp = Bitmap.createBitmap(dm.widthPixels, dm.heightPixels, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        canvas.drawColor(android.graphics.Color.BLACK)
+        val loc = IntArray(2)
+        roots.forEach { v ->
+            v.getLocationOnScreen(loc)
+            canvas.save()
+            canvas.translate(loc[0].toFloat(), loc[1].toFloat())
+            v.draw(canvas)
+            canvas.restore()
         }
+        return bmp
+    }
+
+    /** 文字の範囲を切り出す（画面の外にはみ出す部分は切り詰める） */
+    private fun crop(shot: Bitmap, node: SemanticsNode): Bitmap? {
+        val p = node.layoutInfo.coordinates.positionOnScreen()
+        val x0 = p.x.toInt().coerceIn(0, shot.width)
+        val y0 = p.y.toInt().coerceIn(0, shot.height)
+        val x1 = (p.x + node.size.width).toInt().coerceIn(0, shot.width)
+        val y1 = (p.y + node.size.height).toInt().coerceIn(0, shot.height)
+        if (x1 - x0 < 4 || y1 - y0 < 4) return null
+        return Bitmap.createBitmap(shot, x0, y0, x1 - x0, y1 - y0)
     }
 }
