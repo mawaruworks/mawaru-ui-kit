@@ -11,9 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +26,7 @@ import works.mawaru.uikit.containers.BarTitle
 import works.mawaru.uikit.containers.MawaruDialog
 import works.mawaru.uikit.containers.MawaruDock
 import works.mawaru.uikit.containers.MawaruFrame
+import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
@@ -38,7 +36,7 @@ import works.mawaru.uikit.theme.Mw
 fun PageScreen(onBack: () -> Unit) {
     MawaruFrame(
         topBar = {
-            BarIcon(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+            BarIcon(MawaruIcons.ArrowBack, "Back", onBack)
             BarTitle("Page")
         },
         bottomDock = {
@@ -94,7 +92,7 @@ fun EditorScreen(onClose: () -> Unit) {
 
     MawaruFrame(
         topBar = {
-            BarIcon(Icons.Filled.Close, "Close", requestClose)
+            BarIcon(MawaruIcons.Close, "Close", requestClose)
             BarTitle("New note")
             TextButton(onClick = onClose, enabled = dirty) {
                 Text("Save", color = if (dirty) Mw.colors.ink else Mw.colors.inkFaint)

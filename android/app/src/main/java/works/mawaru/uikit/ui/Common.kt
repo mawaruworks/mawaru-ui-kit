@@ -9,11 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Animation
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -25,14 +20,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import works.mawaru.uikit.containers.DockTab
+import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
 val CatalogTabs = listOf(
-    DockTab("Containers", Icons.Outlined.Layers, "Search containers"),
-    DockTab("Structure", Icons.Outlined.Dashboard, "Note on structure"),
-    DockTab("Motion", Icons.Outlined.Animation, "Note on motion"),
-    DockTab("Components", Icons.Outlined.Widgets, "Note on components"),
+    DockTab("Containers", MawaruIcons.Layers, MawaruIcons.LayersFilled, "Search containers"),
+    DockTab("Structure", MawaruIcons.Dashboard, MawaruIcons.DashboardFilled, "Note on structure"),
+    DockTab("Motion", MawaruIcons.Animation, MawaruIcons.AnimationFilled, "Note on motion"),
+    DockTab("Components", MawaruIcons.Widgets, MawaruIcons.WidgetsFilled, "Note on components"),
 )
 
 /** 上部バーのアイコン：枠（グレー）の上に白い丸で置く */

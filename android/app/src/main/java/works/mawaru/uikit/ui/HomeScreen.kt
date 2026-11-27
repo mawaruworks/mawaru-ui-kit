@@ -25,13 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -67,6 +60,7 @@ import works.mawaru.uikit.containers.MawaruSheet
 import works.mawaru.uikit.containers.MawaruUndoHost
 import works.mawaru.uikit.containers.PushDrawer
 import works.mawaru.uikit.containers.rememberSheetNav
+import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruMotion
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
@@ -149,11 +143,11 @@ fun HomeScreen(
                             SearchBar(query = query, onQuery = { query = it }, onBack = closeSearch)
                         } else {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                BarIcon(Icons.Filled.Menu, "Menu") { drawerOpen = true }
+                                BarIcon(MawaruIcons.Menu, "Menu") { drawerOpen = true }
                                 Spacer(Modifier.weight(1f))
-                                BarIcon(Icons.Filled.Search, "Search") { searching = true }
+                                BarIcon(MawaruIcons.Search, "Search") { searching = true }
                                 Box {
-                                    BarIcon(Icons.Filled.MoreVert, "More") { barMenu = true }
+                                    BarIcon(MawaruIcons.MoreVert, "More") { barMenu = true }
                                     MawaruMenu(
                                         expanded = barMenu,
                                         onDismiss = { barMenu = false },
@@ -250,7 +244,7 @@ private fun ContainersTab(
                     title = entries[i].name,
                     supporting = entries[i].rule,
                     trailing = {
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Mw.colors.inkFaint)
+                        Icon(MawaruIcons.ChevronRight, contentDescription = null, tint = Mw.colors.inkFaint)
                     },
                     onClick = { onPick(i) },
                 )
@@ -282,7 +276,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BarIcon(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+        BarIcon(MawaruIcons.ArrowBack, "Back", onBack)
         Row(
             Modifier
                 .weight(1f)
@@ -292,7 +286,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
                 .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.s + MawaruTokens.Space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.Search, contentDescription = null, tint = Mw.colors.inkSub, modifier = Modifier.size(MawaruTokens.Space.l + MawaruTokens.Space.xs))
+            Icon(MawaruIcons.Search, contentDescription = null, tint = Mw.colors.inkSub, modifier = Modifier.size(MawaruTokens.Space.l + MawaruTokens.Space.xs))
             Box(Modifier.weight(1f).padding(start = MawaruTokens.Space.s)) {
                 if (query.isEmpty()) Text("Search containers", style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkFaint)
                 BasicTextField(
@@ -397,7 +391,7 @@ private fun ExportSheet(onDismiss: () -> Unit) {
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(quality.getValue(f), style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub)
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = Mw.colors.inkFaint)
+                                Icon(MawaruIcons.ChevronRight, contentDescription = null, tint = Mw.colors.inkFaint)
                             }
                         },
                         onClick = {
@@ -420,7 +414,7 @@ private fun ExportSheet(onDismiss: () -> Unit) {
                         title = q,
                         selected = current,
                         trailing = {
-                            if (current) Icon(Icons.Filled.Check, contentDescription = "Selected", tint = Mw.colors.ink)
+                            if (current) Icon(MawaruIcons.Check, contentDescription = "Selected", tint = Mw.colors.ink)
                         },
                         onClick = {
                             quality = quality + (p.format to q)

@@ -46,7 +46,6 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     // Material 3 Expressive（MotionScheme.expressive など）を使うため 1.4 系を明示
     implementation("androidx.compose.material3:material3:1.4.0")
-    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.navigation:navigation-compose:2.9.5")
     implementation("androidx.core:core-ktx:1.17.0")
