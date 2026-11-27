@@ -33,9 +33,9 @@ import works.mawaru.uikit.theme.Mw
 @Composable
 fun PageScreen(onBack: () -> Unit) {
     MawaruFrame(
+        title = "Page",
         topBar = {
             BarIcon(MawaruIcons.ArrowBack, "Back", onClick = onBack)
-            BarTitle("Page")
         },
     ) {
         Column(
@@ -56,6 +56,8 @@ fun PageScreen(onBack: () -> Unit) {
                 "Pages enter from the side. Only full-screen sheets come from below",
                 "Top left is always “Back”. Never ×",
                 "Inside a page, the tabs are hidden",
+                "Scroll up and the big title tucks into the bar next to “Back”",
+                "Scroll back to the top and the big title returns",
             ).forEach {
                 Text(
                     "• $it",

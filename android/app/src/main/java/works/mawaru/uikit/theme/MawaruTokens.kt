@@ -116,5 +116,6 @@ object MawaruTokens {
         val dockIndicatorHeight = 44.dp
         val dockPadding = 8.dp
         val backdropPeek = 12.dp
+        val largeTitleHeight = 88.dp
     }
 }
