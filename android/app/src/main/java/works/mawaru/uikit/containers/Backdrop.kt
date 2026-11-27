@@ -1,7 +1,5 @@
 package works.mawaru.uikit.containers
 
-import android.os.Build
-import android.view.RoundedCorner
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -24,7 +22,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -49,8 +46,7 @@ private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 /**
  * 「奥へ下がる」見た目（シートとドロワーで共通）：[progress] に合わせて [BACKDROP_SCALE] まで縮み、[lift] だけ下がる。
- * 角は画面の角と同じなめらかな形で、ページと一緒に縮むので画面の角より少しだけ小さくなる（iOS と同じ：0.92 倍で約 48dp）。
- * 画面の角が取れない端末は [MawaruTokens.Radius.backdrop]。
+ * 角は縮んだ見た目で全画面シートの上の角（[MawaruTokens.Radius.sheet] 38dp）と同じ丸さ。画面の角（Pixel 9 Pro は 52dp）より小さく、なめらかな形。
  * 縮む中心は [origin]。progress は指や標準の動きに追従する値をそのまま渡す（自前のアニメーションは足さない）。
  */
 @Composable
@@ -59,14 +55,6 @@ fun Modifier.recede(
     origin: TransformOrigin = TransformOrigin(0.5f, 0f),
     lift: Dp = 0.dp,
 ): Modifier {
-    val density = LocalDensity.current
-    val view = LocalView.current
-    val screenCorner = with(density) {
-        val px = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            view.rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)?.radius ?: 0
-        } else 0
-        px.toDp()
-    }
     return graphicsLayer {
         val p = progress().coerceIn(0f, 1f)
         if (p <= 0f) return@graphicsLayer
@@ -75,8 +63,8 @@ fun Modifier.recede(
         scaleY = s
         transformOrigin = origin
         translationY = lift.toPx() * p
-        val corner = (if (screenCorner > 0.dp) screenCorner else MawaruTokens.Radius.backdrop).toPx()
-        shape = SmoothRectShape(corner)
+        // 縮んだ見た目で、全画面シートの上の角（Radius.sheet 38dp）と同じ丸さ。縮むぶんは切り抜く角を大きくして打ち消す
+        shape = SmoothRectShape(MawaruTokens.Radius.sheet.toPx() / s)
         clip = true
     }
 }
