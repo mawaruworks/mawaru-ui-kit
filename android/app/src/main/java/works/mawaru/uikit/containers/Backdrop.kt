@@ -49,7 +49,7 @@ private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 /**
  * 「奥へ下がる」見た目（シートとドロワーで共通）：[progress] に合わせて [BACKDROP_SCALE] まで縮み、[lift] だけ下がる。
- * 角は縮んでも画面の角と同じ丸さ・同じなめらかな形のまま（縮めるぶん、切り抜く角を大きくして打ち消す）。
+ * 角は画面の角と同じなめらかな形で、ページと一緒に縮むので画面の角より少しだけ小さくなる（iOS と同じ：0.92 倍で約 48dp）。
  * 画面の角が取れない端末は [MawaruTokens.Radius.backdrop]。
  * 縮む中心は [origin]。progress は指や標準の動きに追従する値をそのまま渡す（自前のアニメーションは足さない）。
  */
@@ -76,7 +76,7 @@ fun Modifier.recede(
         transformOrigin = origin
         translationY = lift.toPx() * p
         val corner = (if (screenCorner > 0.dp) screenCorner else MawaruTokens.Radius.backdrop).toPx()
-        shape = SmoothRectShape(corner / s)
+        shape = SmoothRectShape(corner)
         clip = true
     }
 }

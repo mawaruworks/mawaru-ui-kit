@@ -277,13 +277,15 @@ fun <T> MawaruSheet(
     // 段のあるシート：今どれだけ全画面に近いか（0＝半分、1＝全画面）。シートの位置（標準の SheetState）から出す
     val density = LocalDensity.current
     val windowHeight = LocalWindowInfo.current.containerSize.height.toFloat()
-    val statusTop = WindowInsets.statusBars.getTop(density).toFloat()
-    val attach by remember(detents, windowHeight, statusTop) {
+    // 段のあるシートの上の空き：ステータスバーの高さ＋のぞき分。全画面でもここで止まる（iOS と同じ）
+    val topGap = with(density) { WindowInsets.statusBars.getTop(density) + MawaruTokens.Layout.backdropPeek.roundToPx() }.toFloat()
+    val attach by remember(detents, windowHeight, topGap) {
         derivedStateOf {
             if (!detents) return@derivedStateOf 0f
+            // シートの位置は上の空きを除いた範囲で測られる：全画面＝0、半分＝その範囲の半分
             val offset = runCatching { state.requireOffset() }.getOrNull() ?: return@derivedStateOf 0f
-            val half = windowHeight / 2f
-            ((half - offset) / (half - statusTop).coerceAtLeast(1f)).coerceIn(0f, 1f)
+            val half = ((windowHeight - topGap) / 2f).coerceAtLeast(1f)
+            ((half - offset) / half).coerceIn(0f, 1f)
         }
     }
     // 全画面まで引き上げるにつれて、後ろのページを奥へ下げる（iOS の全画面シート）。段のあるシートだけ
@@ -317,8 +319,8 @@ fun <T> MawaruSheet(
             )
         },
         // 段のあるシートは iOS と同じく一番上までは行かず、ステータスバーの下に少し隙間を残して止まる
-        // （奥へ下がった後ろのページの頭がのぞく）。上に透明な余白を足して、そのぶん見える面を短くする
-        modifier = if (detents) Modifier.padding(top = MawaruTokens.Layout.backdropPeek) else Modifier.padding(start = inset, end = inset, bottom = inset),
+        // （奥へ下がった後ろのページの頭がのぞく）。シートが動ける範囲の上端を「ステータスバー＋のぞき分」まで下げる
+        modifier = if (detents) Modifier.padding(top = with(density) { topGap.toDp() }) else Modifier.padding(start = inset, end = inset, bottom = inset),
         containerColor = Mw.colors.raised,
         contentColor = Mw.colors.ink,
         tonalElevation = 0.dp,
