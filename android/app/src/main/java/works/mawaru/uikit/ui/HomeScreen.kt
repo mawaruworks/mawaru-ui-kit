@@ -296,7 +296,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
                 .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.s + MawaruTokens.Space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(MawaruIcons.Search, contentDescription = null, tint = Mw.colors.inkSub, modifier = Modifier.size(MawaruTokens.Space.l + MawaruTokens.Space.xs))
+            Icon(MawaruIcons.Search, contentDescription = null, tint = Mw.colors.inkSub, modifier = Modifier.size(24.dp))
             Box(Modifier.weight(1f).padding(start = MawaruTokens.Space.s)) {
                 if (query.isEmpty()) Text("Search containers", style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkSub)
                 BasicTextField(

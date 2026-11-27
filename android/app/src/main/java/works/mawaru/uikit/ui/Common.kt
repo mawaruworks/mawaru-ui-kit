@@ -50,7 +50,7 @@ fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClic
             .padding(horizontal = if (shape == CircleShape) MawaruTokens.Space.s else 0.dp)
             .size(40.dp),
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(MawaruTokens.Space.l + MawaruTokens.Space.xs))
+        Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp))
     }
 }
 
