@@ -42,7 +42,7 @@ fun PageScreen(onBack: () -> Unit) {
             BarTitle("Page")
         },
         bottomDock = {
-            MawaruDock(tabs = CatalogTabs, selected = 0, onSelect = {}, status = null, badges = emptySet(), showTabs = false)
+            MawaruDock(tabs = CatalogTabs, selected = 0, onSelect = {}, showTabs = false)
         },
     ) {
         Column(
