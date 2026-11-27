@@ -28,6 +28,7 @@
   --mw-radius-full: 999px;
   --mw-radius-group: 20px;
   --mw-radius-groupInner: 4px;
+  --mw-radius-backdrop: 16px;
   --mw-space-xs: 4px;
   --mw-space-s: 8px;
   --mw-space-m: 12px;
@@ -61,7 +62,7 @@
   --mw-dock-indicator-width: 68px;
   --mw-dock-indicator-height: 43px;
   --mw-dock-padding: 8px;
-  --mw-backdrop-scale: 0.92;
+  --mw-backdrop-peek: 12px;
   --mw-font: "Noto Sans JP", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: 0.48; } }

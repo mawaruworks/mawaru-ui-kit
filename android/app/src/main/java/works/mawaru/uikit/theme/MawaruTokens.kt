@@ -53,6 +53,7 @@ object MawaruTokens {
         val full = 999.dp
         val group = 20.dp
         val groupInner = 4.dp
+        val backdrop = 16.dp
     }
     object Space {
         val xs = 4.dp
@@ -116,6 +117,6 @@ object MawaruTokens {
         val dockIndicatorWidth = 68.dp
         val dockIndicatorHeight = 43.dp
         val dockPadding = 8.dp
-        const val backdropScale = 0.92f
+        val backdropPeek = 12.dp
     }
 }

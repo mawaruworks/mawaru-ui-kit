@@ -21,7 +21,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -36,7 +35,7 @@ import works.mawaru.uikit.theme.Mw
  * Material 3 標準の DismissibleNavigationDrawer をそのまま使う。
  *   - ドロワーは画面の左端にくっついて一緒に動く（ずれる速さの差はない）。幅 360dp で、右に約 52dp だけ中身が残る
  *   - 押し出された中身は、開き具合に合わせて沈み（最大 25%）、少し縮んで角が丸くなる（iOS の全画面シートの背景と同じ。
- *     縮む割合は tokens の layout.backdropScale でシートと共通、角は端末の画面の角と同じ丸さ）。タップで閉じる
+ *     Backdrop.kt の recede をシートと共通で使う）。タップで閉じる
  *   - 開いているときは指に 1:1 で追従して閉じる。離した位置と速さで開閉が決まる（標準のまま）
  *   - 戻る操作でも閉じる。以前は戻るジェスチャー中にドロワーだけが縮んで隙間ができていたので、
  *     その縮む動き（ドロワー単体の予測型戻る）は使わない
@@ -89,22 +88,12 @@ fun PushDrawer(
             val o = state.currentOffset
             if (o.isNaN() || widthPx <= 0f) 0f else (1f + o / widthPx).coerceIn(0f, 1f)
         }
-        // 押し出された中身は、iOS の全画面シートの背景と同じく少し縮んで角が丸くなる（シートと同じ値）。
+        // 押し出された中身は、iOS の全画面シートの背景と同じく少し縮んで角が丸くなる（シートと共通の recede）。
         // 左端を軸に縮めるので、ドロワーとのすき間はできない
-        val corner = with(LocalDensity.current) { deviceBottomCorners(0.dp, fallback = MawaruTokens.Radius.sheet).first.toPx() }
-        val backdrop = MawaruTokens.Layout.backdropScale
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    val f = fraction()
-                    val s = 1f - (1f - backdrop) * f
-                    scaleX = s
-                    scaleY = s
-                    transformOrigin = TransformOrigin(0f, 0.5f)
-                    shape = RoundedCornerShape(corner * f)
-                    clip = f > 0f
-                },
+                .recede({ fraction() }, origin = TransformOrigin(0f, 0.5f)),
         ) {
             content()
             if (state.targetValue == DrawerValue.Open || state.currentValue == DrawerValue.Open || fraction() > 0.01f) {
