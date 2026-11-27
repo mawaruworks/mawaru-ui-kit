@@ -103,7 +103,7 @@ iOS 26 と Material 3 Expressive の公式の画像を並べて決めた（見�
 | 日付 | Compact のピル → カレンダー | DatePicker（見出し・Cancel/OK） | 行の右に値のピル → シートに M3 の DatePicker（月の横スワイプ・年の一覧・キーボード入力は標準）。見出しと Cancel/OK は外し、シートの × と ✓。選んだ日は文字色の丸、今日は輪。青は使わない | ValuePill / DatePickerSheet |
 | 期間 | 標準なし | DateRangePicker | M3 の DateRangePicker を2段のシートに。ヘッダーの中央に期間、✓ は両方決まってから。帯は fill | DateRangePickerSheet |
 | 時刻 | ホイール | 文字盤＋キーボード入力 | 行の右に値のピル → シートに M3 の TimePicker（文字盤）。下のボタンで数字を打つ形に切り替え | TimePickerSheet |
-| ホイール | Picker（wheel） | 標準なし | 5行、真ん中に fill の角丸の帯（全部の列をまたぐ）。上下の行ほど薄く小さく。吸い付きは Compose 標準のスナップ、行をまたぐと軽い触覚（SegmentFrequentTick）。時・分は一周できる。読み上げでは列が1つの調整できる値 | MawaruWheels / WheelColumn |
+| ホイール | Picker（wheel） | 標準なし | 5行、真ん中に fill の角丸の帯（全部の列をまたぐ）。上下の行ほど淡い文字色で小さく（見えている行はすべて文字の比 4.5 以上）。吸い付きは Compose 標準のスナップ、行をまたぐと軽い触覚（SegmentFrequentTick）。時・分は一周できる。読み上げでは列が1つの調整できる値 | MawaruWheels / WheelColumn |
 | ステッパー | Stepper（− ＋ のカプセル） | 標準なし | 値の文字と、つながったボタングループの − ＋（44）。長押しで連続、端で無効。触覚なし | MawaruStepper |
 
 - 切り替え（セグメント）は基本部品の MawaruSegmented を使う

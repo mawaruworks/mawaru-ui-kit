@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -57,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -518,7 +520,7 @@ fun MawaruWheels(modifier: Modifier = Modifier, content: @Composable RowScope.()
 /**
  * ホイールの1列。指で回し、離すと Compose 標準のスナップで真ん中の行に吸い付く。行をまたぐたびに軽い触覚
  * （SegmentFrequentTick、メニューを滑らせるときと同じ）。止まったら [onSelect]。
- * 上下の行ほど薄く小さく（立体の曲面は描かない）。[loop] で端がつながる（時・分）。
+ * 上下の行ほど淡い文字色で小さく（立体の曲面は描かない。見えている行はすべて読める濃さ）。[loop] で端がつながる（時・分）。
  * 読み上げでは列が1つの「調整できる値」になり、次・前の操作で1つずつ動く（iOS のホイールと同じ扱い）。
  */
 @Composable
@@ -543,6 +545,10 @@ fun RowScope.WheelColumn(
     val rowPx = with(LocalDensity.current) { rowH.toPx() }
     val center by remember { derivedStateOf { state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > rowPx / 2) 1 else 0 } }
     val current by rememberUpdatedState(selected)
+    val ink = Mw.colors.ink
+    val inkSub = Mw.colors.inkSub
+    // その行が真ん中から何行ぶん離れているか（描くときに読むので、回してもその行は作り直さない）
+    val distance: (Int) -> Float = { index -> abs(index - (state.firstVisibleItemIndex + state.firstVisibleItemScrollOffset / rowPx)) }
     val report by rememberUpdatedState(onSelect)
 
     // 行をまたぐたびに軽い触覚（指で回しているあいだと、離したあとの勢いの間だけ）
@@ -597,10 +603,10 @@ fun RowScope.WheelColumn(
                     // 行ごとの文字は読み上げに出さない（列全体が1つの値として読まれる）
                     .clearAndSetSemantics {}
                     .graphicsLayer {
-                        val pos = state.firstVisibleItemIndex + state.firstVisibleItemScrollOffset / rowPx
-                        val d = abs(index - pos).coerceAtMost(3f)
-                        alpha = (1f - 0.3f * d).coerceAtLeast(0.15f)
-                        val s = 1f - 0.06f * d
+                        val d = distance(index)
+                        // 見えている5行は消さずに読める濃さのまま。帯の外へ出ていく行（2.5 行より先）だけ薄くする
+                        alpha = (1f - (d - 2f).coerceAtLeast(0f) * 2f).coerceIn(0f, 1f)
+                        val s = 1f - 0.06f * d.coerceAtMost(3f)
                         scaleX = s
                         scaleY = s
                     },
@@ -610,12 +616,12 @@ fun RowScope.WheelColumn(
                     else -> Alignment.Center
                 },
             ) {
-                Text(
+                // 真ん中から離れるほど文字色（ink）から補足の文字色（inkSub）へ。どちらも背景に対して 4.5 以上
+                BasicText(
                     items[index.mod(n)],
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Mw.colors.ink,
+                    style = MaterialTheme.typography.titleMedium.copy(textAlign = textAlign),
+                    color = { lerp(ink, inkSub, distance(index).coerceAtMost(1f)) },
                     maxLines = 1,
-                    textAlign = textAlign,
                 )
             }
         }
