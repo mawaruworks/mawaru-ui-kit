@@ -48,9 +48,9 @@ fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClic
         ),
         modifier = Modifier
             .padding(horizontal = if (shape == CircleShape) MawaruTokens.Space.s else 0.dp)
-            .size(40.dp),
+            .size(MawaruTokens.Layout.iconButton), // 見た目 44（押せる範囲は標準どおり 48）
     ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp))
+        Icon(icon, contentDescription = label, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
     }
 }
 
@@ -71,7 +71,7 @@ fun BarIconGroup(content: @Composable RowScope.() -> Unit) {
 
 /** つながったボタングループの、index 番目のボタンの形（左右の外側だけ丸い） */
 fun groupIconShape(index: Int, count: Int): Shape {
-    val outer = 20.dp
+    val outer = MawaruTokens.Layout.iconButton / 2
     val inner = MawaruTokens.Radius.groupInner
     val start = if (index == 0) outer else inner
     val end = if (index == count - 1) outer else inner

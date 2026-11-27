@@ -24,6 +24,7 @@ object MawaruIcons {
     val Search: ImageVector by lazy { line("Search", "M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M21 21l-6 -6") }
     val ArrowBack: ImageVector by lazy { line("ArrowBack", "M5 12l14 0 M5 12l6 6 M5 12l6 -6", autoMirror = true) }
     val ArrowForward: ImageVector by lazy { line("ArrowForward", "M5 12l14 0 M13 18l6 -6 M13 6l6 6", autoMirror = true) }
+    val ChevronLeft: ImageVector by lazy { line("ChevronLeft", "M15 6l-6 6l6 6", autoMirror = true) }
     val ChevronRight: ImageVector by lazy { line("ChevronRight", "M9 6l6 6l-6 6", autoMirror = true) }
     val Add: ImageVector by lazy { line("Add", "M12 5l0 14 M5 12l14 0") }
     val Check: ImageVector by lazy { line("Check", "M5 12l5 5l10 -10") }

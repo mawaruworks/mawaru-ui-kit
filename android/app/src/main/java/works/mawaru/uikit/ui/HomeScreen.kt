@@ -421,6 +421,8 @@ private fun ExportSheet(onDismiss: () -> Unit) {
         nav = nav,
         title = { p -> if (p is ExportPage.Quality) "${p.format} quality" else "Export" },
         onDismiss = onDismiss,
+        // 最初のページだけ右上に ✓（書き出して閉じる）。品質のページは選ぶと戻るので確定なし
+        confirm = { p -> if (p is ExportPage.Root) ({ /* 見本なので書き出しはしない */ }) else null },
     ) { p ->
         when (p) {
             ExportPage.Root -> {
