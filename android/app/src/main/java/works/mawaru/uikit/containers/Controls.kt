@@ -1,0 +1,192 @@
+package works.mawaru.uikit.containers
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
+import works.mawaru.uikit.theme.MawaruTokens
+import works.mawaru.uikit.theme.Mw
+
+/*
+ * 基本の操作部品：ボタン・スイッチ・チェック・ラジオ。
+ * iOS 26 と Material 3 Expressive を見比べて、いいとこ取りで決めた（spec/README.md の「基本部品」）。
+ *   形と大きさ … どちらもカプセル形で一致。高さはキットの丸いアイコンボタンと同じ 44 を基本に、小 32・大 52（iOS の大きいボタンに近い）
+ *   色        … 主ボタンは文字色（ink）の塗り。副は灰色の塗り（iOS の gray ボタン＝M3 の tonal）。削除は赤の塗り
+ *   押した反応 … Android 標準の波紋のまま（中身は M3 の Button 系）
+ *   左右の余白 … M3 Expressive の推奨 16（小は 12）
+ */
+
+enum class ButtonKind { Primary, Secondary, Plain, Destructive }
+
+enum class ButtonSize(val height: Dp, val padding: Dp) {
+    Small(MawaruTokens.Layout.buttonSmall, MawaruTokens.Space.m),
+    Medium(MawaruTokens.Layout.buttonMedium, MawaruTokens.Space.l),
+    Large(MawaruTokens.Layout.buttonLarge, MawaruTokens.Space.l),
+}
+
+/**
+ * ボタン。幅は文字に合わせる。横いっぱいにしたいときは modifier に fillMaxWidth() を渡す。
+ * アイコンは文字の左（Android の並び）。
+ */
+@Composable
+fun MawaruButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: ButtonKind = ButtonKind.Primary,
+    size: ButtonSize = ButtonSize.Medium,
+    icon: ImageVector? = null,
+    enabled: Boolean = true,
+) {
+    val c = Mw.colors
+    val padding = PaddingValues(horizontal = size.padding)
+    val m = modifier.height(size.height)
+    val content: @Composable () -> Unit = {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(MawaruTokens.Layout.buttonIcon))
+            Spacer(Modifier.width(MawaruTokens.Space.s))
+        }
+        Text(
+            label,
+            style = if (size == ButtonSize.Large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+        )
+    }
+    when (kind) {
+        ButtonKind.Primary, ButtonKind.Destructive -> Button(
+            onClick = onClick,
+            enabled = enabled,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (kind == ButtonKind.Destructive) c.danger else c.ink,
+                contentColor = c.panel,
+                disabledContainerColor = c.fill,
+                disabledContentColor = c.inkFaint,
+            ),
+            contentPadding = padding,
+            modifier = m,
+        ) { content() }
+        ButtonKind.Secondary -> FilledTonalButton(
+            onClick = onClick,
+            enabled = enabled,
+            shape = CircleShape,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = c.fill,
+                contentColor = c.ink,
+                disabledContainerColor = c.fill,
+                disabledContentColor = c.inkFaint,
+            ),
+            contentPadding = padding,
+            modifier = m,
+        ) { content() }
+        ButtonKind.Plain -> TextButton(
+            onClick = onClick,
+            enabled = enabled,
+            shape = CircleShape,
+            colors = ButtonDefaults.textButtonColors(contentColor = c.ink, disabledContentColor = c.inkFaint),
+            contentPadding = padding,
+            modifier = m,
+        ) { content() }
+    }
+}
+
+/**
+ * スイッチ。動き（押すとつまみが大きくなる・指で引っぱれる）は Android 標準の Switch のまま。
+ * 見た目だけ iOS 寄りにする：つまみの中のアイコンなし、枠線なし、切れているときは灰色の溝。
+ * 入っているときは主ボタンと同じ文字色（ink）の溝に、カードの色のつまみ。
+ */
+@Composable
+fun MawaruSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val c = Mw.colors
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        modifier = modifier,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = c.card,
+            checkedTrackColor = c.ink,
+            checkedBorderColor = c.ink,
+            uncheckedThumbColor = c.inkSub,
+            uncheckedTrackColor = c.track,
+            uncheckedBorderColor = c.track,
+            disabledCheckedThumbColor = c.card,
+            disabledCheckedTrackColor = c.inkFaint,
+            disabledCheckedBorderColor = c.inkFaint,
+            disabledUncheckedThumbColor = c.inkFaint,
+            disabledUncheckedTrackColor = c.fill,
+            disabledUncheckedBorderColor = c.fill,
+        ),
+    )
+}
+
+/** チェックボックス（いくつでも選べる）。形と動きは Android 標準、色だけキットに合わせる */
+@Composable
+fun MawaruCheckbox(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val c = Mw.colors
+    Checkbox(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
+        modifier = modifier,
+        colors = CheckboxDefaults.colors(
+            checkedColor = c.ink,
+            uncheckedColor = c.inkSub,
+            checkmarkColor = c.card,
+            disabledCheckedColor = c.inkFaint,
+            disabledUncheckedColor = c.inkFaint,
+        ),
+    )
+}
+
+/** ラジオボタン（一つだけ選ぶ）。形と動きは Android 標準、色だけキットに合わせる */
+@Composable
+fun MawaruRadio(
+    selected: Boolean,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val c = Mw.colors
+    RadioButton(
+        selected = selected,
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        colors = RadioButtonDefaults.colors(
+            selectedColor = c.ink,
+            unselectedColor = c.inkSub,
+            disabledSelectedColor = c.inkFaint,
+            disabledUnselectedColor = c.inkFaint,
+        ),
+    )
+}

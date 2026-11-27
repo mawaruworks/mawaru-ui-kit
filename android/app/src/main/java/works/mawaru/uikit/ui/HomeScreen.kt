@@ -75,15 +75,15 @@ import works.mawaru.uikit.theme.Mw
 private data class Entry(val name: String, val rule: String)
 
 private val entries = listOf(
-    Entry("Page", "Go one level deeper. Enters from the side, predictive back returns"),
-    Entry("Full-screen sheet", "Create and edit. Rises from below; the screen behind stays put"),
-    Entry("Page in sheet", "Go one level deeper inside a sheet. × turns into ←"),
+    Entry("Next page", "Go one level deeper. Enters from the side, predictive back returns"),
+    Entry("Full-screen editor", "Create and edit. Rises from below; the screen behind stays put"),
+    Entry("Steps in a sheet", "Go one level deeper inside a sheet. × turns into ←"),
     Entry("Drawer", "Slides in over the screen. Tap outside or use the back gesture to close"),
     Entry("Search", "No new screen. The top bar turns into a search field in place"),
-    Entry("Dialog", "Only for confirmations and irreversible actions. Two buttons max"),
+    Entry("Confirm dialog", "Only for confirmations and irreversible actions. Two buttons max"),
     Entry("Menu", "Pick from 3–7 items in place. No dimmed background"),
     Entry("Undo bar", "Shows right after a delete, with “Undo”"),
-    Entry("Half & full sheet", "Opens at half height. Drag up for full screen, where it meets the edges"),
+    Entry("Resizable sheet", "Opens at half height. Drag up for full screen, where it meets the edges"),
 )
 
 /** Containers タブの並び：軽いもの（その場で変わる）から重いもの（画面ごと移る）へ。数字は entries の番号 */
@@ -91,9 +91,9 @@ private data class Section(val label: String, val ids: List<Int>)
 
 private val sections = listOf(
     Section("Stay on this screen", listOf(4, 6)),        // Search, Menu
-    Section("Rise from the bottom", listOf(8, 2, 1)),       // Half & full, Page in sheet, Full-screen
-    Section("Come in from the side", listOf(0, 3)),           // Page, Drawer
-    Section("Confirm or undo", listOf(7, 5)),        // Undo bar, Dialog
+    Section("Rise from the bottom", listOf(8, 2, 1)),       // Resizable, Steps, Full-screen editor
+    Section("Come in from the side", listOf(0, 3)),           // Next page, Drawer
+    Section("Confirm or undo", listOf(7, 5)),        // Undo bar, Confirm dialog
 )
 
 private sealed interface ExportPage {
@@ -232,6 +232,7 @@ fun HomeScreen(
                                         }
                                     },
                                 )
+                                3 -> ComponentsTab(onToast = { msg -> scope.launch { snackbar.showSnackbar(msg) } })
                                 else -> PlaceholderTab(CatalogTabs[t].label)
                             }
                         }
@@ -322,22 +323,6 @@ private fun ContainersTab(
             }
         }
     }
-}
-
-/** まとまりの見出し（設定アプリと同じく、小さめの文字でカードの上に置く） */
-@Composable
-private fun SectionLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = Mw.colors.inkSub,
-        modifier = Modifier.padding(
-            start = MawaruTokens.Space.l + MawaruTokens.Space.xs,
-            end = MawaruTokens.Space.l,
-            top = MawaruTokens.Space.l,
-            bottom = MawaruTokens.Space.s,
-        ),
-    )
 }
 
 @Composable

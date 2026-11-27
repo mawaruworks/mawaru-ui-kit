@@ -38,6 +38,7 @@ data class MawaruColors(
     val card: Color,
     val raised: Color,
     val fill: Color,
+    val track: Color,
     val ink: Color,
     val inkSub: Color,
     val inkFaint: Color,
@@ -61,13 +62,13 @@ object Mw {
 private fun mawaruColors(dark: Boolean): MawaruColors {
     val p = if (dark) MawaruTokens.Dark else null
     return if (p != null) MawaruColors(
-        frame = p.frame, panel = p.panel, card = p.card, raised = p.raised, fill = p.fill,
+        frame = p.frame, panel = p.panel, card = p.card, raised = p.raised, fill = p.fill, track = p.track,
         ink = p.ink, inkSub = p.inkSub, inkFaint = p.inkFaint, grabber = p.grabber,
         accent = p.accent, danger = p.danger, inverse = p.inverse, onInverse = p.onInverse, inverseAccent = p.inverseAccent,
         scrim = MawaruTokens.scrim.copy(alpha = MawaruTokens.scrimOpacityDark),
     ) else MawaruTokens.Light.let { l ->
         MawaruColors(
-            frame = l.frame, panel = l.panel, card = l.card, raised = l.raised, fill = l.fill,
+            frame = l.frame, panel = l.panel, card = l.card, raised = l.raised, fill = l.fill, track = l.track,
             ink = l.ink, inkSub = l.inkSub, inkFaint = l.inkFaint, grabber = l.grabber,
             accent = l.accent, danger = l.danger, inverse = l.inverse, onInverse = l.onInverse, inverseAccent = l.inverseAccent,
             scrim = MawaruTokens.scrim.copy(alpha = MawaruTokens.scrimOpacityLight),
