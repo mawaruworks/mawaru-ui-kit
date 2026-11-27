@@ -50,6 +50,9 @@ import works.mawaru.uikit.ui.TimePickerSheet
 import java.time.LocalDate
 import java.time.LocalTime
 import works.mawaru.uikit.ui.PickersScreen
+import works.mawaru.uikit.ui.FormsScreen
+import works.mawaru.uikit.ui.SignUpScreen
+import works.mawaru.uikit.ui.CheckoutScreen
 import works.mawaru.uikit.ui.PlainRow
 import java.io.File
 import kotlin.math.max
@@ -71,7 +74,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         /** 普通の文字に求める最低限の比。無効な部品の文字は対象外 */
         const val MIN_RATIO = 4.5
 
-        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range")
+        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors")
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}")
@@ -141,6 +144,13 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             "picker-range" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) {
                 DateRangePickerSheet(LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 11), { _, _ -> }, onDismiss = {})
             }
+            // 用途別の入力欄（ページを4か所に分けて）と、送ってエラーを出した見本
+            "forms" -> FormsScreen(onBack = {})
+            "forms2" -> FormsScreen(onBack = {}, startAt = 10)
+            "forms3" -> FormsScreen(onBack = {}, startAt = 18)
+            "forms4" -> FormsScreen(onBack = {}, startAt = 24)
+            "signup-errors" -> SignUpScreen(onBack = {}, showErrorsAtStart = true)
+            "checkout-errors" -> CheckoutScreen(onBack = {}, showErrorsAtStart = true)
             "snackbar" -> Box(Modifier.fillMaxSize()) {
                 val state = remember { SnackbarHostState() }
                 LaunchedEffect(Unit) { state.showSnackbar("Note deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite) }

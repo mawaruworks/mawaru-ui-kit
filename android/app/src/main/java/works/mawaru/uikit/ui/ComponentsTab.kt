@@ -60,7 +60,7 @@ import works.mawaru.uikit.theme.Mw
 /** Components タブ：基本部品（ボタン・入力欄・切り替え・チップ・バッジ・切り替えタブ・スライダー・読み込み・空の状態・一覧の行）の見本 */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startAt: Int = 0, onOpenPickers: () -> Unit = {}) {
+fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startAt: Int = 0, onOpenPickers: () -> Unit = {}, onOpenForms: () -> Unit = {}) {
     // startAt / startAtEnd は色の検査（ContrastTest）で途中や下の方を描くため
     val list = rememberLazyListState(initialFirstVisibleItemIndex = if (startAtEnd) 999 else startAt)
     val scope = rememberCoroutineScope()
@@ -286,7 +286,9 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
 
         // ---------- ピッカー（別のページ：ui/PickersScreen.kt） ----------
         item { SectionLabel("More") }
-        item { PlainRow("Pickers", supporting = "Choose, long lists, date, time, wheel, stepper", trailing = { RowValue(null) }, shape = groupShape(0, 1), onClick = onOpenPickers) }
+        item { PlainRow("Pickers", supporting = "Choose, long lists, date, time, wheel, stepper", trailing = { RowValue(null) }, shape = groupShape(0, 2), onClick = onOpenPickers) }
+        // フォーム（用途別の入力欄、別のページ：ui/FormsScreen.kt）
+        item { Gapped { PlainRow("Forms", supporting = "Email, password, phone, address, card, code", trailing = { RowValue(null) }, shape = groupShape(1, 2), onClick = onOpenForms) } }
     }
     }
 }
