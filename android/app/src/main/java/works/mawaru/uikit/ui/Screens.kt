@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import works.mawaru.uikit.containers.BarTitle
 import works.mawaru.uikit.containers.MawaruDialog
-import works.mawaru.uikit.containers.MawaruDock
 import works.mawaru.uikit.containers.MawaruFrame
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruTokens
@@ -38,9 +37,6 @@ fun PageScreen(onBack: () -> Unit) {
         topBar = {
             BarIcon(MawaruIcons.ArrowBack, "Back", onBack)
             BarTitle("Page")
-        },
-        bottomDock = {
-            MawaruDock(tabs = CatalogTabs, selected = 0, onSelect = {}, showTabs = false)
         },
     ) {
         Column(
@@ -60,7 +56,7 @@ fun PageScreen(onBack: () -> Unit) {
             listOf(
                 "Pages enter from the side. Only full-screen sheets come from below",
                 "Top left is always “Back”. Never ×",
-                "Inside a page, hide the tabs and keep only the input field",
+                "Inside a page, the tabs are hidden",
             ).forEach {
                 Text(
                     "• $it",

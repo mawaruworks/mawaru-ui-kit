@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -72,7 +74,7 @@ private val entries = listOf(
     Entry("Page", "Go one level deeper. Enters from the side, predictive back returns"),
     Entry("Full-screen sheet", "Create and edit. Rises from below; the screen behind stays put"),
     Entry("Page in sheet", "Go one level deeper inside a sheet. × turns into ←"),
-    Entry("Drawer", "Pushes the whole screen aside. Follows your finger; back gesture closes it"),
+    Entry("Drawer", "Slides in over the screen. Tap outside or use the back gesture to close"),
     Entry("Search", "No new screen. The top bar turns into a search field in place"),
     Entry("Dialog", "Only for confirmations and irreversible actions. Two buttons max"),
     Entry("Menu", "Pick from 3–7 items in place. No dimmed background"),
@@ -99,7 +101,8 @@ fun HomeScreen(
     var drawerOpen by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var tab by remember { mutableStateOf(0) }
+    // タブのページは横スワイプでも切り替えられる（下のタブと同じ状態を見る）
+    val pager = rememberPagerState { CatalogTabs.size }
     var sheetOpen by remember { mutableStateOf(false) }
     var dialogOpen by remember { mutableStateOf(false) }
     var barMenu by remember { mutableStateOf(false) }
@@ -115,10 +118,8 @@ fun HomeScreen(
     val dock: @Composable () -> Unit = {
         MawaruDock(
             tabs = CatalogTabs,
-            selected = tab,
-            onSelect = {
-                tab = it
-            },
+            selected = pager.targetPage,
+            onSelect = { scope.launch { pager.animateScrollToPage(it) } },
         )
     }
 
@@ -170,35 +171,40 @@ fun HomeScreen(
                 },
                 bottomDock = if (searching) null else dock,
             ) {
-                // パネルの中身も、画面を移らずに入れ替える
+                // パネルの中身も、画面を移らずに入れ替える（検索中は検索結果、それ以外はタブのページ）
                 AnimatedContent(
-                    targetState = if (searching) -1 else tab,
+                    targetState = searching,
                     transitionSpec = { fadeIn(MawaruMotion.effects()) togetherWith fadeOut(MawaruMotion.effectsFast()) },
                     label = "panel",
-                ) { t ->
-                    when (t) {
-                        -1 -> SearchResults(query) { closeSearch() }
-                        0 -> ContainersTab(
-                            rowMenuOpen = rowMenu,
-                            onRowMenuDismiss = { rowMenu = false },
-                            onPick = { i ->
-                                when (i) {
-                                    0 -> onOpenPage()
-                                    1 -> onOpenEditor()
-                                    2 -> sheetOpen = true
-                                    3 -> drawerOpen = true
-                                    4 -> searching = true
-                                    5 -> dialogOpen = true
-                                    6 -> rowMenu = true
-                                    7 -> scope.launch {
-                                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        val r = snackbar.showSnackbar("Note deleted", actionLabel = "Undo")
-                                        if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar("Restored")
-                                    }
-                                }
-                            },
-                        )
-                        else -> PlaceholderTab(CatalogTabs[t].label)
+                ) { isSearching ->
+                    if (isSearching) {
+                        SearchResults(query) { closeSearch() }
+                    } else {
+                        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { t ->
+                            when (t) {
+                                0 -> ContainersTab(
+                                    rowMenuOpen = rowMenu,
+                                    onRowMenuDismiss = { rowMenu = false },
+                                    onPick = { i ->
+                                        when (i) {
+                                            0 -> onOpenPage()
+                                            1 -> onOpenEditor()
+                                            2 -> sheetOpen = true
+                                            3 -> drawerOpen = true
+                                            4 -> searching = true
+                                            5 -> dialogOpen = true
+                                            6 -> rowMenu = true
+                                            7 -> scope.launch {
+                                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                val r = snackbar.showSnackbar("Note deleted", actionLabel = "Undo")
+                                                if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar("Restored")
+                                            }
+                                        }
+                                    },
+                                )
+                                else -> PlaceholderTab(CatalogTabs[t].label)
+                            }
+                        }
                     }
                 }
             }
@@ -207,7 +213,7 @@ fun HomeScreen(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = 132.dp),
+                    .padding(bottom = 96.dp),
             )
         }
     }

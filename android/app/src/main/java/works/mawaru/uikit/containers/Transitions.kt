@@ -18,12 +18,12 @@ import androidx.compose.ui.unit.IntOffset
 /**
  * 画面と画面のあいだの動き（Android の作法）。
  *
- * ここはキット独自の「バネ」ではなく、Android 本体が画面（Activity）を切り替えるときと
- * 同じ値を使う。Pixel で他のアプリと並べても違和感が出ないようにするため。
- *   - 進む：新しい画面が 10% 右から入り、前の画面は 10% 左へ下がる（450ms、強調イージング）
- *   - 戻る：今の画面が少し縮みながら薄くなり、後ろから前の画面が戻ってくる
- *     （Android の予測型戻ると同じ見え方。戻るジェスチャー中は、この動きが指の位置に合わせて途中まで進む）
- *     ※ 動きの始めで消える作りにすると、ジェスチャー中に画面が一瞬で消えてしまうので、薄くなるのは後半だけ
+ * キット独自の「バネ」ではなく、Pixel の設定アプリが画面を移るときと同じ動きを使う
+ * （SettingsLib の共有軸 X：450ms・強調イージング・96dp 横移動・フェードスルーの境目 22%）。
+ *   - 進む：前の画面はすぐ薄くなりながら左へ、新しい画面は右から入りながら現れる
+ *   - 戻る：今の画面が少し縮みながら後半で薄くなり、前の画面が左から戻ってくる
+ *     （Android の予測型戻ると同じ見え方。戻るジェスチャー中は指の位置に合わせて途中まで進む。
+ *       始めで消える作りにするとジェスチャー中に画面が一瞬で消えるので、薄くなるのは後半だけ）
  * 全画面シートは Material の「全画面ダイアログ」と同じく、下から入って下へ抜ける。
  */
 object PlatformTransitions {
@@ -32,16 +32,23 @@ object PlatformTransitions {
     private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
     private const val PageMs = 450
+    /** 強調イージングでは、進み具合 22% に届くのが時間でおよそ 70ms */
+    private const val FadeThroughMs = 70
+    /** 96dp を、ふつうの幅のスマホ（約 412dp）に対する割合で表したもの */
+    private const val SlideFraction = 0.23f
     private fun <T> page(): FiniteAnimationSpec<T> = tween(PageMs, easing = Emphasized)
+    private fun slide(width: Int) = (width * SlideFraction).toInt()
 
     // ---- ページ（横から） ----
     val pageEnter: EnterTransition =
-        slideInHorizontally(page<IntOffset>()) { it / 10 } +
-            fadeIn(tween(83, delayMillis = 50, easing = LinearEasing))
+        slideInHorizontally(page<IntOffset>()) { slide(it) } +
+            fadeIn(tween(PageMs - FadeThroughMs, delayMillis = FadeThroughMs, easing = EmphasizedDecelerate))
     val pageExit: ExitTransition =
-        slideOutHorizontally(page<IntOffset>()) { -it / 10 }
+        slideOutHorizontally(page<IntOffset>()) { -slide(it) } +
+            fadeOut(tween(FadeThroughMs, easing = LinearEasing))
     val pagePopEnter: EnterTransition =
-        slideInHorizontally(page<IntOffset>()) { -it / 10 }
+        slideInHorizontally(page<IntOffset>()) { -slide(it) } +
+            fadeIn(tween(PageMs / 2, easing = LinearEasing))
     val pagePopExit: ExitTransition =
         scaleOut(page(), targetScale = 0.9f) +
             fadeOut(tween(PageMs / 2, delayMillis = PageMs / 2, easing = LinearEasing))
