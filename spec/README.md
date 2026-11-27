@@ -29,7 +29,7 @@ Web / Android / iOS で共通の決まり。見た目の値は `tokens/tokens.js
 └──────────────────────┘
 ```
 - 上部バーは frame の上に置く。タイトルは左寄せ
-- 見出しの基本の動き（Pixel の設定アプリと同じ「縮む見出し」）：MawaruFrame に title を渡すと、いちばん上ではアイコンの段の下に大きいタイトル（28/36・高さ 88 の段）。上へスクロールすると段が指に合わせて縮みながら薄くなり、縮みきる手前で左上のアイコンの横に小さいタイトルが出る。いちばん上まで戻すと大きいタイトルが戻る。縮み方・離したあとの吸い付き・はじいたときの勢いは Material 3 標準の exitUntilCollapsedScrollBehavior のまま。タブのトップ・ページは title を使う。縮んだときの小さいタイトルと、シートのヘッダーのタイトル（中央寄せ）と、入力画面のタイトルは、同じ文字の決まり type.barTitle（18/24・600）にそろえる。ページは左寄せで大きく出て縮む、シートは小さく中央、という違いは残す。入力中心の画面（フルスクリーンシート）と検索中は使わず、小さいタイトルだけ
+- 見出しの基本の動き（Pixel の設定アプリと同じ「縮む見出し」）：MawaruFrame に title を渡すと、いちばん上ではアイコンの段の下に大きいタイトル（28/36・高さ 88 の段）。上へスクロールすると段が指に合わせて縮みながら薄くなり、縮みきる手前で左上のアイコンの横に小さいタイトルが出る。いちばん上まで戻すと大きいタイトルが戻る。縮み方・離したあとの吸い付き・はじいたときの勢いは Material 3 標準の exitUntilCollapsedScrollBehavior のまま。タブのトップ・ページは title を使う。縮んだときの小さいタイトルと、シートのヘッダーのタイトル（中央寄せ）と、入力画面のタイトルは、同じ文字の決まり type.barTitle（18/24・600）にそろえる。ページは左寄せで大きく出て縮む、シートは小さく中央、という違いは残す。大きいタイトルの左端は一覧の行の文字の左端（32）にそろえ、小さいタイトルは左のアイコンの右から 16 空ける（76）。入力中心の画面（フルスクリーンシート）と検索中は使わず、小さいタイトルだけ
 - Containers タブの並び：軽いものから重いものへ、まとまりごとに小見出しを付ける。Stay on this screen（Search・Menu）→ Rise from the bottom（Resizable sheet・Steps in a sheet・Full-screen editor）→ Come in from the side（Next page・Drawer）→ Confirm or undo（Undo bar・Confirm dialog）。項目の名前も、作る側の言葉ではなく使う人から見た言い方にする。小見出しは部品の種類ではなく「どう出てくるか」で書く
 - 見本アプリの分類（2026-11-27）：下のタブは Components（部品）→ Containers（器）→ Basics（基本：画面の組み立てと見た目の土台）→ Motion（動き）。Components は Material 3・Apple HIG と同じく用途で分ける：Actions（Buttons・Icon buttons）／Choose（Switches・Checkboxes・Radio buttons・Segmented control・Chips・Sliders・Pickers）／Type（Text fields・Forms）／Lists（List rows）／Status（Badges・Loading・Empty and error states）。Basics は Screen layout（Ground and panel・Large title・Tab bar・Screen sizes）／Look（Colors・Text styles・Icons・Corners and spacing）。どちらも一覧の行からその項目のページに進む（android/.../ui/Catalog.kt）。Motion はタブの中で値ごとに試す（Speed・Feel・Open and close・Between screens・Touch・Reduce motion）。器の見本は Containers にだけ置き、Motion からは実物を開く。上部バーの検索はキット全体（部品・器・基本）から探す
 - 見出しは太字：画面の見出し（上部バー・タブのトップ・ダイアログ・シート・小見出し）は 600、一画面に一つの大見出しは 700。本文と一覧の行は普通の太さ（400）
@@ -104,7 +104,7 @@ iOS 26 と Material 3 Expressive の公式の画像を並べて決めた（見�
 | 日付 | Compact のピル → カレンダー | DatePicker（見出し・Cancel/OK） | 行の右に値のピル → シートに M3 の DatePicker（月の横スワイプ・年の一覧・キーボード入力は標準）。見出しと Cancel/OK は外し、シートの × と ✓。選んだ日は文字色の丸、今日は輪。青は使わない | ValuePill / DatePickerSheet |
 | 期間 | 標準なし | DateRangePicker | M3 の DateRangePicker を決まった高さ（2か月ほど）のシートに入れ、月は中でスクロール。ヘッダーの中央に期間、✓ は両方決まってから。帯は fill | DateRangePickerSheet |
 | 時刻 | ホイール | 文字盤＋キーボード入力 | 行の右に値のピル → シートに M3 の TimePicker（文字盤）。下のボタンで数字を打つ形に切り替え | TimePickerSheet |
-| ホイール | Picker（wheel） | 標準なし | iOS と同じ円筒：行は円筒の表面に貼ってあり、真ん中から離れるほど X 軸で奥へ倒れて遠近で縮む（行の間は 20°、上下約 55° まで見える）。真ん中に fill の角丸の帯（全部の列をまたぐ）。文字は真ん中ほど濃く、離れるほど補足の文字色（どれも比 4.5 以上）。はじくと勢いで回り、摩擦で止まりながら行に吸い付く。吸い付きは Compose 標準のスナップ、行をまたぐと軽い触覚（SegmentFrequentTick）。時・分は一周できる。読み上げでは列が1つの調整できる値 | MawaruWheels / WheelColumn |
+| ホイール | Picker（wheel） | 標準なし | iOS と同じ円筒：行は円筒の表面に貼ってあり、真ん中から離れるほど X 軸で奥へ倒れて遠近で縮む（寸法は iOS の UIPickerView：高さ 216・行 36・文字 22 の普通の太さ・行の間 18°。枠の端では約 70° まで寝て見える）。真ん中に fill の角丸の帯（全部の列をまたぐ）。文字は真ん中ほど濃く、離れるほど補足の文字色（どれも比 4.5 以上）。はじくと iOS と同じくらい長く惰性で回り（指数の減速 0.5）、弾まずに行へ吸い付く。吸い付きは Compose 標準のスナップ、行をまたぐと軽い触覚（SegmentFrequentTick）。時・分は一周できる。読み上げでは列が1つの調整できる値 | MawaruWheels / WheelColumn |
 | ステッパー | Stepper（− ＋ のカプセル） | 標準なし | − 値 ＋ を1つのつながったボタングループ（高さ 44）に並べ、値は真ん中。長押しで連続、端で無効。触覚なし | MawaruStepper |
 
 - シートの高さ：ピッカーは中身の高さのシート（MawaruSheet の halfStep = false：半分で止まらず、引き伸ばしの段もない）。2段のシートは検索のある長い一覧だけ

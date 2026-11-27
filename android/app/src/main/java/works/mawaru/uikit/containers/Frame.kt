@@ -92,7 +92,8 @@ fun MawaruFrame(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        .padding(start = MawaruTokens.Space.s * 2 + L.iconButton + MawaruTokens.Space.xs, end = L.iconButton * 2 + MawaruTokens.Space.l)
+                        // 左のアイコンの右から 16 空ける（入力画面の BarTitle と同じ位置）
+                        .padding(start = MawaruTokens.Space.s * 2 + L.iconButton + MawaruTokens.Space.l, end = L.iconButton * 2 + MawaruTokens.Space.l)
                         .graphicsLayer { alpha = ((collapsed() - 0.5f) / 0.5f).coerceIn(0f, 1f) },
                 )
             }
@@ -121,7 +122,8 @@ fun MawaruFrame(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(start = MawaruTokens.Space.xl, end = MawaruTokens.Space.xl, bottom = MawaruTokens.Space.l)
+                            // 一覧の行の文字の左端（カードの外 16 ＋ 中 16）にそろえる
+                            .padding(start = MawaruTokens.Space.l * 2, end = MawaruTokens.Space.xl, bottom = MawaruTokens.Space.l)
                             .graphicsLayer { alpha = (1f - collapsed() / 0.6f).coerceIn(0f, 1f) },
                     )
                 }

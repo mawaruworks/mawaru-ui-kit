@@ -28,7 +28,7 @@ public enum MawaruTokens {
         public static let dialog: CGFloat = 28
         public static let menu: CGFloat = 24
         public static let menuItem: CGFloat = 16
-        public static let wheelBand: CGFloat = 12
+        public static let wheelBand: CGFloat = 8
         public static let toast: CGFloat = 16
         public static let field: CGFloat = 24
         public static let row: CGFloat = 16
