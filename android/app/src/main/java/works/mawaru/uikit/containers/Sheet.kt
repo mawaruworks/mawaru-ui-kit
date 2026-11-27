@@ -323,7 +323,7 @@ fun <T> MawaruSheet(
         modifier = if (detents) Modifier.padding(top = with(density) { topGap.toDp() }) else Modifier.padding(start = inset, end = inset, bottom = inset),
         // 段のあるシートは上の空きを外側で取っているので、標準がシートの中に足すステータスバー分の余白は入れない
         // （入れると全画面でつまみの上が大きく空く）。下はナビゲーションバー分を中身の Column で取る
-        contentWindowInsets = if (detents) { { WindowInsets(0) } } else { { BottomSheetDefaults.modalWindowInsets } },
+        contentWindowInsets = if (detents) { { WindowInsets(0) } } else { { BottomSheetDefaults.windowInsets } },
         containerColor = Mw.colors.raised,
         contentColor = Mw.colors.ink,
         tonalElevation = 0.dp,
