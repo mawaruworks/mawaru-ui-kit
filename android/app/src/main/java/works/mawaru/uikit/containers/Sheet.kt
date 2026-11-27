@@ -1,5 +1,16 @@
 package works.mawaru.uikit.containers
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
@@ -114,6 +125,28 @@ internal fun deviceBottomCorners(inset: Dp, fallback: Dp): Pair<Dp, Dp> {
  * - iOS 寄り：左右と下に少し余白を空けて浮かせ、下の角を端末ごとの画面の角と同心円に。半分の段も使う
  *   （ドラッグ・戻る・動きは Material 標準のまま）
  */
+/** 浮いたシートの形：左右と下を [inset] だけ内側に切り抜いた角丸（大きさは変えずに見た目だけ縮める） */
+private data class FloatingSheetShape(
+    val inset: Float,
+    val top: Float,
+    val bottomLeft: Float,
+    val bottomRight: Float,
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Rounded(
+            RoundRect(
+                left = inset,
+                top = 0f,
+                right = size.width - inset,
+                bottom = size.height - inset,
+                topLeftCornerRadius = CornerRadius(top),
+                topRightCornerRadius = CornerRadius(top),
+                bottomRightCornerRadius = CornerRadius(bottomRight.coerceAtLeast(0f)),
+                bottomLeftCornerRadius = CornerRadius(bottomLeft.coerceAtLeast(0f)),
+            ),
+        )
+}
+
 /** シートのヘッダーの丸いボタン（iOS 26 のシートの丸ボタンに当たる。押したときは標準の波紋） */
 @Composable
 private fun SheetCircleButton(
@@ -139,6 +172,12 @@ fun <T> MawaruSheet(
     onDismiss: () -> Unit,
     /** そのページの確定（右上の ✓）。押すと実行してからシートを閉じる。null なら出さない */
     confirm: (T) -> (() -> Unit)? = { null },
+    /**
+     * true：iOS の medium / large のように「半分」と「全画面」の2段を持つ（中身は画面の高さまで広がる）。
+     * 半分では浮いていて、引き上げるにつれて左右と下の余白が縮み、全画面では画面の端にくっつく。
+     * false：中身の高さのシート（短い中身向け）。
+     */
+    detents: Boolean = false,
     page: @Composable (T) -> Unit,
 ) {
     // 半分の段（部分展開）も使う：中身が画面の半分より長いときは半分で止まり、上へ引くか上にスクロールすると広がる（iOS の medium に当たる）
@@ -146,6 +185,18 @@ fun <T> MawaruSheet(
     // iOS のように画面の端から少し浮かせる。下の角は端末ごとの画面の角と同心円、上の角はキットのシートの丸さ
     val inset = MawaruTokens.Layout.sheetInset
     val (bottomLeft, bottomRight) = deviceBottomCorners(inset, fallback = MawaruTokens.Radius.sheet)
+    // 段のあるシート：今どれだけ全画面に近いか（0＝半分、1＝全画面）。シートの位置（標準の SheetState）から出す
+    val density = LocalDensity.current
+    val windowHeight = LocalWindowInfo.current.containerSize.height.toFloat()
+    val statusTop = WindowInsets.statusBars.getTop(density).toFloat()
+    val attach by remember(detents, windowHeight, statusTop) {
+        derivedStateOf {
+            if (!detents) return@derivedStateOf 0f
+            val offset = runCatching { state.requireOffset() }.getOrNull() ?: return@derivedStateOf 0f
+            val half = windowHeight / 2f
+            ((half - offset) / (half - statusTop).coerceAtLeast(1f)).coerceIn(0f, 1f)
+        }
+    }
     val scope = rememberCoroutineScope()
     val close: () -> Unit = {
         scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
@@ -155,13 +206,27 @@ fun <T> MawaruSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
         // 左右は画面の物理的な左下・右下に合わせる（右から左の言語でも入れ替えない）
-        shape = AbsoluteRoundedCornerShape(
-            topLeft = MawaruTokens.Radius.sheet,
-            topRight = MawaruTokens.Radius.sheet,
-            bottomLeft = bottomLeft,
-            bottomRight = bottomRight,
-        ),
-        modifier = Modifier.padding(start = inset, end = inset, bottom = inset),
+        shape = if (detents) {
+            // 段のあるシート：形（切り抜き）だけで余白を縮める。シートの大きさは変えないので、標準のドラッグの段はずれない
+            with(density) {
+                val gap = inset.toPx() * (1f - attach)
+                FloatingSheetShape(
+                    inset = gap,
+                    top = MawaruTokens.Radius.sheet.toPx(),
+                    // 下の角：余白が縮むほど画面の角に近づく（常に画面の角と同心円）
+                    bottomLeft = (bottomLeft + inset).toPx() - inset.toPx() * (1f - attach),
+                    bottomRight = (bottomRight + inset).toPx() - inset.toPx() * (1f - attach),
+                )
+            }
+        } else {
+            AbsoluteRoundedCornerShape(
+                topLeft = MawaruTokens.Radius.sheet,
+                topRight = MawaruTokens.Radius.sheet,
+                bottomLeft = bottomLeft,
+                bottomRight = bottomRight,
+            )
+        },
+        modifier = if (detents) Modifier else Modifier.padding(start = inset, end = inset, bottom = inset),
         containerColor = Mw.colors.raised,
         contentColor = Mw.colors.ink,
         tonalElevation = 0.dp,
@@ -203,7 +268,14 @@ fun <T> MawaruSheet(
             }
         }
 
-        Column(Modifier.navigationBarsPadding()) {
+        // 段のあるシートは、切り抜いた余白のぶん中身も内側へ寄せる（横だけ。高さは変えない）
+        val sideGap = if (detents) inset * (1f - attach) else 0.dp
+        Column(
+            Modifier
+                .then(if (detents) Modifier.fillMaxHeight() else Modifier)
+                .padding(horizontal = sideGap)
+                .navigationBarsPadding(),
+        ) {
             // ---- ヘッダー（固定）：iOS 26 のシートと同じ並べ方 ----
             // 左：丸い × か ‹、中央：タイトル、右：丸い ✓（そのページに確定があるときだけ）
             val onConfirm = confirm(nav.current)
@@ -270,6 +342,7 @@ fun <T> MawaruSheet(
             val axisPx = with(LocalDensity.current) { MawaruTokens.Space.xxl.roundToPx() }
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             rememberTransition(pages, label = "sheet-page").AnimatedContent(
+                modifier = if (detents) Modifier.weight(1f) else Modifier,
                 transitionSpec = {
                     val forward = nav.forward != rtl
                     PlatformTransitions.axisEnter(forward, axisPx) togetherWith
@@ -277,7 +350,11 @@ fun <T> MawaruSheet(
                         SizeTransform(clip = false) { _, _ -> MawaruMotion.spatial<IntSize>() }
                 },
             ) { p ->
-                Column(Modifier.fillMaxWidth().padding(bottom = MawaruTokens.Space.xl)) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (detents) Modifier.fillMaxHeight() else Modifier.padding(bottom = MawaruTokens.Space.xl)),
+                ) {
                     page(p)
                 }
             }

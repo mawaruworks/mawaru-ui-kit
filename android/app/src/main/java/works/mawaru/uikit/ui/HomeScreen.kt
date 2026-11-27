@@ -83,6 +83,7 @@ private val entries = listOf(
     Entry("Dialog", "Only for confirmations and irreversible actions. Two buttons max"),
     Entry("Menu", "Pick from 3–7 items in place. No dimmed background"),
     Entry("Undo bar", "Shows right after a delete, with “Undo”"),
+    Entry("Half & full sheet", "Opens at half height. Drag up for full screen, where it meets the edges"),
 )
 
 private sealed interface ExportPage {
@@ -108,6 +109,7 @@ fun HomeScreen(
     // 下のタブで選んでいるページ。中身の横スワイプでは切り替えない（バーをタップするか、なぞって選ぶ）
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheetOpen by remember { mutableStateOf(false) }
+    var detentSheetOpen by remember { mutableStateOf(false) }
     var dialogOpen by remember { mutableStateOf(false) }
     var barMenu by remember { mutableStateOf(false) }
     var rowMenu by remember { mutableStateOf(false) }
@@ -214,6 +216,7 @@ fun HomeScreen(
                                                 val r = snackbar.showSnackbar("Note deleted", actionLabel = "Undo")
                                                 if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar("Restored")
                                             }
+                                            8 -> detentSheetOpen = true
                                         }
                                     },
                                 )
@@ -233,6 +236,9 @@ fun HomeScreen(
         }
     }
 
+    if (detentSheetOpen) {
+        DetentSheet(onDismiss = { detentSheetOpen = false })
+    }
     if (sheetOpen) {
         ExportSheet(onDismiss = { sheetOpen = false })
     }
@@ -410,6 +416,31 @@ private fun DrawerContent(onPick: () -> Unit) {
 }
 
 /* ---------- シート内ページの見本 ---------- */
+
+@Composable
+private fun DetentSheet(onDismiss: () -> Unit) {
+    // iOS の medium / large に当たる2段のシート。半分で開き、引き上げるか一覧を上にスクロールすると全画面になる
+    val nav = rememberSheetNav(Unit)
+    MawaruSheet(
+        nav = nav,
+        title = { "Places" },
+        onDismiss = onDismiss,
+        detents = true,
+    ) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MawaruTokens.Space.xl)) {
+            items(24) { i ->
+                Box(Modifier.padding(bottom = MawaruTokens.Layout.groupGap)) {
+                    PlainRow(
+                        title = "Place ${i + 1}",
+                        supporting = "${(i + 1) * 120} m away",
+                        shape = groupShape(i, 24),
+                        onClick = {},
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun ExportSheet(onDismiss: () -> Unit) {
