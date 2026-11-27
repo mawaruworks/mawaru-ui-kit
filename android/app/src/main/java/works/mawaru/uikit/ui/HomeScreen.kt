@@ -105,6 +105,7 @@ private sealed interface ExportPage {
 fun HomeScreen(
     onOpenPage: () -> Unit,
     onOpenEditor: () -> Unit,
+    onOpenPickers: () -> Unit = {},
     useAllo: Boolean = false,
     onToggleFont: () -> Unit = {},
 ) {
@@ -232,7 +233,7 @@ fun HomeScreen(
                                         }
                                     },
                                 )
-                                3 -> ComponentsTab(onToast = { msg -> scope.launch { snackbar.showSnackbar(msg) } })
+                                3 -> ComponentsTab(onToast = { msg -> scope.launch { snackbar.showSnackbar(msg) } }, onOpenPickers = onOpenPickers)
                                 else -> PlaceholderTab(CatalogTabs[t].label)
                             }
                         }

@@ -51,6 +51,7 @@ object MawaruTokens {
         val dialog = 28.dp
         val menu = 24.dp
         val menuItem = 16.dp
+        val wheelBand = 12.dp
         val toast = 16.dp
         val field = 24.dp
         val row = 16.dp
@@ -111,6 +112,8 @@ object MawaruTokens {
         val menuWidth = 250.dp
         val menuItemHeight = 48.dp
         val menuGroupGap = 8.dp
+        val wheelRow = 40.dp
+        val pill = 34.dp
         val groupGap = 2.dp
         val rowHeight = 56.dp
         val rowHeightTwoLine = 72.dp
