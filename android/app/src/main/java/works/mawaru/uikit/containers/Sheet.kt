@@ -153,7 +153,7 @@ fun <T> MawaruSheet(
                     modifier = Modifier.align(Alignment.Center),
                     label = "sheet-title",
                 ) { t ->
-                    Text(t, style = MaterialTheme.typography.titleMedium)
+                    Text(t, style = MaterialTheme.typography.titleLarge)
                 }
             }
 

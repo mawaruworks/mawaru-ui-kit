@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -33,7 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -56,8 +59,12 @@ import works.mawaru.uikit.containers.MawaruDialog
 import works.mawaru.uikit.containers.MawaruDock
 import works.mawaru.uikit.containers.MawaruFrame
 import works.mawaru.uikit.containers.MawaruMenu
+import works.mawaru.uikit.containers.MenuItem
+import works.mawaru.uikit.containers.rememberMenuSlide
+import works.mawaru.uikit.containers.slideToSelect
 import works.mawaru.uikit.containers.MawaruSheet
 import works.mawaru.uikit.containers.MawaruUndoHost
+import works.mawaru.uikit.containers.PlatformTransitions
 import works.mawaru.uikit.containers.PushDrawer
 import works.mawaru.uikit.containers.rememberSheetNav
 import works.mawaru.uikit.theme.MawaruIcons
@@ -71,7 +78,7 @@ private val entries = listOf(
     Entry("Page", "Go one level deeper. Enters from the side, predictive back returns"),
     Entry("Full-screen sheet", "Create and edit. Rises from below; the screen behind stays put"),
     Entry("Page in sheet", "Go one level deeper inside a sheet. × turns into ←"),
-    Entry("Drawer", "Pushes the whole screen aside. Follows your finger; back gesture closes it"),
+    Entry("Drawer", "Slides in over the screen. Tap outside or use the back gesture to close"),
     Entry("Search", "No new screen. The top bar turns into a search field in place"),
     Entry("Dialog", "Only for confirmations and irreversible actions. Two buttons max"),
     Entry("Menu", "Pick from 3–7 items in place. No dimmed background"),
@@ -98,7 +105,8 @@ fun HomeScreen(
     var drawerOpen by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    var tab by remember { mutableStateOf(0) }
+    // 下のタブで選んでいるページ。中身の横スワイプでは切り替えない（バーをタップするか、なぞって選ぶ）
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheetOpen by remember { mutableStateOf(false) }
     var dialogOpen by remember { mutableStateOf(false) }
     var barMenu by remember { mutableStateOf(false) }
@@ -115,15 +123,14 @@ fun HomeScreen(
         MawaruDock(
             tabs = CatalogTabs,
             selected = tab,
-            onSelect = {
-                tab = it
-            },
+            onSelect = { tab = it },
         )
     }
 
     PushDrawer(
         open = drawerOpen,
         onClose = { drawerOpen = false },
+        onOpen = { drawerOpen = true },
         drawer = { DrawerContent(onPick = { drawerOpen = false }) },
     ) {
         Box(Modifier.fillMaxSize()) {
@@ -145,17 +152,21 @@ fun HomeScreen(
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 BarIcon(MawaruIcons.Menu, "Menu") { drawerOpen = true }
                                 Spacer(Modifier.weight(1f))
-                                BarIcon(MawaruIcons.Search, "Search") { searching = true }
-                                Box {
-                                    BarIcon(MawaruIcons.MoreVert, "More") { barMenu = true }
+                                BarIconGroup {
+                                BarIcon(MawaruIcons.Search, "Search", groupIconShape(0, 2)) { searching = true }
+                                val barSlide = rememberMenuSlide()
+                                // 押して開く・押したまま下へ滑らせて選ぶ（iOS と同じ）
+                                Box(Modifier.slideToSelect(barSlide, openOnMove = true) { barMenu = true }) {
+                                    BarIcon(MawaruIcons.MoreVert, "More", groupIconShape(1, 2)) { barMenu = true }
                                     MawaruMenu(
                                         expanded = barMenu,
                                         onDismiss = { barMenu = false },
+                                        slide = barSlide,
                                         items = listOf(
-                                            "Sort",
-                                            "Change view",
-                                            if (useAllo) "Use system font" else "Use Allo font",
-                                            "Settings",
+                                            MenuItem("Sort", MawaruIcons.Sort),
+                                            MenuItem("Change view", MawaruIcons.LayoutGrid),
+                                            MenuItem(if (useAllo) "Use system font" else "Use Allo font", MawaruIcons.Typography),
+                                            MenuItem("Settings", MawaruIcons.Settings, startsGroup = true),
                                         ),
                                         onSelect = { i ->
                                             barMenu = false
@@ -163,41 +174,52 @@ fun HomeScreen(
                                         },
                                     )
                                 }
+                                }
                             }
                         }
                     }
                 },
                 bottomDock = if (searching) null else dock,
             ) {
-                // パネルの中身も、画面を移らずに入れ替える
+                // パネルの中身も、画面を移らずに入れ替える（検索中は検索結果、それ以外はタブのページ）
                 AnimatedContent(
-                    targetState = if (searching) -1 else tab,
+                    targetState = searching,
                     transitionSpec = { fadeIn(MawaruMotion.effects()) togetherWith fadeOut(MawaruMotion.effectsFast()) },
                     label = "panel",
-                ) { t ->
-                    when (t) {
-                        -1 -> SearchResults(query) { closeSearch() }
-                        0 -> ContainersTab(
-                            rowMenuOpen = rowMenu,
-                            onRowMenuDismiss = { rowMenu = false },
-                            onPick = { i ->
-                                when (i) {
-                                    0 -> onOpenPage()
-                                    1 -> onOpenEditor()
-                                    2 -> sheetOpen = true
-                                    3 -> drawerOpen = true
-                                    4 -> searching = true
-                                    5 -> dialogOpen = true
-                                    6 -> rowMenu = true
-                                    7 -> scope.launch {
-                                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        val r = snackbar.showSnackbar("Note deleted", actionLabel = "Undo")
-                                        if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar("Restored")
-                                    }
-                                }
-                            },
-                        )
-                        else -> PlaceholderTab(CatalogTabs[t].label)
+                ) { isSearching ->
+                    if (isSearching) {
+                        SearchResults(query) { closeSearch() }
+                    } else {
+                        AnimatedContent(
+                            targetState = tab,
+                            transitionSpec = { PlatformTransitions.tabEnter togetherWith PlatformTransitions.tabExit },
+                            modifier = Modifier.fillMaxSize(),
+                            label = "tab",
+                        ) { t ->
+                            when (t) {
+                                0 -> ContainersTab(
+                                    rowMenuOpen = rowMenu,
+                                    onRowMenuDismiss = { rowMenu = false },
+                                    onPick = { i ->
+                                        when (i) {
+                                            0 -> onOpenPage()
+                                            1 -> onOpenEditor()
+                                            2 -> sheetOpen = true
+                                            3 -> drawerOpen = true
+                                            4 -> searching = true
+                                            5 -> dialogOpen = true
+                                            6 -> rowMenu = true
+                                            7 -> scope.launch {
+                                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                val r = snackbar.showSnackbar("Note deleted", actionLabel = "Undo")
+                                                if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar("Restored")
+                                            }
+                                        }
+                                    },
+                                )
+                                else -> PlaceholderTab(CatalogTabs[t].label)
+                            }
+                        }
                     }
                 }
             }
@@ -206,7 +228,7 @@ fun HomeScreen(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(bottom = 132.dp),
+                    .padding(bottom = 96.dp),
             )
         }
     }
@@ -236,13 +258,18 @@ private fun ContainersTab(
     onRowMenuDismiss: () -> Unit,
     onPick: (Int) -> Unit,
 ) {
+    val rowSlide = rememberMenuSlide()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MawaruTokens.Space.l)) {
         item { PanelHeading("Containers", "When unsure: transform in place → page in sheet → sheet → page") }
         items(entries.size) { i ->
-            Box {
+            Box(Modifier.padding(bottom = MawaruTokens.Layout.groupGap)) {
+                // Menu の行だけ：長押しで開き、そのまま滑らせて選べる（タップで開くのも可）
+                val rowModifier = if (i == 6) Modifier.slideToSelect(rowSlide, openOnMove = false) { onPick(6) } else Modifier
                 PlainRow(
                     title = entries[i].name,
                     supporting = entries[i].rule,
+                    modifier = rowModifier,
+                    shape = groupShape(i, entries.size),
                     trailing = {
                         Icon(MawaruIcons.ChevronRight, contentDescription = null, tint = Mw.colors.inkFaint)
                     },
@@ -252,8 +279,13 @@ private fun ContainersTab(
                     MawaruMenu(
                         expanded = rowMenuOpen,
                         onDismiss = onRowMenuDismiss,
-                        items = listOf("Share", "Duplicate", "Rename", "Delete"),
-                        destructiveIndex = 3,
+                        slide = rowSlide,
+                        items = listOf(
+                            MenuItem("Share", MawaruIcons.Share),
+                            MenuItem("Duplicate", MawaruIcons.Copy),
+                            MenuItem("Rename", MawaruIcons.Pencil),
+                            MenuItem("Delete", MawaruIcons.Trash, destructive = true, startsGroup = true),
+                        ),
                         onSelect = { onRowMenuDismiss() },
                     )
                 }
@@ -276,7 +308,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BarIcon(MawaruIcons.ArrowBack, "Back", onBack)
+        BarIcon(MawaruIcons.ArrowBack, "Back", onClick = onBack)
         Row(
             Modifier
                 .weight(1f)
@@ -286,9 +318,9 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
                 .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.s + MawaruTokens.Space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(MawaruIcons.Search, contentDescription = null, tint = Mw.colors.inkSub, modifier = Modifier.size(MawaruTokens.Space.l + MawaruTokens.Space.xs))
+            Icon(MawaruIcons.Search, contentDescription = null, tint = Mw.colors.inkSub, modifier = Modifier.size(24.dp))
             Box(Modifier.weight(1f).padding(start = MawaruTokens.Space.s)) {
-                if (query.isEmpty()) Text("Search containers", style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkFaint)
+                if (query.isEmpty()) Text("Search containers", style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkSub)
                 BasicTextField(
                     value = query,
                     onValueChange = onQuery,
@@ -328,11 +360,19 @@ private fun SearchResults(query: String, onPick: (Int) -> Unit) {
                     append(e.name.substring(at + query.length))
                 }
             }
+            val n = hits.size
+            val pos = hits.indexOfFirst { it.index == i }
             Row(
                 Modifier
+                    .padding(bottom = MawaruTokens.Layout.groupGap)
+                    .padding(horizontal = MawaruTokens.Space.l)
                     .fillMaxWidth()
+                    .clip(groupShape(pos, n))
+                    .background(Mw.colors.card)
                     .clickable { onPick(i) }
-                    .padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.m),
+                    .heightIn(min = MawaruTokens.Layout.rowHeight)
+                    .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.m),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal), color = Mw.colors.ink, modifier = Modifier.weight(1f))
             }

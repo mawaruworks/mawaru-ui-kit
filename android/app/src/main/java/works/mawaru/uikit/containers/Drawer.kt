@@ -14,9 +14,9 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
@@ -29,19 +29,22 @@ import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
 /**
- * ドロワー：上に重ねず、画面ごと押し出す。
+ * ドロワー：画面ごと押し出す形（Claude の Android アプリと同じ）。
  *
- * Material 3 の DismissibleNavigationDrawer（押し出し型の標準ドロワー）をそのまま使う。
- * そのため次の挙動は Android 標準のまま：
- *   - 指に追従して開く・閉じる（横スワイプ、途中で離すと速さと位置で開閉が決まる）
- *   - 戻るジェスチャー中は、ドロワーが指に合わせて縮む（予測型戻る）
- *   - TalkBack では「閉じる」操作が付く
- * キットで足しているのは、押し出された側を薄く沈めて、タップで閉じられるようにすることだけ。
+ * Material 3 標準の DismissibleNavigationDrawer をそのまま使う。
+ *   - ドロワーは画面の左端にくっついて一緒に動く（ずれる速さの差はない）。幅 360dp で、右に約 52dp だけ中身が残る
+ *   - 押し出された中身は、開き具合に合わせて沈む（最大 25%）。タップで閉じる
+ *   - 開いているときは指に 1:1 で追従して閉じる。離した位置と速さで開閉が決まる（標準のまま）
+ *   - 戻る操作でも閉じる。以前は戻るジェスチャー中にドロワーだけが縮んで隙間ができていたので、
+ *     その縮む動き（ドロワー単体の予測型戻る）は使わない
+ *   - 閉じているときも、中身を右へスワイプすると指に 1:1 でついて開く（Claude と同じ。標準のまま）
+ *     タブの中身の横スワイプはなくしたので、ぶつからない
  */
 @Composable
 fun PushDrawer(
     open: Boolean,
     onClose: () -> Unit,
+    onOpen: () -> Unit = {},
     drawer: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -54,18 +57,22 @@ fun PushDrawer(
     LaunchedEffect(open) {
         if (open) state.open() else state.close()
     }
-    // スワイプや戻る操作で閉じたときは、呼び出し側にも伝える
+    // スワイプ・タップ・戻る操作で閉じたときは、呼び出し側にも伝える
     val isOpen by rememberUpdatedState(open)
     val close by rememberUpdatedState(onClose)
+    val opened by rememberUpdatedState(onOpen)
     LaunchedEffect(state) {
-        snapshotFlow { state.currentValue }.drop(1).collect { if (it == DrawerValue.Closed && isOpen) close() }
+        snapshotFlow { state.currentValue }.drop(1).collect {
+            if (it == DrawerValue.Closed && isOpen) close()
+            if (it == DrawerValue.Open && !isOpen) opened()
+        }
     }
 
     DismissibleNavigationDrawer(
         drawerState = state,
+        gesturesEnabled = true,
         drawerContent = {
             DismissibleDrawerSheet(
-                drawerState = state,
                 modifier = Modifier.width(width),
                 drawerShape = RectangleShape,
                 drawerContainerColor = Mw.colors.frame,
@@ -86,7 +93,7 @@ fun PushDrawer(
                     Modifier
                         .fillMaxSize()
                         .graphicsLayer { alpha = fraction() }
-                        .background(Mw.colors.scrim)
+                        .background(Mw.colors.scrim.copy(alpha = maxOf(Mw.colors.scrim.alpha, 0.25f)))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null,

@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import works.mawaru.uikit.containers.BarTitle
 import works.mawaru.uikit.containers.MawaruDialog
-import works.mawaru.uikit.containers.MawaruDock
 import works.mawaru.uikit.containers.MawaruFrame
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruTokens
@@ -36,11 +35,8 @@ import works.mawaru.uikit.theme.Mw
 fun PageScreen(onBack: () -> Unit) {
     MawaruFrame(
         topBar = {
-            BarIcon(MawaruIcons.ArrowBack, "Back", onBack)
+            BarIcon(MawaruIcons.ArrowBack, "Back", onClick = onBack)
             BarTitle("Page")
-        },
-        bottomDock = {
-            MawaruDock(tabs = CatalogTabs, selected = 0, onSelect = {}, showTabs = false)
         },
     ) {
         Column(
@@ -60,7 +56,7 @@ fun PageScreen(onBack: () -> Unit) {
             listOf(
                 "Pages enter from the side. Only full-screen sheets come from below",
                 "Top left is always “Back”. Never ×",
-                "Inside a page, hide the tabs and keep only the input field",
+                "Inside a page, the tabs are hidden",
             ).forEach {
                 Text(
                     "• $it",
@@ -92,7 +88,7 @@ fun EditorScreen(onClose: () -> Unit) {
 
     MawaruFrame(
         topBar = {
-            BarIcon(MawaruIcons.Close, "Close", requestClose)
+            BarIcon(MawaruIcons.Close, "Close", onClick = requestClose)
             BarTitle("New note")
             TextButton(onClick = onClose, enabled = dirty) {
                 Text("Save", color = if (dirty) Mw.colors.ink else Mw.colors.inkFaint)
@@ -131,7 +127,7 @@ fun EditorScreen(onClose: () -> Unit) {
 @Composable
 private fun BareField(value: String, onChange: (String) -> Unit, placeholder: String, style: TextStyle) {
     androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
-        if (value.isEmpty()) Text(placeholder, style = style, color = Mw.colors.inkFaint)
+        if (value.isEmpty()) Text(placeholder, style = style, color = Mw.colors.inkSub)
         BasicTextField(
             value = value,
             onValueChange = onChange,

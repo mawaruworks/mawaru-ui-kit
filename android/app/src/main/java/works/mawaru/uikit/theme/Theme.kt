@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -26,7 +27,7 @@ import works.mawaru.uikit.theme.MawaruTokens.Spring as S
 /*
  * 値は MawaruTokens（tokens/tokens.json から生成）だけを使う。
  * Material 3 の色の役割への割り当て：
- *   background = frame（枠）／ surface = panel（中身）／ surfaceContainerLow = raised（シート等）
+ *   background = frame（地）／ surface = panel（中身）／ surfaceContainerLow = raised（シート等）／ surfaceBright = card（一覧のカード）
  *   surfaceContainerHighest = fill（入力欄・押下）／ tertiary = accent ／ error = danger
  */
 
@@ -34,6 +35,7 @@ import works.mawaru.uikit.theme.MawaruTokens.Spring as S
 data class MawaruColors(
     val frame: Color,
     val panel: Color,
+    val card: Color,
     val raised: Color,
     val fill: Color,
     val ink: Color,
@@ -43,6 +45,7 @@ data class MawaruColors(
     val danger: Color,
     val inverse: Color,
     val onInverse: Color,
+    val inverseAccent: Color,
     val scrim: Color,
 )
 
@@ -57,15 +60,15 @@ object Mw {
 private fun mawaruColors(dark: Boolean): MawaruColors {
     val p = if (dark) MawaruTokens.Dark else null
     return if (p != null) MawaruColors(
-        frame = p.frame, panel = p.panel, raised = p.raised, fill = p.fill,
+        frame = p.frame, panel = p.panel, card = p.card, raised = p.raised, fill = p.fill,
         ink = p.ink, inkSub = p.inkSub, inkFaint = p.inkFaint,
-        accent = p.accent, danger = p.danger, inverse = p.inverse, onInverse = p.onInverse,
+        accent = p.accent, danger = p.danger, inverse = p.inverse, onInverse = p.onInverse, inverseAccent = p.inverseAccent,
         scrim = MawaruTokens.scrim.copy(alpha = MawaruTokens.scrimOpacityDark),
     ) else MawaruTokens.Light.let { l ->
         MawaruColors(
-            frame = l.frame, panel = l.panel, raised = l.raised, fill = l.fill,
+            frame = l.frame, panel = l.panel, card = l.card, raised = l.raised, fill = l.fill,
             ink = l.ink, inkSub = l.inkSub, inkFaint = l.inkFaint,
-            accent = l.accent, danger = l.danger, inverse = l.inverse, onInverse = l.onInverse,
+            accent = l.accent, danger = l.danger, inverse = l.inverse, onInverse = l.onInverse, inverseAccent = l.inverseAccent,
             scrim = MawaruTokens.scrim.copy(alpha = MawaruTokens.scrimOpacityLight),
         )
     }
@@ -83,14 +86,14 @@ private fun materialScheme(c: MawaruColors, dark: Boolean) =
         surface = c.panel, onSurface = c.ink,
         surfaceVariant = c.fill, onSurfaceVariant = c.inkSub,
         surfaceTint = c.panel,
-        surfaceBright = c.panel, surfaceDim = c.frame,
+        surfaceBright = c.card, surfaceDim = c.frame,
         surfaceContainerLowest = c.panel,
         surfaceContainerLow = c.raised,
         surfaceContainer = c.raised,
         surfaceContainerHigh = c.raised,
         surfaceContainerHighest = c.fill,
         inverseSurface = c.inverse, inverseOnSurface = c.onInverse,
-        inversePrimary = c.accent,
+        inversePrimary = c.inverseAccent,
         outline = c.inkFaint, outlineVariant = c.fill,
         scrim = MawaruTokens.scrim,
     )
@@ -107,7 +110,7 @@ private fun alloFont(weight: Int) = Font(
     variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )
 
-private val AlloFamily = FontFamily(listOf(400, 600, 700).map(::alloFont))
+private val AlloFamily = FontFamily(listOf(400, 500, 600, 700).map(::alloFont))
 
 private fun style(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: Int, family: FontFamily) =
     TextStyle(fontSize = size, lineHeight = line, fontWeight = FontWeight(weight), letterSpacing = 0.sp, fontFamily = family)
@@ -117,13 +120,13 @@ private fun mawaruTypography(family: FontFamily) = with(MawaruTokens.Type) {
         displaySmall = style(displaySize, displayLine, displayWeight, FontFamily.Serif),
         headlineSmall = style(titleSize, titleLine, titleWeight, family),
         titleLarge = style(titleSize, titleLine, titleWeight, family),
-        titleMedium = style(bodySize, bodyLine, 600, family),
+        titleMedium = style(bodySize, bodyLine, 500, family),
         titleSmall = style(labelSize, labelLine, labelWeight, family),
         bodyLarge = style(bodySize, bodyLine, bodyWeight, family),
         bodyMedium = style(labelSize, labelLine, 400, family),
         bodySmall = style(captionSize, captionLine, captionWeight, family),
         labelLarge = style(labelSize, labelLine, labelWeight, family),
-        labelMedium = style(captionSize, captionLine, 600, family),
+        labelMedium = style(captionSize, captionLine, labelWeight, family),
         labelSmall = style(captionSize, captionLine, captionWeight, family),
     )
 }
@@ -153,8 +156,10 @@ fun MawaruTheme(
             colorScheme = materialScheme(colors, darkTheme),
             typography = if (useAllo) AlloTypography else DefaultTypography,
             shapes = MawaruShapes,
-            content = content,
-        )
+        ) {
+            // 色を指定しない文字も、黒固定ではなくテーマの文字色（ダークなら明るい色）にする
+            CompositionLocalProvider(LocalContentColor provides colors.ink, content = content)
+        }
     }
 }
 
