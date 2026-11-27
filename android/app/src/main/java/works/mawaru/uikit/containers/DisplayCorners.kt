@@ -113,8 +113,10 @@ private fun sampleCorners(path: android.graphics.Path, w: Float, h: Float): Disp
 
     // 角の曲線だけ残す（まっすぐな辺の上の点は除く）
     val e = 0.75f
-    val bl = all.filter { it.x < w / 2 && it.y > h / 2 && it.x > e && it.y < h - e }.sortedByDescending { it.x }
-    val br = all.filter { it.x > w / 2 && it.y > h / 2 && it.x < w - e && it.y < h - e }.sortedBy { it.y }
+    // 角のまわり（短い辺の 3 割以内）だけを見る。広く拾うと、辺の途中の点まで混ざって線がはみ出す
+    val reach = minOf(w, h) * 0.3f
+    val bl = all.filter { it.x < reach && it.y > h - reach && it.x > e && it.y < h - e }.sortedByDescending { it.x }
+    val br = all.filter { it.x > w - reach && it.y > h - reach && it.x < w - e && it.y < h - e }.sortedBy { it.y }
     if (bl.size < 4 || br.size < 4) return null
     return DisplayCorners(w, h, bl, br)
 }

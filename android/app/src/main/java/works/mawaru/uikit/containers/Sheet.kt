@@ -43,6 +43,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -163,7 +165,10 @@ private data class SheetShape(
             // 画面の外形の角を、そのまま内側へずらした線でなぞる（形がどんな曲線でも同心になる）
             val dx = pad
             val dy = display.height - pad - size.height
-            fun trace(points: List<Offset>) = points.forEach { path.lineTo(it.x - dx, it.y - dy) }
+            // 念のため、シートの左右の辺と、上の角より下の範囲に収める（形の外へ線がはみ出さないように）
+            fun trace(points: List<Offset>) = points.forEach {
+                path.lineTo((it.x - dx).coerceIn(l, r), (it.y - dy).coerceIn(t + top, b))
+            }
             trace(display.bottomRight.inset(offset)) // 右下
             trace(display.bottomLeft.inset(offset)) // 左下
         } else {
@@ -280,6 +285,12 @@ fun <T> MawaruSheet(
             val half = windowHeight / 2f
             ((half - offset) / (half - statusTop).coerceAtLeast(1f)).coerceIn(0f, 1f)
         }
+    }
+    // 全画面まで引き上げるにつれて、後ろのページを奥へ下げる（iOS の全画面シート）。段のあるシートだけ
+    if (detents) {
+        val backdrop = LocalBackdrop.current
+        LaunchedEffect(backdrop) { snapshotFlow { attach }.collect { backdrop.progress = it } }
+        DisposableEffect(backdrop) { onDispose { backdrop.progress = 0f } }
     }
     val scope = rememberCoroutineScope()
     val close: () -> Unit = {
