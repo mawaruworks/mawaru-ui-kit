@@ -11,7 +11,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -186,11 +185,8 @@ private fun DockTabButton(
                 .height(MawaruTokens.Space.xxl + MawaruTokens.Space.xs)
                 .clip(RoundedCornerShape(MawaruTokens.Radius.full))
                 .background(Mw.colors.fill.copy(alpha = bg))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onClick,
-                ),
+                // 押したときは標準の波紋（ripple）。Material のナビゲーションバーと同じく触覚は付けない
+                .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

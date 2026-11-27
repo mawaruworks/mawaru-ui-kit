@@ -78,11 +78,15 @@ Web / Android / iOS で共通の決まり。見た目の値は `tokens/tokens.js
 - 速さは fast / default / slow の3段階だけ
 - 出るときは default、閉じるときは fast
 - prefers-reduced-motion / 「アニメーションを減らす」設定では動きを止める
+- **画面と画面のあいだ（ページ・全画面シート・シート内ページ）は OS の動きを使う。** キットのバネは「その場で変形」する部分だけ。Android では本体の画面切り替えと同じ値（10% 横移動・450ms・強調イージング）、シート内ページは Material の共有軸 X
 
 ## 7. OS ごとに合わせるもの
 | | Android | iOS | Web |
 |---|---|---|---|
 | 戻る | 予測型戻る（端スワイプで前の画面がのぞく） | 左端スワイプ | ブラウザの戻る・Esc |
 | シート | ModalBottomSheet | .sheet + detents | 自前（ドラッグ対応） |
-| 触覚 | 完了・削除で軽く | 同左（UIFeedbackGenerator） | なし |
+| ページ遷移 | OS の画面切り替えと同じ動き。戻るジェスチャー中は指に追従 | ナビゲーションの標準（push） | 自前 |
+| ドロワー | 標準の押し出し型ドロワー（DismissibleNavigationDrawer）。指に追従・予測型戻る | 自前 | 自前 |
+| タップ | 標準の波紋（ripple）。独自の押下表現は作らない | 標準のハイライト | :active |
+| 触覚 | 完了・削除で軽く（HapticFeedbackType.Confirm）。普通のタップ・タブ切替では鳴らさない | 同左（UIFeedbackGenerator） | なし |
 | 文字 | Noto Sans JP / システム | ヒラギノ / SF | Noto Sans JP |
