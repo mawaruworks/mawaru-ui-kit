@@ -54,6 +54,10 @@
   --mw-row-height-two-line: 72px;
   --mw-scrub-label-height: 32px;
   --mw-scrub-label-gap: 13px;
+  --mw-dock-tab-spacing: 82px;
+  --mw-dock-indicator-width: 68px;
+  --mw-dock-indicator-height: 43px;
+  --mw-dock-padding: 8px;
   --mw-font: "Noto Sans JP", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: 0.48; } }
