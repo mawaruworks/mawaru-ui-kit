@@ -88,7 +88,7 @@ private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
  *   - 指が触れると印の中に Android 標準の波紋。新しいタブの印は中央から広がり（幅 40%→100%、約 90ms）、
  *     古い印はその場で消える。印がタブ間を滑ることはない。アイコンの色は約 200ms で変わる
  * 押したまま横になぞる（スクラブ）
- *   - 指の上に黒いラベル（反転色のピル）が出て、指に 1:1 でついていく。文字はタブの中間を越えた瞬間に入れ替わる
+ *   - 押したら（動かす前から）指の上に黒いラベル（反転色のピル）が出て、指に 1:1 でついていく。文字はタブの中間を越えた瞬間に入れ替わる
  *   - 印は「伸びるピル」になる。進む側の端は指に 1:1、後ろの端はバネで遅れてついてくる（最大 1.6 倍）。
  *     指が止まると元の幅に戻って、近いタブに吸い付く。押し始めたタブには薄い残像が残る
  *   - 指の下のタブのアイコンは少し大きくなって浮き上がり（1.14 倍、下端を軸に）、離して選んだ瞬間に縦に少しつぶれて戻る
@@ -123,6 +123,8 @@ fun MawaruDock(
     fun nearest(x: Float): Int = tabs.indices.minByOrNull { abs(center(it) - x) } ?: 0
 
     var scrubbing by remember { mutableStateOf(false) }
+    // 指がバーに触れているあいだ（動かす前も）。触れた瞬間から指の上に名前のラベルを出す
+    var pressing by remember { mutableStateOf(false) }
     var overlay by remember { mutableStateOf(false) } // 自前の伸びる印を描いているあいだ（離したあと吸い付くまで含む）
     var origin by remember { mutableIntStateOf(0) }
     var hovered by remember { mutableIntStateOf(0) }
@@ -162,6 +164,10 @@ fun MawaruDock(
                     var followX = startX
                     var active = false
                     var finished = false
+                    // 触れた瞬間に、そのタブの名前を指の上に出す（長押しを待たない）
+                    hovered = nearest(startX)
+                    fingerX = startX.coerceIn(center(0), center(tabs.lastIndex))
+                    pressing = true
                     try {
                         while (true) {
                             val ev = awaitPointerEvent(PointerEventPass.Initial)
@@ -226,6 +232,7 @@ fun MawaruDock(
                             }
                         }
                     } finally {
+                        pressing = false
                         // 途中で取り消されたとき（別の指、画面の切り替えなど）は、元のタブに戻す
                         if (active && !finished) {
                             scrubbing = false
@@ -270,7 +277,7 @@ fun MawaruDock(
                     selected = i == shown,
                     showIndicator = !overlay,
                     fast = scrubbing,
-                    lifted = scrubbing && i == hovered,
+                    lifted = (pressing || scrubbing) && i == hovered,
                     squashKey = if (i == committed) commitTick else 0,
                     width = slot,
                     onClick = { select(i) },
@@ -281,7 +288,7 @@ fun MawaruDock(
         // 指の上に出る名前のラベル（見た目は M3 のプレーンツールチップと同じ：反転色の小さなピル）
         var labelWidth by remember { mutableFloatStateOf(0f) }
         AnimatedVisibility(
-            visible = scrubbing,
+            visible = pressing || scrubbing,
             enter = scaleIn(MawaruMotion.spatialFast(), initialScale = 0.5f, transformOrigin = TransformOrigin(0.5f, 1f)) +
                 fadeIn(MawaruMotion.effectsFast()),
             exit = scaleOut(tween(33), targetScale = 0.8f, transformOrigin = TransformOrigin(0.5f, 1f)) + fadeOut(tween(33)),
