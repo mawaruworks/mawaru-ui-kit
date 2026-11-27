@@ -1,10 +1,9 @@
 package works.mawaru.uikit.containers
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,7 +28,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -39,6 +37,10 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
@@ -159,16 +161,59 @@ fun MawaruMenu(
         shadowElevation = 2.dp, // 背景を沈めない器なので、ごく薄い影で境目だけ出す
         modifier = Modifier.width(MawaruTokens.Layout.menuWidth),
     ) {
-        items.forEachIndexed { i, item ->
-            if (item.startsGroup && i > 0) {
-                // まとまりの境目：色の帯や線は引かず、隙間だけで分ける（iOS 26 のメニューも太い帯はない）
-                Spacer(Modifier.fillMaxWidth().height(MawaruTokens.Layout.menuGroupGap))
+        Column(Modifier.fillMaxWidth().menuScrub(slide)) {
+            items.forEachIndexed { i, item ->
+                if (item.startsGroup && i > 0) {
+                    // まとまりの境目：色の帯や線は引かず、隙間だけで分ける（iOS 26 のメニューも太い帯はない）
+                    Spacer(Modifier.fillMaxWidth().height(MawaruTokens.Layout.menuGroupGap))
+                }
+                MenuRow(item, highlighted = slide.highlighted == i, onClick = { pick(i) }, register = { c ->
+                    if (c == null) slide.rows.remove(i) else slide.rows[i] = c
+                })
             }
-            MenuRow(item, highlighted = slide.highlighted == i, onClick = { pick(i) }, register = { c ->
-                if (c == null) slide.rows.remove(i) else slide.rows[i] = c
-            })
         }
     }
+}
+
+/**
+ * 開いたメニューの上での「スクラブ」（iOS と同じ）：触れた項目がすぐ明るくなり、
+ * 指を離さず滑らせると下の項目へ明るさが移り（またぐたびに軽い手応え）、離した項目が選ばれる。
+ * 項目の外で離したら何も選ばない。タップもこの流れの一部（触れて離す）。
+ */
+@Composable
+private fun Modifier.menuScrub(slide: MenuSlide): Modifier {
+    val haptics = LocalHapticFeedback.current
+    val holder = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    return this
+        .onGloballyPositioned { holder[0] = it }
+        .pointerInput(slide) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false)
+                fun hitOf(p: androidx.compose.ui.geometry.Offset): Int {
+                    val origin = holder[0]?.takeIf { it.isAttached }?.positionOnScreen() ?: return -1
+                    return slide.rowAt(origin + p)
+                }
+                down.consume()
+                slide.highlighted = hitOf(down.position)
+                while (true) {
+                    val e = awaitPointerEvent()
+                    val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                    c.consume()
+                    val hit = hitOf(c.position)
+                    if (hit != slide.highlighted) {
+                        if (hit >= 0) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                        slide.highlighted = hit
+                    }
+                    if (!c.pressed) {
+                        val picked = slide.highlighted
+                        slide.highlighted = -1
+                        if (picked >= 0) slide.select(picked)
+                        break
+                    }
+                }
+                slide.highlighted = -1
+            }
+        }
 }
 
 @Composable
@@ -180,18 +225,18 @@ private fun MenuRow(
 ) {
     val color = if (item.destructive) Mw.colors.danger else Mw.colors.ink
     DisposableEffect(Unit) { onDispose { register(null) } }
-    Box(Modifier.padding(horizontal = MawaruTokens.Space.s)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { register(it) }
-                .clip(RoundedCornerShape(MawaruTokens.Radius.menuItem))
-                .background(if (highlighted) Mw.colors.fill else Mw.colors.raised.copy(alpha = 0f))
-                .clickable(onClick = onClick)
-                .heightIn(min = MawaruTokens.Layout.menuItemHeight)
-                .padding(horizontal = MawaruTokens.Space.m),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+    // 押した時の明るさはメニューの端から端まで（iOS と同じ全幅。内側の余白や角丸の札にしない）。
+    // 触れ方は親の menuScrub が受け持つので、ここは読み上げ用のクリックだけ持つ
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .onGloballyPositioned { register(it) }
+            .background(if (highlighted) Mw.colors.fill else Mw.colors.raised.copy(alpha = 0f))
+            .semantics { role = Role.Button; onClick(label = item.label) { onClick(); true } }
+            .heightIn(min = MawaruTokens.Layout.menuItemHeight)
+            .padding(horizontal = MawaruTokens.Space.m + MawaruTokens.Space.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
             Text(
                 item.label,
                 style = MaterialTheme.typography.bodyLarge,
@@ -201,6 +246,5 @@ private fun MenuRow(
             if (item.icon != null) {
                 Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
             }
-        }
     }
 }
