@@ -99,6 +99,8 @@ object MawaruTokens {
         val dockTabHeight = 56.dp
         val sheetHeaderHeight = 64.dp
         val sheetInset = 8.dp
+        val sheetButton = 44.dp
+        val sheetButtonIcon = 20.dp
         val dialogButtonHeight = 48.dp
         val menuWidth = 250.dp
         val menuItemHeight = 48.dp
