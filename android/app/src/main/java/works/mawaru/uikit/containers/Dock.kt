@@ -11,7 +11,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,22 +52,16 @@ import works.mawaru.uikit.theme.Mw
 
 data class DockTab(val label: String, val icon: ImageVector, val placeholder: String)
 
-/** 状態の札：発生元（タブ）の真上に出る */
-data class DockStatus(val tabIndex: Int, val title: String, val state: String)
-
 /**
  * 下部ドック：入力欄＋タブのひとまとまり。
  * - 入力欄はタブを切り替えても残り、文言だけ変わる
  * - タブはアイコンのみ。切り替えた瞬間だけ名前を吹き出しで出す
- * - 状態の札は発生元のタブの上に出て、消えたあとそのタブに青い点を残す
  */
 @Composable
 fun MawaruDock(
     tabs: List<DockTab>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    status: DockStatus?,
-    badges: Set<Int>,
     showTabs: Boolean = true,
     onSend: (String) -> Unit = {},
 ) {
@@ -82,9 +75,6 @@ fun MawaruDock(
     }
 
     Column(Modifier.fillMaxWidth().padding(horizontal = MawaruTokens.Space.m)) {
-        // ---- 状態の札（発生元の上） ----
-        StatusArea(status, ((status?.tabIndex ?: 0) + 0.5f) / tabs.size.coerceAtLeast(1))
-        Spacer(Modifier.height(MawaruTokens.Space.s))
 
         // ---- 入力欄 ----
         Row(
@@ -146,7 +136,6 @@ fun MawaruDock(
                     DockTabButton(
                         tab = tab,
                         selected = i == selected,
-                        badge = i in badges,
                         showLabel = tooltipFor == i,
                         onClick = {
                             if (i != selected) tooltipFor = i
@@ -159,22 +148,10 @@ fun MawaruDock(
     }
 }
 
-/** 子の中心が、幅の fraction（0..1）の位置に来るように置く。端からははみ出さない */
-private fun Modifier.centerAtFraction(fraction: Float) = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(minWidth = 0))
-    val width = constraints.maxWidth
-    layout(width, placeable.height) {
-        val x = (width * fraction - placeable.width / 2f).toInt()
-            .coerceIn(0, (width - placeable.width).coerceAtLeast(0))
-        placeable.place(x, 0)
-    }
-}
-
 @Composable
 private fun DockTabButton(
     tab: DockTab,
     selected: Boolean,
-    badge: Boolean,
     showLabel: Boolean,
     onClick: () -> Unit,
 ) {
@@ -186,11 +163,8 @@ private fun DockTabButton(
                 .height(MawaruTokens.Space.xxl + MawaruTokens.Space.xs)
                 .clip(RoundedCornerShape(MawaruTokens.Radius.full))
                 .background(Mw.colors.fill.copy(alpha = bg))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onClick,
-                ),
+                // 押したときは標準の波紋（ripple）。Material のナビゲーションバーと同じく触覚は付けない
+                .clickable(onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -198,16 +172,6 @@ private fun DockTabButton(
                 contentDescription = tab.label,
                 tint = if (selected) Mw.colors.ink else Mw.colors.inkSub,
             )
-            if (badge) {
-                Box(
-                    Modifier
-                        .align(Alignment.Center)
-                        .offset(x = 10.dp, y = (-10).dp)
-                        .size(MawaruTokens.Space.s)
-                        .clip(CircleShape)
-                        .background(Mw.colors.accent),
-                )
-            }
         }
         // 切り替えた瞬間だけ出る名前の吹き出し
         AnimatedVisibility(
@@ -226,34 +190,5 @@ private fun DockTabButton(
                     .padding(horizontal = MawaruTokens.Space.m, vertical = MawaruTokens.Space.xs),
             )
         }
-    }
-}
-
-/** 状態の札の置き場（ColumnScope の外に出しておく） */
-@Composable
-private fun StatusArea(status: DockStatus?, fraction: Float) {
-    Box(Modifier.fillMaxWidth().centerAtFraction(fraction)) {
-        AnimatedVisibility(
-            visible = status != null,
-            enter = fadeIn(MawaruMotion.effects()) + slideInVertically(MawaruMotion.spatial()) { it / 2 } +
-                scaleIn(MawaruMotion.spatial(), initialScale = 0.92f),
-            exit = fadeOut(MawaruMotion.effectsFast()) + scaleOut(MawaruMotion.effectsFast(), targetScale = 0.96f),
-        ) {
-            if (status != null) StatusChip(status.title, status.state)
-        }
-    }
-}
-
-@Composable
-private fun StatusChip(title: String, state: String) {
-    Column(
-        Modifier
-            .widthIn(max = 240.dp)
-            .clip(RoundedCornerShape(MawaruTokens.Radius.toast))
-            .background(Mw.colors.fill)
-            .padding(horizontal = MawaruTokens.Space.m, vertical = MawaruTokens.Space.s),
-    ) {
-        Text(title, style = MaterialTheme.typography.bodySmall, color = Mw.colors.inkSub)
-        Text(state, style = MaterialTheme.typography.labelLarge, color = Mw.colors.ink)
     }
 }
