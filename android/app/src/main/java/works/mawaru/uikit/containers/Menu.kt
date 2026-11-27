@@ -50,7 +50,7 @@ data class MenuItem(
     val label: String,
     val icon: ImageVector? = null,
     val destructive: Boolean = false,
-    /** true のとき、この項目の前に区切りの帯（まとまりの境目）を入れる */
+    /** true のとき、この項目の前に隙間（まとまりの境目）を入れる */
     val startsGroup: Boolean = false,
 )
 
@@ -134,7 +134,7 @@ fun Modifier.slideToSelect(slide: MenuSlide, openOnMove: Boolean, onOpen: () -> 
 
 /**
  * メニュー：押した場所から出る。3〜7項目。背景は沈めない。
- * 幅・余白は iOS に合わせる（幅 250、行 48、まとまりの間に帯）。アイコンは文字の右。
+ * 幅・余白は iOS に合わせる（幅 250、行 48、まとまりの間に隙間）。アイコンは文字の右。
  * 器（位置決め・出入りの動き・外タップで閉じる・読み上げ）は Material 標準の DropdownMenu のまま。
  */
 @Composable
@@ -161,14 +161,8 @@ fun MawaruMenu(
     ) {
         items.forEachIndexed { i, item ->
             if (item.startsGroup && i > 0) {
-                // まとまりの境目：iOS の太い区切りに合わせ、線ではなく地の色の帯にする
-                Spacer(
-                    Modifier
-                        .padding(vertical = MawaruTokens.Space.xs)
-                        .fillMaxWidth()
-                        .height(MawaruTokens.Layout.menuGroupGap)
-                        .background(Mw.colors.panel),
-                )
+                // まとまりの境目：色の帯や線は引かず、隙間だけで分ける（iOS 26 のメニューも太い帯はない）
+                Spacer(Modifier.fillMaxWidth().height(MawaruTokens.Layout.menuGroupGap))
             }
             MenuRow(item, highlighted = slide.highlighted == i, onClick = { pick(i) }, register = { c ->
                 if (c == null) slide.rows.remove(i) else slide.rows[i] = c
