@@ -120,7 +120,7 @@ private fun SheetCircleButton(
     IconButton(
         onClick = onClick,
         colors = IconButtonDefaults.iconButtonColors(containerColor = container, contentColor = content),
-        modifier = modifier.size(MawaruTokens.Layout.sheetButton),
+        modifier = modifier.size(MawaruTokens.Layout.iconButton),
         content = icon,
     )
 }
@@ -204,7 +204,7 @@ fun <T> MawaruSheet(
                         top = MawaruTokens.Space.xs,
                         bottom = MawaruTokens.Space.s,
                     )
-                    .height(MawaruTokens.Layout.sheetButton),
+                    .height(MawaruTokens.Layout.iconButton),
             ) {
                 SheetCircleButton(
                     onClick = { if (nav.canPop) nav.pop() else close() },
@@ -212,9 +212,9 @@ fun <T> MawaruSheet(
                 ) {
                     Crossfade(nav.canPop, animationSpec = MawaruMotion.effects(), label = "sheet-nav-icon") { back ->
                         if (back) {
-                            Icon(MawaruIcons.ChevronLeft, contentDescription = "Back", modifier = Modifier.size(MawaruTokens.Layout.sheetButtonIcon))
+                            Icon(MawaruIcons.ChevronLeft, contentDescription = "Back", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
                         } else {
-                            Icon(MawaruIcons.Close, contentDescription = "Close", modifier = Modifier.size(MawaruTokens.Layout.sheetButtonIcon))
+                            Icon(MawaruIcons.Close, contentDescription = "Close", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
                         }
                     }
                 }
@@ -224,7 +224,7 @@ fun <T> MawaruSheet(
                     modifier = Modifier
                         .align(Alignment.Center)
                         // 左右の丸ボタンに重ならない幅に収める
-                        .padding(horizontal = MawaruTokens.Layout.sheetButton + MawaruTokens.Space.s),
+                        .padding(horizontal = MawaruTokens.Layout.iconButton + MawaruTokens.Space.s),
                     label = "sheet-title",
                 ) { t ->
                     Text(
@@ -249,7 +249,7 @@ fun <T> MawaruSheet(
                         container = Mw.colors.ink,
                         content = Mw.colors.panel,
                     ) {
-                        Icon(MawaruIcons.Check, contentDescription = "Done", modifier = Modifier.size(MawaruTokens.Layout.sheetButtonIcon))
+                        Icon(MawaruIcons.Check, contentDescription = "Done", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
                     }
                 }
             }
