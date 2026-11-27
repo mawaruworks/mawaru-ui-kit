@@ -55,6 +55,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import works.mawaru.uikit.containers.CornerCheck
 import works.mawaru.uikit.containers.MawaruDialog
 import works.mawaru.uikit.containers.MawaruDock
 import works.mawaru.uikit.containers.MawaruFrame
@@ -84,6 +85,7 @@ private val entries = listOf(
     Entry("Menu", "Pick from 3–7 items in place. No dimmed background"),
     Entry("Undo bar", "Shows right after a delete, with “Undo”"),
     Entry("Half & full sheet", "Opens at half height. Drag up for full screen, where it meets the edges"),
+    Entry("Corner check", "Tune a line to the real screen corners, to compare with what the device reports"),
 )
 
 private sealed interface ExportPage {
@@ -110,6 +112,7 @@ fun HomeScreen(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheetOpen by remember { mutableStateOf(false) }
     var detentSheetOpen by remember { mutableStateOf(false) }
+    var cornerCheck by remember { mutableStateOf(false) }
     var dialogOpen by remember { mutableStateOf(false) }
     var barMenu by remember { mutableStateOf(false) }
     var rowMenu by remember { mutableStateOf(false) }
@@ -217,6 +220,7 @@ fun HomeScreen(
                                                 if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar("Restored")
                                             }
                                             8 -> detentSheetOpen = true
+                                            9 -> cornerCheck = true
                                         }
                                     },
                                 )
@@ -233,6 +237,7 @@ fun HomeScreen(
                     .navigationBarsPadding()
                     .padding(bottom = 96.dp),
             )
+            if (cornerCheck) CornerCheck(onClose = { cornerCheck = false })
         }
     }
 

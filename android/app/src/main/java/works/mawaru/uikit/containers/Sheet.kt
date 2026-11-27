@@ -161,23 +161,24 @@ private data class SheetShape(
 }
 
 /** なめらかさ（0＝円、1＝最もゆるい）。iOS の連続した角と同じくらい */
-private const val CORNER_SMOOTHING = 0.6f
+internal const val CORNER_SMOOTHING = 0.6f
 
 /**
  * なめらかな角を1つ描く（右上の角の形を [rotation]×90° 回して使う）。[cx],[cy] は角の頂点、[radius] は円弧部分の半径。
  * 形の求め方は Figma の「角のスムージング」と同じ（ゆるい曲線 → 円弧 → ゆるい曲線）。
  */
-private fun smoothCorner(path: Path, cx: Float, cy: Float, radius: Float, rotation: Int) {
+internal fun smoothCorner(path: Path, cx: Float, cy: Float, radius: Float, rotation: Int, smoothing: Float = CORNER_SMOOTHING) {
     val rr = radius.coerceAtLeast(0f)
     fun pt(x: Float, y: Float): Offset = when (rotation) {
         1 -> Offset(cx - y, cy + x) // 右下：右上の形を時計回りに90°
         2 -> Offset(cx - x, cy - y) // 左下：180°
+        3 -> Offset(cx + y, cy - x) // 左上：270°
         else -> Offset(cx + x, cy + y)
     }
     if (rr <= 0.5f) {
         val o = pt(0f, 0f); path.lineTo(o.x, o.y); return
     }
-    val xi = CORNER_SMOOTHING
+    val xi = smoothing.coerceIn(0f, 1f)
     val p = (1 + xi) * rr
     val arcMeasure = 90f * (1 - xi)
     val arcSection = (sin(Math.toRadians(arcMeasure / 2.0)) * rr * sqrt(2.0)).toFloat()
@@ -302,7 +303,7 @@ fun <T> MawaruSheet(
                     layout(p.width, area) { p.place(0, top - vPad) }
                 },
             ) {
-                BottomSheetDefaults.DragHandle(width = 36.dp, height = 5.dp, color = Mw.colors.inkFaint)
+                BottomSheetDefaults.DragHandle(width = 36.dp, height = 5.dp, color = Mw.colors.grabber)
             }
         },
     ) {
@@ -344,7 +345,8 @@ fun <T> MawaruSheet(
                         start = MawaruTokens.Space.l,
                         end = MawaruTokens.Space.l,
                         top = MawaruTokens.Space.xs,
-                        bottom = MawaruTokens.Space.s,
+                        // ヘッダーと中身のあいだ：iOS 26 のシートに合わせて少しゆったり（8 → 16）
+                        bottom = MawaruTokens.Space.l,
                     )
                     .height(MawaruTokens.Layout.iconButton),
             ) {

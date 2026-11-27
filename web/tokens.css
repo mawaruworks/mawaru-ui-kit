@@ -9,6 +9,7 @@
   --mw-ink: light-dark(#1F1F1F, #E2E2E2);
   --mw-ink-sub: light-dark(#474747, #C6C6C6);
   --mw-ink-faint: light-dark(#8F8F8F, #8E8E8E);
+  --mw-grabber: light-dark(#C5C5C7, #646467);
   --mw-accent: light-dark(#2F5BEA, #7D9BFF);
   --mw-danger: light-dark(#C0392B, #FF7A62);
   --mw-inverse: light-dark(#303030, #E2E2E2);
