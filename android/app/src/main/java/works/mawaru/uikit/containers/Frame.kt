@@ -13,7 +13,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,32 +36,96 @@ import works.mawaru.uikit.theme.Mw
  * 面の2層構造。
  *   frame（薄いグレー）… ステータスバーと上部バー
  *   panel（白・上角丸）… 中身。下部ドックもパネルの中に置く
+ *
+ * [title] を渡すと、上部バーは Pixel の設定アプリと同じ「縮む見出し」になる（Material 3 の大きい上部バーと同じ動き）：
+ *   - いちばん上では、左上のアイコンの段の下に大きいタイトル
+ *   - 中身を上へスクロールすると、大きいタイトルの段が指に合わせて縮みながら薄くなり、
+ *     縮みきる手前で左上のアイコンの横に小さいタイトルが現れる
+ *   - 下へスクロールしていちばん上に戻ると、大きいタイトルがまた出てくる
+ *   縮み方・指を離したあとの吸い付き・はじいたときの勢いは、標準の exitUntilCollapsedScrollBehavior のまま
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MawaruFrame(
     topBar: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
+    title: String? = null,
     bottomDock: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val L = MawaruTokens.Layout
+    val density = LocalDensity.current
+    val behavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val state = behavior.state
+    val largePx = with(density) { L.largeTitleHeight.toPx() }
+    SideEffect { if (state.heightOffsetLimit != -largePx) state.heightOffsetLimit = -largePx }
+    // 0 = 大きいタイトルが出ている、1 = 縮みきった
+    val collapsed = { if (title == null) 1f else state.collapsedFraction }
+
     Column(
         modifier
             .fillMaxSize()
             .background(Mw.colors.frame)
             .statusBarsPadding(),
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(MawaruTokens.Layout.barHeight)
-                .padding(horizontal = MawaruTokens.Space.s),
-            verticalAlignment = Alignment.CenterVertically,
-            content = topBar,
-        )
+        Box(Modifier.fillMaxWidth().height(L.barHeight)) {
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = MawaruTokens.Space.s),
+                verticalAlignment = Alignment.CenterVertically,
+                content = topBar,
+            )
+            if (title != null) {
+                // 縮みきる手前（後半）で、左上のアイコンの横に小さいタイトルが現れる
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = Mw.colors.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = MawaruTokens.Space.s * 2 + L.iconButton + MawaruTokens.Space.xs, end = L.iconButton * 2 + MawaruTokens.Space.l)
+                        .graphicsLayer { alpha = ((collapsed() - 0.5f) / 0.5f).coerceIn(0f, 1f) },
+                )
+            }
+        }
+        if (title != null) {
+            // 大きいタイトルの段：スクロールに合わせて高さが縮み、前半で薄くなる
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .layout { measurable, constraints ->
+                        val h = (largePx + state.heightOffset).coerceAtLeast(0f).roundToInt()
+                        val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = largePx.roundToInt()))
+                        layout(placeable.width, h) { placeable.place(0, h - placeable.height) }
+                    }
+                    .clipToBounds(),
+            ) {
+                Box(Modifier.fillMaxWidth().height(L.largeTitleHeight)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = MawaruTokens.Type.displaySize,
+                            lineHeight = MawaruTokens.Type.displayLine,
+                        ),
+                        color = Mw.colors.ink,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(start = MawaruTokens.Space.xl, end = MawaruTokens.Space.xl, bottom = MawaruTokens.Space.l)
+                            .graphicsLayer { alpha = (1f - collapsed() / 0.6f).coerceIn(0f, 1f) },
+                    )
+                }
+            }
+        }
         Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .then(if (title != null) Modifier.nestedScroll(behavior.nestedScrollConnection) else Modifier)
                 .clip(
                     RoundedCornerShape(
                         topStart = MawaruTokens.Radius.panel,

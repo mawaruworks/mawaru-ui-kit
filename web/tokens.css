@@ -61,6 +61,7 @@
   --mw-dock-indicator-height: 44px;
   --mw-dock-padding: 8px;
   --mw-backdrop-peek: 12px;
+  --mw-large-title-height: 88px;
   --mw-font: "Noto Sans JP", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: 0.48; } }

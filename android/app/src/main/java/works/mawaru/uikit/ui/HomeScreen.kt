@@ -86,6 +86,16 @@ private val entries = listOf(
     Entry("Half & full sheet", "Opens at half height. Drag up for full screen, where it meets the edges"),
 )
 
+/** Containers タブの並び：軽いもの（その場で変わる）から重いもの（画面ごと移る）へ。数字は entries の番号 */
+private data class Section(val label: String, val ids: List<Int>)
+
+private val sections = listOf(
+    Section("In place", listOf(4, 6)),        // Search, Menu
+    Section("Sheets", listOf(8, 2, 1)),       // Half & full, Page in sheet, Full-screen
+    Section("Pages", listOf(0, 3)),           // Page, Drawer
+    Section("Feedback", listOf(7, 5)),        // Undo bar, Dialog
+)
+
 private sealed interface ExportPage {
     data object Root : ExportPage
     data class Quality(val format: String) : ExportPage
@@ -182,6 +192,7 @@ fun HomeScreen(
                         }
                     }
                 },
+                title = if (searching) null else CatalogTabs[tab].label,
                 bottomDock = if (searching) null else dock,
             ) {
                 // パネルの中身も、画面を移らずに入れ替える（検索中は検索結果、それ以外はタブのページ）
@@ -267,45 +278,77 @@ private fun ContainersTab(
 ) {
     val rowSlide = rememberMenuSlide()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MawaruTokens.Space.l)) {
-        item { PanelHeading("Containers", "When unsure: transform in place → page in sheet → sheet → page") }
-        items(entries.size) { i ->
-            Box(Modifier.padding(bottom = MawaruTokens.Layout.groupGap)) {
-                // Menu の行だけ：長押しで開き、そのまま滑らせて選べる（タップで開くのも可）
-                val rowModifier = if (i == 6) Modifier.slideToSelect(rowSlide, openOnMove = false) { onPick(6) } else Modifier
-                PlainRow(
-                    title = entries[i].name,
-                    supporting = entries[i].rule,
-                    modifier = rowModifier,
-                    shape = groupShape(i, entries.size),
-                    trailing = {
-                        Icon(MawaruIcons.ChevronRight, contentDescription = null, tint = Mw.colors.inkFaint)
-                    },
-                    onClick = { onPick(i) },
-                )
-                if (i == 6) {
-                    MawaruMenu(
-                        expanded = rowMenuOpen,
-                        onDismiss = onRowMenuDismiss,
-                        slide = rowSlide,
-                        dividers = true,
-                        items = listOf(
-                            MenuItem("Share", MawaruIcons.Share),
-                            MenuItem("Duplicate", MawaruIcons.Copy),
-                            MenuItem("Rename", MawaruIcons.Pencil),
-                            MenuItem("Delete", MawaruIcons.Trash, destructive = true, startsGroup = true),
-                        ),
-                        onSelect = { onRowMenuDismiss() },
+        item {
+            Text(
+                "When unsure: transform in place → page in sheet → sheet → page",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Mw.colors.inkSub,
+                modifier = Modifier.padding(horizontal = MawaruTokens.Space.l + MawaruTokens.Space.xs, vertical = MawaruTokens.Space.s),
+            )
+        }
+        sections.forEach { section ->
+            item(key = "label-${section.label}") { SectionLabel(section.label) }
+            items(section.ids.size, key = { section.ids[it] }) { pos ->
+                val i = section.ids[pos]
+                Box(Modifier.padding(bottom = MawaruTokens.Layout.groupGap)) {
+                    // Menu の行だけ：長押しで開き、そのまま滑らせて選べる（タップで開くのも可）
+                    val rowModifier = if (i == 6) Modifier.slideToSelect(rowSlide, openOnMove = false) { onPick(6) } else Modifier
+                    PlainRow(
+                        title = entries[i].name,
+                        supporting = entries[i].rule,
+                        modifier = rowModifier,
+                        shape = groupShape(pos, section.ids.size),
+                        trailing = {
+                            Icon(MawaruIcons.ChevronRight, contentDescription = null, tint = Mw.colors.inkFaint)
+                        },
+                        onClick = { onPick(i) },
                     )
+                    if (i == 6) {
+                        MawaruMenu(
+                            expanded = rowMenuOpen,
+                            onDismiss = onRowMenuDismiss,
+                            slide = rowSlide,
+                            dividers = true,
+                            items = listOf(
+                                MenuItem("Share", MawaruIcons.Share),
+                                MenuItem("Duplicate", MawaruIcons.Copy),
+                                MenuItem("Rename", MawaruIcons.Pencil),
+                                MenuItem("Delete", MawaruIcons.Trash, destructive = true, startsGroup = true),
+                            ),
+                            onSelect = { onRowMenuDismiss() },
+                        )
+                    }
                 }
             }
         }
     }
 }
 
+/** まとまりの見出し（設定アプリと同じく、小さめの文字でカードの上に置く） */
+@Composable
+private fun SectionLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = Mw.colors.inkSub,
+        modifier = Modifier.padding(
+            start = MawaruTokens.Space.l + MawaruTokens.Space.xs,
+            end = MawaruTokens.Space.l,
+            top = MawaruTokens.Space.l,
+            bottom = MawaruTokens.Space.s,
+        ),
+    )
+}
+
 @Composable
 private fun PlaceholderTab(label: String) {
     Column(Modifier.fillMaxSize()) {
-        PanelHeading(label, "Coming in a later step")
+        Text(
+            "Coming in a later step",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Mw.colors.inkSub,
+            modifier = Modifier.padding(horizontal = MawaruTokens.Space.l + MawaruTokens.Space.xs, vertical = MawaruTokens.Space.s),
+        )
     }
 }
 
