@@ -42,6 +42,8 @@ import works.mawaru.uikit.ui.ComponentsTab
 import works.mawaru.uikit.ui.EditorScreen
 import works.mawaru.uikit.ui.HomeScreen
 import works.mawaru.uikit.ui.PageScreen
+import works.mawaru.uikit.ui.PickerSheet
+import works.mawaru.uikit.ui.PickersScreen
 import works.mawaru.uikit.ui.PlainRow
 import java.io.File
 import kotlin.math.max
@@ -63,7 +65,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         /** 普通の文字に求める最低限の比。無効な部品の文字は対象外 */
         const val MIN_RATIO = 4.5
 
-        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2")
+        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range")
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}")
@@ -114,6 +116,13 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             // 基本部品の見本（上半分と、下までスクロールした下半分）
             "components" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}) }
             "components2" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAtEnd = true) }
+            // ピッカー（ページの上半分・下半分と、開いたシート）
+            "pickers" -> PickersScreen(onBack = {})
+            "pickers2" -> PickersScreen(onBack = {}, startAtEnd = true)
+            "picker-list" -> PickersScreen(onBack = {}, initialSheet = PickerSheet.Language)
+            "picker-date" -> PickersScreen(onBack = {}, initialSheet = PickerSheet.Date)
+            "picker-time" -> PickersScreen(onBack = {}, initialSheet = PickerSheet.Time)
+            "picker-range" -> PickersScreen(onBack = {}, initialSheet = PickerSheet.Range)
             "snackbar" -> Box(Modifier.fillMaxSize()) {
                 val state = remember { SnackbarHostState() }
                 LaunchedEffect(Unit) { state.showSnackbar("Note deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite) }

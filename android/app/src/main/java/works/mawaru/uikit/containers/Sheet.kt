@@ -99,6 +99,12 @@ class SheetNav<T>(root: T) {
             stack.removeAt(stack.lastIndex)
         }
     }
+
+    /** 中身の側からシートを閉じる（標準の閉じる動きのあとに onDismiss）。一覧から選んだらすぐ閉じるピッカーなどで使う */
+    internal var closeRequested by mutableStateOf(false)
+    fun close() {
+        closeRequested = true
+    }
 }
 
 @Composable
@@ -299,6 +305,12 @@ fun <T> MawaruSheet(
     val scope = rememberCoroutineScope()
     val close: () -> Unit = {
         scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
+    }
+    LaunchedEffect(nav.closeRequested) {
+        if (nav.closeRequested) {
+            nav.closeRequested = false
+            close()
+        }
     }
 
     ModalBottomSheet(

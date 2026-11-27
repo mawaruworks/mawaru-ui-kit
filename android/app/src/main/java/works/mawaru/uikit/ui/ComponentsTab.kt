@@ -29,7 +29,7 @@ import works.mawaru.uikit.theme.MawaruTokens
 /** Components タブ：基本部品（ボタン・入力欄・切り替え・一覧の行）の見本 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false) {
+fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, onOpenPickers: () -> Unit = {}) {
     val list = rememberLazyListState(initialFirstVisibleItemIndex = if (startAtEnd) 12 else 0)
     var name by rememberSaveable { mutableStateOf("") }
     var email by rememberSaveable { mutableStateOf("name@") }
@@ -104,6 +104,10 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false) {
         item { Gapped { PlainRow("Text size", leading = { RowIcon(MawaruIcons.Typography) }, trailing = { RowValue(sizes[size]) }, shape = groupShape(1, 3), onClick = {}) } }
         item { Gapped { PlainRow("About", supporting = "Version 0.1", leading = { RowIcon(MawaruIcons.Info) }, trailing = { RowValue(null) }, shape = groupShape(2, 3), onClick = {}) } }
         item { SectionFooter("Value and › on the right, like iOS Settings. Cards grouped like Pixel Settings.") }
+
+        // ---------- ピッカー（別のページ：ui/PickersScreen.kt） ----------
+        item { SectionLabel("More") }
+        item { PlainRow("Pickers", supporting = "Choose, long lists, date, time, wheel, stepper", trailing = { RowValue(null) }, shape = groupShape(0, 1), onClick = onOpenPickers) }
     }
 }
 
