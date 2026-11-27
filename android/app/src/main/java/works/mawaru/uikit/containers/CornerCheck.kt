@@ -89,7 +89,7 @@ fun CornerCheck(onClose: () -> Unit) {
                 color = Color(0xFFAAAAAA), fontSize = 14.sp,
             )
             Text(
-                if (display != null) "Red: the screen outline the device registers" else "This device registers no screen outline",
+                if (display != null) "Red: the screen corner the sheet follows" else "No screen corner available",
                 color = Color(0xFFAAAAAA), fontSize = 14.sp,
             )
             Text("Radius ${"%.1f".format(radius)} dp", color = Color.White, fontSize = 18.sp)
