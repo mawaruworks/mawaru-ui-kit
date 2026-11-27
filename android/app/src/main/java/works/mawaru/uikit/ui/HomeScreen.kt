@@ -107,6 +107,7 @@ fun HomeScreen(
     onOpenPage: () -> Unit,
     onOpenEditor: () -> Unit,
     onOpenPickers: () -> Unit = {},
+    onOpenForms: () -> Unit = {},
     useAllo: Boolean = false,
     onToggleFont: () -> Unit = {},
 ) {
@@ -234,7 +235,7 @@ fun HomeScreen(
                                         }
                                     },
                                 )
-                                3 -> ComponentsTab(onToast = { msg -> scope.launch { snackbar.showSnackbar(msg) } }, onOpenPickers = onOpenPickers)
+                                3 -> ComponentsTab(onToast = { msg -> scope.launch { snackbar.showSnackbar(msg) } }, onOpenPickers = onOpenPickers, onOpenForms = onOpenForms)
                                 else -> PlaceholderTab(CatalogTabs[t].label)
                             }
                         }

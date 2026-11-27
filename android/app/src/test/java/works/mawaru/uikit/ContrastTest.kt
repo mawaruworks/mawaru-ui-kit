@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -50,6 +52,9 @@ import works.mawaru.uikit.ui.TimePickerSheet
 import java.time.LocalDate
 import java.time.LocalTime
 import works.mawaru.uikit.ui.PickersScreen
+import works.mawaru.uikit.ui.FormsScreen
+import works.mawaru.uikit.ui.SignUpScreen
+import works.mawaru.uikit.ui.CheckoutScreen
 import works.mawaru.uikit.ui.PlainRow
 import java.io.File
 import kotlin.math.max
@@ -71,7 +76,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         /** 普通の文字に求める最低限の比。無効な部品の文字は対象外 */
         const val MIN_RATIO = 4.5
 
-        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range")
+        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors")
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}")
@@ -141,6 +146,13 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             "picker-range" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) {
                 DateRangePickerSheet(LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 11), { _, _ -> }, onDismiss = {})
             }
+            // 用途別の入力欄（ページを4か所に分けて）と、送ってエラーを出した見本
+            "forms" -> FormsScreen(onBack = {})
+            "forms2" -> FormsScreen(onBack = {}, startAt = 10)
+            "forms3" -> FormsScreen(onBack = {}, startAt = 18)
+            "forms4" -> FormsScreen(onBack = {}, startAt = 24)
+            "signup-errors" -> SignUpScreen(onBack = {}, showErrorsAtStart = true)
+            "checkout-errors" -> CheckoutScreen(onBack = {}, showErrorsAtStart = true)
             "snackbar" -> Box(Modifier.fillMaxSize()) {
                 val state = remember { SnackbarHostState() }
                 LaunchedEffect(Unit) { state.showSnackbar("Note deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite) }
@@ -282,11 +294,15 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
 
     /** 文字の範囲を切り出す（画面の外にはみ出す部分は切り詰める） */
     private fun crop(shot: Bitmap, node: SemanticsNode): Bitmap? {
-        val p = node.layoutInfo.coordinates.positionOnScreen()
-        val x0 = p.x.toInt().coerceIn(0, shot.width)
-        val y0 = p.y.toInt().coerceIn(0, shot.height)
-        val x1 = (p.x + node.size.width).toInt().coerceIn(0, shot.width)
-        val y1 = (p.y + node.size.height).toInt().coerceIn(0, shot.height)
+        // 実際に見えている範囲（親の切り抜きで隠れた部分を除く）。スクロールして上部バーの下に隠れた文字の、
+        // 隠れた側の画素を「文字の下の色」として測ってしまわないため
+        val c = node.layoutInfo.coordinates
+        val shift = c.positionOnScreen() - c.positionInWindow()
+        val b = c.boundsInWindow().translate(shift)
+        val x0 = b.left.toInt().coerceIn(0, shot.width)
+        val y0 = b.top.toInt().coerceIn(0, shot.height)
+        val x1 = b.right.toInt().coerceIn(0, shot.width)
+        val y1 = b.bottom.toInt().coerceIn(0, shot.height)
         if (x1 - x0 < 4 || y1 - y0 < 4) return null
         return Bitmap.createBitmap(shot, x0, y0, x1 - x0, y1 - y0)
     }

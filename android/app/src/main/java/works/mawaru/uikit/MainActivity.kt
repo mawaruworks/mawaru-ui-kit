@@ -22,12 +22,18 @@ import works.mawaru.uikit.ui.EditorScreen
 import works.mawaru.uikit.ui.HomeScreen
 import works.mawaru.uikit.ui.PageScreen
 import works.mawaru.uikit.ui.PickersScreen
+import works.mawaru.uikit.ui.FormsScreen
+import works.mawaru.uikit.ui.SignUpScreen
+import works.mawaru.uikit.ui.CheckoutScreen
 
 private object Routes {
     const val Home = "home"
     const val Page = "page"
     const val Editor = "editor"
     const val Pickers = "pickers"
+    const val Forms = "forms"
+    const val SignUp = "signup"
+    const val Checkout = "checkout"
 }
 
 /*
@@ -68,6 +74,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenPage = { nav.navigate(Routes.Page) },
                                 onOpenEditor = { nav.navigate(Routes.Editor) },
                                 onOpenPickers = { nav.navigate(Routes.Pickers) },
+                                onOpenForms = { nav.navigate(Routes.Forms) },
                                 useAllo = useAllo,
                                 onToggleFont = { useAllo = !useAllo },
                             )
@@ -78,6 +85,21 @@ class MainActivity : ComponentActivity() {
                     }
                     composable(Routes.Pickers) {
                         Box(with(T) { pageSurface() }) { PickersScreen(onBack = { nav.popBackStack() }) }
+                    }
+                    composable(Routes.Forms) {
+                        Box(with(T) { pageSurface() }) {
+                            FormsScreen(
+                                onBack = { nav.popBackStack() },
+                                onOpenSignUp = { nav.navigate(Routes.SignUp) },
+                                onOpenCheckout = { nav.navigate(Routes.Checkout) },
+                            )
+                        }
+                    }
+                    composable(Routes.SignUp) {
+                        Box(with(T) { pageSurface() }) { SignUpScreen(onBack = { nav.popBackStack() }) }
+                    }
+                    composable(Routes.Checkout) {
+                        Box(with(T) { pageSurface() }) { CheckoutScreen(onBack = { nav.popBackStack() }) }
                     }
                     composable(
                         Routes.Editor,

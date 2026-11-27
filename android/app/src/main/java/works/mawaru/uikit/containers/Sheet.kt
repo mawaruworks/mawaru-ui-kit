@@ -284,10 +284,15 @@ fun <T> MawaruSheet(
      * false：中身の高さのシート（短い中身向け）。
      */
     detents: Boolean = false,
+    /**
+     * 段のないシートで、中身が画面の半分より長いときに半分で止めるか。
+     * false：いつも中身の高さで開き、引き伸ばしの段を持たない（日付・時刻などのピッカー。高さはちょうど中身ぶん）
+     */
+    halfStep: Boolean = true,
     page: @Composable (T) -> Unit,
 ) {
     // 半分の段（部分展開）も使う：中身が画面の半分より長いときは半分で止まり、上へ引くか上にスクロールすると広がる（iOS の medium に当たる）
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = !detents && !halfStep)
     // iOS のように画面の端から少し浮かせる。下の角は端末ごとの画面の角と同心円、上の角はキットのシートの丸さ
     val inset = MawaruTokens.Layout.sheetInset
     val (bottomLeft, bottomRight) = deviceBottomCorners(inset, fallback = MawaruTokens.Radius.sheet)
