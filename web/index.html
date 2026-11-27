@@ -122,7 +122,8 @@ html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,5
 .fontpick button{height:32px;padding:0 12px;border:0;border-radius:16px;background:var(--mw-fill);font:var(--mw-type-caption);font-weight:600;cursor:pointer}
 .fontpick button[aria-pressed="true"]{background:var(--mw-inverse);color:var(--mw-on-inverse)}
 .fontpick .sample{flex-basis:100%;font:var(--mw-type-caption);color:var(--mw-ink-sub)}
-/* アイコン：Phosphor Icons Regular（MIT）。タブは選ばれているときだけ Fill の字形 */
+/* アイコン：Tabler Icons（MIT）。線の太さは Allo の本文に合わせて 1.75。タブは選ばれているときだけ filled の字形 */
+.ts{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .tab .f,.tab.on .o{display:none}.tab.on .f{display:inline}
 </style>
 </head>
@@ -153,21 +154,21 @@ html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,5
       <div class="status"><span>21:34</span><span>●●● ▮</span></div>
       <div class="bar">
         <div class="barset" id="barMain">
-          <button class="ib" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"/></svg></button>
+          <button class="ib" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path class="ts" d="M4 6l16 0 M4 12l16 0 M4 18l16 0"/></svg></button>
           <div class="spacer"></div>
-          <button class="ib" id="searchBtn" aria-label="Search"><svg viewBox="0 0 256 256"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg></button>
-          <button class="ib" id="moreBtn" aria-label="More"><svg viewBox="0 0 256 256"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128ZM128,72a12,12,0,1,0-12-12A12,12,0,0,0,128,72Zm0,112a12,12,0,1,0,12,12A12,12,0,0,0,128,184Z"/></svg></button>
+          <button class="ib" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24"><path class="ts" d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M21 21l-6 -6"/></svg></button>
+          <button class="ib" id="moreBtn" aria-label="More"><svg viewBox="0 0 24 24"><path class="ts" d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/></svg></button>
         </div>
         <div class="barset off" id="barSearch">
-          <button class="ib" id="searchBack" aria-label="Back"><svg viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"/></svg></button>
-          <label class="sfield" id="sfield"><svg class="ic" viewBox="0 0 256 256" style="color:var(--mw-ink-sub)"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg><input id="q" placeholder="Search containers" autocomplete="off"></label>
+          <button class="ib" id="searchBack" aria-label="Back"><svg viewBox="0 0 24 24"><path class="ts" d="M5 12l14 0 M5 12l6 6 M5 12l6 -6"/></svg></button>
+          <label class="sfield" id="sfield"><svg class="ic" viewBox="0 0 24 24" style="color:var(--mw-ink-sub)"><path class="ts" d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M21 21l-6 -6"/></svg><input id="q" placeholder="Search containers" autocomplete="off"></label>
         </div>
       </div>
       <div class="panel">
         <div class="scroll" id="homeBody"></div>
         <div class="dock" id="dock">
           <div class="chip" id="chip"><small>Export</small><b>Done</b></div>
-          <div class="field"><span class="plus"><svg class="ic" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg></span><input id="dockIn" placeholder="Search containers"><button class="send" id="send" aria-label="Send"><svg class="ic" viewBox="0 0 256 256" style="width:18px;height:18px"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></button></div>
+          <div class="field"><span class="plus"><svg class="ic" viewBox="0 0 24 24"><path class="ts" d="M12 5l0 14 M5 12l14 0"/></svg></span><input id="dockIn" placeholder="Search containers"><button class="send" id="send" aria-label="Send"><svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path class="ts" d="M5 12l14 0 M13 18l6 -6 M13 6l6 6"/></svg></button></div>
           <div class="tabs" id="tabs"></div>
         </div>
       </div>
@@ -178,14 +179,14 @@ html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,5
   <!-- ページ -->
   <div class="screen" id="page" style="transform:translateX(100%);z-index:2">
     <div class="status"><span>21:34</span><span>●●● ▮</span></div>
-    <div class="bar"><button class="ib" id="pageBack" aria-label="Back"><svg viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"/></svg></button><div class="title">Page</div></div>
+    <div class="bar"><button class="ib" id="pageBack" aria-label="Back"><svg viewBox="0 0 24 24"><path class="ts" d="M5 12l14 0 M5 12l6 6 M5 12l6 -6"/></svg></button><div class="title">Page</div></div>
     <div class="panel">
       <div class="scroll content">
         <h3>For going one level deeper</h3>
         <p>Swipe right from the left edge and this screen shrinks under your finger as the previous one peeks out (predictive back).</p>
         <ul><li>Pages enter from the side. Only full-screen sheets come from below</li><li>Top left is always “Back”. Never ×</li><li>Inside a page, hide the tabs and keep only the input field</li></ul>
       </div>
-      <div class="dock"><div class="field"><span class="plus"><svg class="ic" viewBox="0 0 256 256"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></svg></span><input placeholder="Reply"><button class="send" aria-label="Send"><svg class="ic" viewBox="0 0 256 256" style="width:18px;height:18px"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></svg></button></div></div>
+      <div class="dock"><div class="field"><span class="plus"><svg class="ic" viewBox="0 0 24 24"><path class="ts" d="M12 5l0 14 M5 12l14 0"/></svg></span><input placeholder="Reply"><button class="send" aria-label="Send"><svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path class="ts" d="M5 12l14 0 M13 18l6 -6 M13 6l6 6"/></svg></button></div></div>
     </div>
     <div class="edge" id="edge"></div>
   </div>
@@ -193,7 +194,7 @@ html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,5
   <!-- 全画面シート -->
   <div class="screen" id="editor" style="transform:translateY(100%);z-index:3">
     <div class="status"><span>21:34</span><span>●●● ▮</span></div>
-    <div class="bar"><button class="ib" id="edClose" aria-label="Close"><svg viewBox="0 0 256 256"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg></button><div class="title">New note</div><button class="tb" id="edSave" disabled>Save</button></div>
+    <div class="bar"><button class="ib" id="edClose" aria-label="Close"><svg viewBox="0 0 24 24"><path class="ts" d="M18 6l-12 12 M6 6l12 12"/></svg></button><div class="title">New note</div><button class="tb" id="edSave" disabled>Save</button></div>
     <div class="panel"><div class="content" style="flex:1;display:flex;flex-direction:column">
       <input class="bare t" id="edT" placeholder="Title" autocomplete="off">
       <textarea class="bare" id="edB" placeholder="Write something" style="flex:1"></textarea>
@@ -207,7 +208,7 @@ html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,5
     <div class="handle"></div>
     <div class="shead">
       <button class="ib" id="sheetNavBtn" aria-label="Close">
-        <svg viewBox="0 0 256 256" id="icClose"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></svg>
+        <svg viewBox="0 0 24 24" id="icClose"><path class="ts" d="M18 6l-12 12 M6 6l12 12"/></svg>
       </button>
       <div class="stitle" id="stitle">Export</div>
     </div>
@@ -261,7 +262,7 @@ function spring(key,from,to,[k,z],apply,done,v0=0){
 }
 const W=()=>dev.clientWidth,H=()=>dev.clientHeight;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const chev='<svg class="ic" viewBox="0 0 256 256"><path d="M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"/></svg>';
+const chev='<svg class="ic" viewBox="0 0 24 24"><path class="ts" d="M9 6l6 6l-6 6"/></svg>';
 
 /* ---- データ ---- */
 const entries=[
@@ -276,10 +277,10 @@ const entries=[
  ['Undo bar','Shows right after a delete, with “Undo”',()=>undo('Note deleted','Undo',()=>undo('Restored'))],
 ];
 const tabs=[
- ['Containers','Search containers','M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z','M220,169.09l-92,53.65L36,169.09A8,8,0,0,0,28,182.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,169.09Z M220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09Z M28,86.91l96,56a8,8,0,0,0,8.06,0l96-56a8,8,0,0,0,0-13.82l-96-56a8,8,0,0,0-8.06,0l-96,56a8,8,0,0,0,0,13.82Z'],
- ['Structure','Note on structure','M104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48Z','M120,56v48a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40h48A16,16,0,0,1,120,56Zm80-16H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm-96,96H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm96,0H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Z'],
- ['Motion','Note on motion','M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z','M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z'],
- ['Components','Note on components','M220.27,158.54a8,8,0,0,0-7.7-.46,20,20,0,1,1,0-36.16A8,8,0,0,0,224,114.69V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36.11,36.11,0,0,0-11.36-26.24,36,36,0,0,0-60.55,23.62,36.56,36.56,0,0,0,.14,6.62H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36.12,36.12,0,0,0-26.24,11.36,35.7,35.7,0,0,0-9.69,27,36.08,36.08,0,0,0,33.31,33.6,35.68,35.68,0,0,0,6.62-.14V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V165.31A8,8,0,0,0,220.27,158.54ZM208,208H64V165.31a8,8,0,0,0-11.43-7.23,20,20,0,1,1,0-36.16A8,8,0,0,0,64,114.69V72h46.69a8,8,0,0,0,7.23-11.43,20,20,0,1,1,36.16,0A8,8,0,0,0,161.31,72H208v32.23a35.68,35.68,0,0,0-6.62-.14A36,36,0,0,0,204,176a35.36,35.36,0,0,0,4-.22Z','M165.78,224H208a16,16,0,0,0,16-16V170.35A8,8,0,0,0,212.94,163a23.37,23.37,0,0,1-8.94,1.77c-13.23,0-24-11.1-24-24.73s10.77-24.73,24-24.73a23.37,23.37,0,0,1,8.94,1.77A8,8,0,0,0,224,109.65V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36,36,0,0,0-72,0,35.36,35.36,0,0,0,.22,4H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36,36,0,0,0,0,72,35.36,35.36,0,0,0,4-.22V208a16,16,0,0,0,16,16h42.22'],
+ ['Containers','Search containers','M12 4l-8 4l8 4l8 -4l-8 -4 M4 12l8 4l8 -4 M4 16l8 4l8 -4','M20.894 15.553a1 1 0 0 1 -.447 1.341l-8 4a1 1 0 0 1 -.894 0l-8 -4a1 1 0 0 1 .894 -1.788l7.553 3.774l7.554 -3.775a1 1 0 0 1 1.341 .447m0 -4a1 1 0 0 1 -.447 1.341l-8 4a1 1 0 0 1 -.894 0l-8 -4a1 1 0 0 1 .894 -1.788l7.552 3.775l7.554 -3.775a1 1 0 0 1 1.341 .447m-8.887 -8.552q .056 0 .111 .007l.111 .02l.086 .024l.012 .006l.012 .002l.029 .014l.05 .019l.016 .009l.012 .005l8 4a1 1 0 0 1 0 1.788l-8 4a1 1 0 0 1 -.894 0l-8 -4a1 1 0 0 1 0 -1.788l8 -4l.011 -.005l.018 -.01l.078 -.032l.011 -.002l.013 -.006l.086 -.024l.11 -.02l.056 -.005z'],
+ ['Structure','Note on structure','M4 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M14 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M4 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4 M14 15a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -4','M9 3a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M19 3a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M9 13a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z M19 13a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z'],
+ ['Motion','Note on motion','M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6','M16 19a1 1 0 0 1 0 -2a1 1 0 0 0 1 -1c0 -1.333 2 -1.333 2 0a1 1 0 0 0 1 1c1.333 0 1.333 2 0 2a1 1 0 0 0 -1 1c0 1.333 -2 1.333 -2 0a1 1 0 0 0 -1 -1 M3 11a5 5 0 0 0 5 -5c0 -1.333 2 -1.333 2 0a5 5 0 0 0 5 5c1.333 0 1.333 2 0 2a5 5 0 0 0 -5 5a1 1 0 0 1 -2 0a5 5 0 0 0 -5 -5c-1.333 0 -1.333 -2 0 -2 M16 7a1 1 0 0 1 0 -2a1 1 0 0 0 1 -1c0 -1.333 2 -1.333 2 0a1 1 0 0 0 1 1c1.333 0 1.333 2 0 2a1 1 0 0 0 -1 1c0 1.333 -2 1.333 -2 0a1 1 0 0 0 -1 -1'],
+ ['Components','Note on components','M4 7h3a1 1 0 0 0 1 -1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0 -1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-1a2 2 0 0 0 -4 0v1a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h1a2 2 0 0 0 0 -4h-1a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1','M10 2a3 3 0 0 1 2.995 2.824l.005 .176v1h3a2 2 0 0 1 1.995 1.85l.005 .15v3h1a3 3 0 0 1 .176 5.995l-.176 .005h-1v3a2 2 0 0 1 -1.85 1.995l-.15 .005h-3a2 2 0 0 1 -1.995 -1.85l-.005 -.15v-1a1 1 0 0 0 -1.993 -.117l-.007 .117v1a2 2 0 0 1 -1.85 1.995l-.15 .005h-3a2 2 0 0 1 -1.995 -1.85l-.005 -.15v-3a2 2 0 0 1 1.85 -1.995l.15 -.005h1a1 1 0 0 0 .117 -1.993l-.117 -.007h-1a2 2 0 0 1 -1.995 -1.85l-.005 -.15v-3a2 2 0 0 1 1.85 -1.995l.15 -.005h3v-1a3 3 0 0 1 3 -3z'],
 ];
 let tab=0,badges=new Set();
 
@@ -315,7 +316,7 @@ q.addEventListener('input',()=>renderSearch(q.value.trim()));
 
 /* ---- ドック：タブ・吹き出し・状態の札・青い点 ---- */
 const tabsEl=$('tabs');
-tabsEl.innerHTML=tabs.map((t,i)=>`<button class="tab${i===0?' on':''}" data-i="${i}" aria-label="${t[0]}"><svg class="ic" viewBox="0 0 256 256" style="width:22px;height:22px"><path class="o" d="${t[2]}"/><path class="f" d="${t[3]}"/></svg><span class="dot"></span><span class="tip">${t[0]}</span></button>`).join('');
+tabsEl.innerHTML=tabs.map((t,i)=>`<button class="tab${i===0?' on':''}" data-i="${i}" aria-label="${t[0]}"><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px"><path class="o ts" d="${t[2]}"/><path class="f" d="${t[3]}"/></svg><span class="dot"></span><span class="tip">${t[0]}</span></button>`).join('');
 const tabBtns=[...tabsEl.children];let tipTimer;
 tabBtns.forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i===tab)return;tab=i;badges.delete(i);
   tabBtns.forEach((x,j)=>{x.classList.toggle('on',j===i);x.classList.toggle('badge',badges.has(j))});
@@ -371,11 +372,11 @@ save.onclick=()=>{closeEditor();undo('Saved')};
 /* ---- ボトムシート：シート内ページ ---- */
 const sheet=$('sheet'),spages=$('spages'),navBtn=$('sheetNavBtn');let sY=null;
 let quality={PDF:'Standard',PNG:'High',SVG:'Standard'},stack=[];
-const icClose='<path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/>';
-const icBack='<path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"/>';
+const icClose='<path class="ts" d="M18 6l-12 12 M6 6l12 12"/>';
+const icBack='<path class="ts" d="M5 12l14 0 M5 12l6 6 M5 12l6 -6"/>';
 function pageHTML(p){
   if(p.k==='root')return Object.keys(quality).map(f=>`<div class="row" data-f="${f}"><div><b>${f}</b></div><span class="end"><em>${quality[f]}</em>${chev}</span></div>`).join('')+`<div class="note">Pick a format to set its quality</div>`;
-  return ['Low','Standard','High','Best'].map(v=>`<div class="row${quality[p.f]===v?' sel':''}" data-v="${v}"><div><b>${v}</b></div>${quality[p.f]===v?'<span class="end" style="color:var(--mw-ink)"><svg class="ic" viewBox="0 0 256 256"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></svg></span>':''}</div>`).join('')+`<div class="note">Higher quality means larger files</div>`;
+  return ['Low','Standard','High','Best'].map(v=>`<div class="row${quality[p.f]===v?' sel':''}" data-v="${v}"><div><b>${v}</b></div>${quality[p.f]===v?'<span class="end" style="color:var(--mw-ink)"><svg class="ic" viewBox="0 0 24 24"><path class="ts" d="M5 12l5 5l10 -10"/></svg></span>':''}</div>`).join('')+`<div class="note">Higher quality means larger files</div>`;
 }
 function bindPage(el,p){
   if(p.k==='root')el.querySelectorAll('.row').forEach(r=>r.onclick=()=>sheetPush({k:'q',f:r.dataset.f}));
