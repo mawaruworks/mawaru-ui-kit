@@ -594,6 +594,8 @@ fun RowScope.WheelColumn(
                 Modifier
                     .fillMaxWidth()
                     .height(rowH)
+                    // 行ごとの文字は読み上げに出さない（列全体が1つの値として読まれる）
+                    .clearAndSetSemantics {}
                     .graphicsLayer {
                         val pos = state.firstVisibleItemIndex + state.firstVisibleItemScrollOffset / rowPx
                         val d = abs(index - pos).coerceAtMost(3f)

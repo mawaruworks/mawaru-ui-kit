@@ -42,7 +42,13 @@ import works.mawaru.uikit.ui.ComponentsTab
 import works.mawaru.uikit.ui.EditorScreen
 import works.mawaru.uikit.ui.HomeScreen
 import works.mawaru.uikit.ui.PageScreen
-import works.mawaru.uikit.ui.PickerSheet
+import works.mawaru.uikit.ui.DatePickerSheet
+import works.mawaru.uikit.ui.DateRangePickerSheet
+import works.mawaru.uikit.ui.ListPickerSheet
+import works.mawaru.uikit.ui.SampleLanguages
+import works.mawaru.uikit.ui.TimePickerSheet
+import java.time.LocalDate
+import java.time.LocalTime
 import works.mawaru.uikit.ui.PickersScreen
 import works.mawaru.uikit.ui.PlainRow
 import java.io.File
@@ -119,10 +125,19 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             // ピッカー（ページの上半分・下半分と、開いたシート）
             "pickers" -> PickersScreen(onBack = {})
             "pickers2" -> PickersScreen(onBack = {}, startAtEnd = true)
-            "picker-list" -> PickersScreen(onBack = {}, initialSheet = PickerSheet.Language)
-            "picker-date" -> PickersScreen(onBack = {}, initialSheet = PickerSheet.Date)
-            "picker-time" -> PickersScreen(onBack = {}, initialSheet = PickerSheet.Time)
-            "picker-range" -> PickersScreen(onBack = {}, initialSheet = PickerSheet.Range)
+            // 開いたシートは、奥のページを文字のない面にして調べる（奥は沈んでいて読む対象ではない）
+            "picker-list" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) {
+                ListPickerSheet("Language", SampleLanguages, 6, {}, onDismiss = {})
+            }
+            "picker-date" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) {
+                DatePickerSheet("Date", LocalDate.of(2026, 11, 30), {}, onDismiss = {})
+            }
+            "picker-time" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) {
+                TimePickerSheet("Time", LocalTime.of(9, 30), {}, onDismiss = {})
+            }
+            "picker-range" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) {
+                DateRangePickerSheet(LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 11), { _, _ -> }, onDismiss = {})
+            }
             "snackbar" -> Box(Modifier.fillMaxSize()) {
                 val state = remember { SnackbarHostState() }
                 LaunchedEffect(Unit) { state.showSnackbar("Note deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite) }
