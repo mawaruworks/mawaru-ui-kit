@@ -3,7 +3,6 @@ package works.mawaru.uikit.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -98,9 +97,14 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import works.mawaru.uikit.theme.MawaruMotion
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.animation.core.exponentialDecay
+import androidx.compose.foundation.gestures.snapping.snapFlingBehavior
+import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import kotlin.math.sin
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
@@ -498,10 +502,19 @@ fun TimePickerSheet(
 
 /* ---------- ホイール：iOS の円筒、Android の吸い付き ---------- */
 
-/** 隣り合う行が円筒の上で何度ずつ離れているか。20° なら真ん中から上下 4 行半で真横（90°）になる */
-private const val WheelStepDegrees = 20f
-/** 枠の高さ（行数）。上下それぞれ 2.75 行ぶんの一覧が回り、円筒の上では約 55° まで回り込んで見える */
-private const val WheelHeightRows = 5.5f
+/*
+ * 寸法は iOS の UIPickerView に合わせる：高さ 216・行 36（文字 22、普通の太さ）・行の間 18°。
+ * 円筒の半径は約 115 で、枠の上下の端では行が約 70° まで回り込み、ほとんど真横に寝て見える。
+ * 一覧は円筒の真横（90°）まで行を置き、枠からはみ出た分は枠で切る。
+ */
+/** 隣り合う行が円筒の上で何度ずつ離れているか。18° なら真ん中から上下 5 行で真横（90°）になる */
+private const val WheelStepDegrees = 18f
+/** 枠の高さ（行数）。iOS と同じ 216（行 36 の 6 行ぶん） */
+private const val WheelHeightRows = 6f
+/** 一覧をまっすぐ並べたときの行数：真ん中の上下に、円筒の真横まで届く 5 行ずつ */
+private const val WheelLinearRows = 11
+/** はじいたあとの減り方（指数の減速）。0.5 で、iOS のスクロールの標準の減速（1 ミリ秒ごとに 0.998 倍）とほぼ同じ長さで回る */
+private const val WheelFriction = 0.5f
 private const val WheelLoopRepeat = 1000
 private val WheelStepRadians = Math.toRadians(WheelStepDegrees.toDouble()).toFloat()
 
@@ -537,7 +550,7 @@ fun MawaruWheels(modifier: Modifier = Modifier, content: @Composable RowScope.()
 /**
  * ホイールの1列。iOS の UIPickerView と同じく、行は円筒の表面に貼ってあり、真ん中から離れるほど
  * 奥へ回り込んで（X 軸で傾き、遠近で縮む）上下の端へ向かって詰まっていく。
- * 指で回すと指についてきて、はじくと勢いで回り続け、摩擦で止まりながら行に吸い付く（Compose 標準のスナップ）。
+ * 指で回すと指についてきて、はじくと iOS と同じくらい長く惰性で回り、摩擦で止まりながら弾まずに行へ吸い付く。
  * 行が真ん中を通るたびに軽い触覚（SegmentFrequentTick）。止まったら [onSelect]。[loop] で端がつながる（時・分）。
  * 文字は真ん中ほど濃く（ink）、離れるほど補足の文字色（inkSub）。どちらも背景に対して 4.5 以上。
  * 読み上げでは列が1つの「調整できる値」になり、次・前の操作で1つずつ動く（iOS のホイールと同じ扱い）。
@@ -557,8 +570,15 @@ fun RowScope.WheelColumn(
     val count = if (loop) n * WheelLoopRepeat else n
     val base = if (loop) (WheelLoopRepeat / 2) * n else 0
     val state = rememberLazyListState(initialFirstVisibleItemIndex = base + selected)
-    // はじいたあとは標準の減速（摩擦）で回り、最後に行の位置へ吸い付く
-    val fling = rememberSnapFlingBehavior(lazyListState = state, snapPosition = SnapPosition.Start)
+    // はじいたあとは iOS と同じくらい長く惰性で回り、摩擦で止まりながら最後の行へ弾まずに吸い付く
+    val effects = MawaruMotion.effects<Float>()
+    val fling = remember(state) {
+        snapFlingBehavior(
+            snapLayoutInfoProvider = SnapLayoutInfoProvider(state, SnapPosition.Start),
+            decayAnimationSpec = exponentialDecay(frictionMultiplier = WheelFriction),
+            snapAnimationSpec = effects,
+        )
+    }
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -606,10 +626,10 @@ fun RowScope.WheelColumn(
     LazyColumn(
         state = state,
         flingBehavior = fling,
-        contentPadding = PaddingValues(vertical = (wheelHeight - rowH) / 2),
+        contentPadding = PaddingValues(vertical = rowH * (WheelLinearRows / 2)),
         modifier = modifier
             .weight(weight)
-            .fillMaxHeight()
+            .requiredHeight(rowH * WheelLinearRows)
             .clearAndSetSemantics {
                 contentDescription = label
                 stateDescription = items[selected]
@@ -636,7 +656,8 @@ fun RowScope.WheelColumn(
                         val theta = (rowOffset(index) * WheelStepRadians).coerceIn(-HalfPi, HalfPi)
                         // 上の行は上の辺が、下の行は下の辺が奥へ倒れる
                         rotationX = -Math.toDegrees(theta.toDouble()).toFloat()
-                        cameraDistance = 6f * radiusPx
+                        // 遠近は強めに（iOS のように、倒れた行は横幅も縮む）
+                        cameraDistance = 3f * radiusPx
                     },
                 contentAlignment = when (textAlign) {
                     TextAlign.End, TextAlign.Right -> Alignment.CenterEnd
@@ -646,7 +667,7 @@ fun RowScope.WheelColumn(
             ) {
                 BasicText(
                     items[index.mod(n)],
-                    style = MaterialTheme.typography.titleMedium.copy(textAlign = textAlign),
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Normal, textAlign = textAlign),
                     color = { lerp(ink, inkSub, abs(rowOffset(index)).coerceAtMost(1f)) },
                     maxLines = 1,
                 )
