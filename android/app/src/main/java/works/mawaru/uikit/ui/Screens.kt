@@ -27,15 +27,17 @@ import works.mawaru.uikit.containers.MawaruFrame
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
+import works.mawaru.uikit.R
+import androidx.compose.ui.res.stringResource
 
 /* ---------- ページ：タブは隠し、入力欄だけ残す ---------- */
 
 @Composable
 fun PageScreen(onBack: () -> Unit) {
     MawaruFrame(
-        title = "Page",
+        title = stringResource(R.string.page),
         topBar = {
-            BarIcon(MawaruIcons.ArrowBack, "Back", onClick = onBack)
+            BarIcon(MawaruIcons.ArrowBack, stringResource(R.string.back), onClick = onBack)
         },
     ) {
         Column(
@@ -44,20 +46,19 @@ fun PageScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.xl),
         ) {
-            Text("For going one level deeper", style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.page_heading), style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(MawaruTokens.Space.m))
             Text(
-                "Swipe in from the screen edge and the previous screen peeks out under your finger (predictive back)." +
-                    "Let go halfway to stay, or pull all the way to go back.",
+                stringResource(R.string.page_body),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(Modifier.height(MawaruTokens.Space.xl))
             listOf(
-                "Pages enter from the side. Only full-screen sheets come from below",
-                "Top left is always “Back”. Never ×",
-                "Inside a page, the tabs are hidden",
-                "Scroll up and the big title tucks into the bar next to “Back”",
-                "Scroll back to the top and the big title returns",
+                stringResource(R.string.page_rule_1),
+                stringResource(R.string.page_rule_2),
+                stringResource(R.string.page_rule_3),
+                stringResource(R.string.page_rule_4),
+                stringResource(R.string.page_rule_5),
             ).forEach {
                 Text(
                     "• $it",
@@ -89,9 +90,9 @@ fun EditorScreen(onClose: () -> Unit) {
 
     MawaruFrame(
         topBar = {
-            BarIcon(MawaruIcons.Close, "Close", onClick = requestClose)
-            BarTitle("New note")
-            BarTextButton("Save", enabled = dirty, onClick = onClose)
+            BarIcon(MawaruIcons.Close, stringResource(R.string.close), onClick = requestClose)
+            BarTitle(stringResource(R.string.new_note))
+            BarTextButton(stringResource(R.string.save), enabled = dirty, onClick = onClose)
         },
     ) {
         Column(
@@ -100,18 +101,18 @@ fun EditorScreen(onClose: () -> Unit) {
                 .imePadding()
                 .padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.l),
         ) {
-            BareField(title, { title = it }, "Title", MaterialTheme.typography.titleLarge)
+            BareField(title, { title = it }, stringResource(R.string.title), MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(MawaruTokens.Space.m))
-            BareField(body, { body = it }, "Write something", MaterialTheme.typography.bodyLarge)
+            BareField(body, { body = it }, stringResource(R.string.write_something), MaterialTheme.typography.bodyLarge)
         }
     }
 
     if (confirmDiscard) {
         // 全画面シートの上のダイアログ＝重ねてよい唯一の例外
         MawaruDialog(
-            title = "Discard this draft?",
-            body = "Unsaved changes will be lost.",
-            confirmLabel = "Discard",
+            title = stringResource(R.string.discard_title),
+            body = stringResource(R.string.discard_body),
+            confirmLabel = stringResource(R.string.discard),
             destructive = true,
             onConfirm = {
                 confirmDiscard = false

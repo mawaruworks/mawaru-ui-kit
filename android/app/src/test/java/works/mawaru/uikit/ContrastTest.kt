@@ -9,6 +9,13 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import android.content.res.Configuration
+import java.util.Locale
+import works.mawaru.uikit.ui.SettingsSheet
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -63,11 +70,13 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         /** 普通の文字に求める最低限の比。無効な部品の文字は対象外 */
         const val MIN_RATIO = 4.5
 
-        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4")
+        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "settings")
+        // 日本語（まわるサンズ）でも同じ画面を描いて調べる。長くなりがちな文言で崩れていないかも PNG で見る
+        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "components3", "components4", "settings").map { "$it-ja" }
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}")
-        fun params(): List<Array<Any>> = scenes.flatMap { s -> listOf(arrayOf<Any>(s, false), arrayOf<Any>(s, true)) }
+        fun params(): List<Array<Any>> = (scenes + japaneseScenes).flatMap { s -> listOf(arrayOf<Any>(s, false), arrayOf<Any>(s, true)) }
     }
 
     @get:Rule
@@ -83,7 +92,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
 
     @Composable
     private fun Scene() {
-        when (scene) {
+        when (scene.removeSuffix("-ja")) {
             "home" -> HomeScreen(onOpenPage = {}, onOpenEditor = {})
             "page" -> PageScreen(onBack = {})
             "editor" -> EditorScreen(onClose = {})
@@ -117,6 +126,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             // 第2弾：チップ・バッジ・切り替えタブ・スライダー（3）と、読み込み・空の状態（4）
             "components3" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAt = 17) }
             "components4" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAt = 28) }
+            "settings" -> SettingsSheet(onDismiss = {})
             "snackbar" -> Box(Modifier.fillMaxSize()) {
                 val state = remember { SnackbarHostState() }
                 LaunchedEffect(Unit) { state.showSnackbar("Note deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite) }
@@ -128,7 +138,16 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
     @Test
     fun textHasEnoughContrast() {
         rule.setContent {
-            MawaruTheme(darkTheme = dark) { Scene() }
+            if (scene.endsWith("-ja")) {
+                // 表示の言語だけ日本語にする（文言は values-ja、フォントはまわるサンズになる）
+                val cfg = Configuration(LocalConfiguration.current).apply { setLocale(Locale.JAPANESE) }
+                val ctx = LocalContext.current.createConfigurationContext(cfg)
+                CompositionLocalProvider(LocalConfiguration provides cfg, LocalResources provides ctx.resources) {
+                    MawaruTheme(darkTheme = dark, useAllo = true) { Scene() }
+                }
+            } else {
+                MawaruTheme(darkTheme = dark) { Scene() }
+            }
         }
         rule.waitForIdle()
 

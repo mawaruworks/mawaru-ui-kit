@@ -84,13 +84,14 @@ fun MawaruInputChip(
     icon: ImageVector? = null,
 ) {
     val c = Mw.colors
+    val removeLabel = stringResource(R.string.chip_remove, label)
     InputChip(
         selected = false,
         onClick = onRemove,
         label = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
         modifier = modifier
             .height(MawaruTokens.Layout.chipHeight)
-            .semantics { contentDescription = "Remove $label" },
+            .semantics { contentDescription = removeLabel },
         leadingIcon = icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(MawaruTokens.Layout.chipIcon)) } },
         trailingIcon = { Icon(MawaruIcons.Close, contentDescription = null, modifier = Modifier.size(MawaruTokens.Layout.chipIcon)) },
         shape = CircleShape,
@@ -116,6 +117,11 @@ fun MawaruBadgedIcon(
     modifier: Modifier = Modifier,
 ) {
     val c = Mw.colors
+    val description = when {
+        count == null -> stringResource(R.string.badge_new, label)
+        count > 0 -> stringResource(R.string.badge_count, label, count)
+        else -> label
+    }
     val show = count == null || count > 0
     BadgedBox(
         badge = {
@@ -125,13 +131,7 @@ fun MawaruBadgedIcon(
                 }
             }
         },
-        modifier = modifier.semantics {
-            contentDescription = when {
-                count == null -> "$label, new"
-                count > 0 -> "$label, $count new"
-                else -> label
-            }
-        },
+        modifier = modifier.semantics { contentDescription = description },
     ) {
         Icon(icon, contentDescription = null, tint = c.ink)
     }

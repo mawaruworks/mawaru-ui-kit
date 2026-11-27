@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -115,10 +116,27 @@ private fun alloFont(weight: Int) = Font(
 
 private val AlloFamily = FontFamily(listOf(400, 500, 600, 700).map(::alloFont))
 
-private fun style(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: Int, family: FontFamily) =
-    TextStyle(fontSize = size, lineHeight = line, fontWeight = FontWeight(weight), letterSpacing = 0.sp, fontFamily = family)
+/*
+ * 日本語のとき：まわるサンズ（Mawaru Kaku Sans、mawaruworks/mawaru-sans、SIL OFL 1.1）。
+ * 和文は Noto Sans JP、英数字は Allo（丸み 0）に差し替え済み。アプリを軽くするため、
+ * 可変フォントを太さ 400〜700 と JIS 第1・第2水準の漢字＋かな・記号・欧文に絞って同梱している。
+ */
+@OptIn(ExperimentalTextApi::class)
+private fun mawaruSansFont(weight: Int) = Font(
+    R.font.mawaru_kaku_sans,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+)
 
-private fun mawaruTypography(family: FontFamily) = with(MawaruTokens.Type) {
+private val MawaruSansFamily = FontFamily(listOf(400, 500, 600, 700).map(::mawaruSansFont))
+
+private fun baseStyle(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: Int, family: FontFamily, features: String?) =
+    TextStyle(fontSize = size, lineHeight = line, fontWeight = FontWeight(weight), letterSpacing = 0.sp, fontFamily = family, fontFeatureSettings = features)
+
+// まわるサンズはかなと約物の詰め（palt）を効かせて使う前提で字間を決めてある
+private fun mawaruTypography(family: FontFamily, features: String? = null) = with(MawaruTokens.Type) {
+    fun style(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: Int, family: FontFamily) =
+        baseStyle(size, line, weight, family, if (family == FontFamily.Serif) null else features)
     Typography(
         displaySmall = style(displaySize, displayLine, displayWeight, FontFamily.Serif),
         headlineSmall = style(titleSize, titleLine, titleWeight, family),
@@ -137,6 +155,7 @@ private fun mawaruTypography(family: FontFamily) = with(MawaruTokens.Type) {
 
 private val DefaultTypography = mawaruTypography(FontFamily.Default)
 private val AlloTypography = mawaruTypography(AlloFamily)
+private val MawaruSansTypography = mawaruTypography(MawaruSansFamily, features = "palt")
 
 private val MawaruShapes = with(MawaruTokens.Radius) {
     Shapes(
@@ -148,6 +167,7 @@ private val MawaruShapes = with(MawaruTokens.Radius) {
     )
 }
 
+/** useAllo：キットのフォントを使う（英語は Allo、日本語はまわるサンズ）。false なら端末の標準フォント */
 @Composable
 fun MawaruTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -155,10 +175,17 @@ fun MawaruTheme(
     content: @Composable () -> Unit,
 ) {
     val colors = mawaruColors(darkTheme)
+    // 表示の言語が日本語なら、Allo（英数字だけ）の代わりにまわるサンズを使う
+    val japanese = LocalConfiguration.current.locales[0].language == "ja"
+    val typography = when {
+        !useAllo -> DefaultTypography
+        japanese -> MawaruSansTypography
+        else -> AlloTypography
+    }
     CompositionLocalProvider(LocalMawaruColors provides colors) {
         MaterialTheme(
             colorScheme = materialScheme(colors, darkTheme),
-            typography = if (useAllo) AlloTypography else DefaultTypography,
+            typography = typography,
             shapes = MawaruShapes,
         ) {
             // 色を指定しない文字も、黒固定ではなくテーマの文字色（ダークなら明るい色）にする

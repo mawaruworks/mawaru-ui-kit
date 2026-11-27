@@ -56,6 +56,9 @@ import works.mawaru.uikit.containers.MawaruSegmented
 import works.mawaru.uikit.containers.MawaruSlider
 import works.mawaru.uikit.containers.MawaruSpinner
 import works.mawaru.uikit.theme.Mw
+import works.mawaru.uikit.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 
 /** Components タブ：基本部品（ボタン・入力欄・切り替え・チップ・バッジ・切り替えタブ・スライダー・読み込み・空の状態・一覧の行）の見本 */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
@@ -73,12 +76,15 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
     var photos by rememberSaveable { mutableStateOf(true) }
     var files by rememberSaveable { mutableStateOf(false) }
     var size by rememberSaveable { mutableIntStateOf(1) }
-    val sizes = listOf("Small", "Default", "Large")
+    val res = LocalResources.current
+    val sizes = listOf(stringResource(R.string.size_small), stringResource(R.string.size_default), stringResource(R.string.size_large))
     // 第2弾（チップ・バッジ・切り替えタブ・スライダー・読み込み・空の状態）
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var starred by rememberSaveable { mutableStateOf(false) }
     var withFiles by rememberSaveable { mutableStateOf(true) }
-    var tags by rememberSaveable { mutableStateOf(listOf("Design", "Android", "Motion")) }
+    // タグは番号で持ち、表示するときだけ訳す（言語を切り替えても残るように）
+    val tagNames = listOf(stringResource(R.string.tag_design), stringResource(R.string.tag_android), stringResource(R.string.tag_motion))
+    var tags by rememberSaveable { mutableStateOf(listOf(0, 1, 2)) }
     var range by rememberSaveable { mutableIntStateOf(0) }
     var brightness by rememberSaveable { mutableFloatStateOf(0.6f) }
     var textSize by rememberSaveable { mutableFloatStateOf(2f) }
@@ -96,7 +102,7 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
         isRefreshing = refreshing,
         onRefresh = {
             refreshing = true
-            scope.launch { delay(1200); refreshing = false; onToast("Up to date") }
+            scope.launch { delay(1200); refreshing = false; onToast(res.getString(R.string.up_to_date)) }
         },
         state = pull,
         modifier = Modifier.fillMaxSize(),
@@ -112,70 +118,70 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
     ) {
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = MawaruTokens.Space.xxxl)) {
         // ---------- ボタン ----------
-        item { SectionLabel("Buttons") }
+        item { SectionLabel(stringResource(R.string.buttons)) }
         item {
             Column(gutter, verticalArrangement = Arrangement.spacedBy(MawaruTokens.Space.m)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s), verticalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s)) {
-                    MawaruButton("Save", onClick = { onToast("Saved") })
-                    MawaruButton("Cancel", onClick = {}, kind = ButtonKind.Secondary)
-                    MawaruButton("Learn more", onClick = {}, kind = ButtonKind.Plain)
+                    MawaruButton(stringResource(R.string.save), onClick = { onToast(res.getString(R.string.saved)) })
+                    MawaruButton(stringResource(R.string.cancel), onClick = {}, kind = ButtonKind.Secondary)
+                    MawaruButton(stringResource(R.string.learn_more), onClick = {}, kind = ButtonKind.Plain)
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s), verticalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s)) {
-                    MawaruButton("Small", onClick = {}, size = ButtonSize.Small, kind = ButtonKind.Secondary)
-                    MawaruButton("Add", onClick = {}, icon = MawaruIcons.Add, kind = ButtonKind.Secondary)
-                    MawaruButton("Delete", onClick = { onToast("Deleted") }, kind = ButtonKind.Destructive, icon = MawaruIcons.Trash)
-                    MawaruButton("Disabled", onClick = {}, enabled = false)
+                    MawaruButton(stringResource(R.string.size_small), onClick = {}, size = ButtonSize.Small, kind = ButtonKind.Secondary)
+                    MawaruButton(stringResource(R.string.add), onClick = {}, icon = MawaruIcons.Add, kind = ButtonKind.Secondary)
+                    MawaruButton(stringResource(R.string.delete), onClick = { onToast(res.getString(R.string.deleted)) }, kind = ButtonKind.Destructive, icon = MawaruIcons.Trash)
+                    MawaruButton(stringResource(R.string.disabled), onClick = {}, enabled = false)
                 }
-                MawaruButton("Continue", onClick = {}, size = ButtonSize.Large, modifier = Modifier.fillMaxWidth())
+                MawaruButton(stringResource(R.string.continue_), onClick = {}, size = ButtonSize.Large, modifier = Modifier.fillMaxWidth())
             }
         }
-        item { SectionFooter("Capsule shape on both platforms. 44 tall by default, 52 for the main action at the bottom.") }
+        item { SectionFooter(stringResource(R.string.buttons_footer)) }
 
         // ---------- 入力欄 ----------
-        item { SectionLabel("Text fields") }
+        item { SectionLabel(stringResource(R.string.text_fields)) }
         item {
             Column(gutter, verticalArrangement = Arrangement.spacedBy(MawaruTokens.Space.l)) {
-                MawaruTextField(name, { name = it }, label = "Name", placeholder = "Your name")
+                MawaruTextField(name, { name = it }, label = stringResource(R.string.name), placeholder = stringResource(R.string.your_name))
                 MawaruTextField(
                     email, { email = it },
-                    label = "Email",
+                    label = stringResource(R.string.email),
                     placeholder = "name@example.com",
-                    error = if (emailError) "Enter a full email address" else null,
-                    supporting = "We only use this to sign in",
+                    error = if (emailError) stringResource(R.string.email_error) else null,
+                    supporting = stringResource(R.string.email_supporting),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 )
-                MawaruTextField(note, { note = it }, label = "Note", placeholder = "Write something…", singleLine = false, minLines = 3)
+                MawaruTextField(note, { note = it }, label = stringResource(R.string.note), placeholder = stringResource(R.string.write_something_ellipsis), singleLine = false, minLines = 3)
             }
         }
 
         // ---------- 切り替え ----------
-        item { SectionLabel("Switches") }
+        item { SectionLabel(stringResource(R.string.switches)) }
         item { SwitchRow("Wi‑Fi", wifi, { wifi = it }, icon = MawaruIcons.Wifi, shape = groupShape(0, 3)) }
-        item { Gapped { SwitchRow("Dark theme", dark, { dark = it }, supporting = "Follows the system when off", icon = MawaruIcons.Moon, shape = groupShape(1, 3)) } }
-        item { Gapped { SwitchRow("Sync", sync, { sync = it }, icon = MawaruIcons.Refresh, shape = groupShape(2, 3), enabled = false) } }
-        item { SectionFooter("Tap anywhere on the row. The switch itself keeps Android’s motion.") }
+        item { Gapped { SwitchRow(stringResource(R.string.dark_theme), dark, { dark = it }, supporting = stringResource(R.string.dark_theme_supporting), icon = MawaruIcons.Moon, shape = groupShape(1, 3)) } }
+        item { Gapped { SwitchRow(stringResource(R.string.sync), sync, { sync = it }, icon = MawaruIcons.Refresh, shape = groupShape(2, 3), enabled = false) } }
+        item { SectionFooter(stringResource(R.string.switches_footer)) }
 
-        item { SectionLabel("Pick several") }
-        item { CheckRow("Photos", photos, { photos = it }, shape = groupShape(0, 2)) }
-        item { Gapped { CheckRow("Files", files, { files = it }, shape = groupShape(1, 2)) } }
+        item { SectionLabel(stringResource(R.string.pick_several)) }
+        item { CheckRow(stringResource(R.string.photos), photos, { photos = it }, shape = groupShape(0, 2)) }
+        item { Gapped { CheckRow(stringResource(R.string.files), files, { files = it }, shape = groupShape(1, 2)) } }
 
-        item { SectionLabel("Pick one") }
+        item { SectionLabel(stringResource(R.string.pick_one)) }
         sizes.forEachIndexed { i, s ->
             item { Gapped(i > 0) { RadioRow(s, size == i, { size = i }, shape = groupShape(i, sizes.size)) } }
         }
 
         // ---------- チップ ----------
-        item { SectionLabel("Chips") }
+        item { SectionLabel(stringResource(R.string.chips)) }
         item {
             LazyRow(
                 contentPadding = PaddingValues(horizontal = MawaruTokens.Space.l),
                 horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s),
             ) {
-                item { MawaruFilterChip("All", selected = filter == 0, onClick = { filter = 0 }) }
-                item { MawaruFilterChip("Unread", selected = filter == 1, onClick = { filter = 1 }) }
-                item { MawaruFilterChip("Starred", selected = starred, onClick = { starred = !starred }) }
-                item { MawaruFilterChip("Has files", selected = withFiles, onClick = { withFiles = !withFiles }) }
-                item { MawaruFilterChip("Offline", selected = false, onClick = {}, enabled = false) }
+                item { MawaruFilterChip(stringResource(R.string.chip_all), selected = filter == 0, onClick = { filter = 0 }) }
+                item { MawaruFilterChip(stringResource(R.string.chip_unread), selected = filter == 1, onClick = { filter = 1 }) }
+                item { MawaruFilterChip(stringResource(R.string.chip_starred), selected = starred, onClick = { starred = !starred }) }
+                item { MawaruFilterChip(stringResource(R.string.chip_has_files), selected = withFiles, onClick = { withFiles = !withFiles }) }
+                item { MawaruFilterChip(stringResource(R.string.chip_offline), selected = false, onClick = {}, enabled = false) }
             }
         }
         item {
@@ -184,46 +190,46 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
                 horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s),
                 verticalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s),
             ) {
-                tags.forEach { tag -> MawaruInputChip(tag, onRemove = { tags = tags - tag }) }
-                if (tags.isEmpty()) MawaruFilterChip("Add tags back", selected = false, icon = MawaruIcons.Add, onClick = { tags = listOf("Design", "Android", "Motion") })
+                tags.forEach { tag -> MawaruInputChip(tagNames[tag], onRemove = { tags = tags - tag }) }
+                if (tags.isEmpty()) MawaruFilterChip(stringResource(R.string.add_tags_back), selected = false, icon = MawaruIcons.Add, onClick = { tags = listOf(0, 1, 2) })
             }
         }
-        item { SectionFooter("Filled, no outline. Selected chips turn ink with a check. Tap a tag to remove it.") }
+        item { SectionFooter(stringResource(R.string.chips_footer)) }
 
         // ---------- バッジ ----------
-        item { SectionLabel("Badges") }
+        item { SectionLabel(stringResource(R.string.badges)) }
         item {
             Row(gutter, horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.xl), verticalAlignment = Alignment.CenterVertically) {
-                MawaruBadgedIcon(MawaruIcons.Mail, label = "Mail", count = 3)
-                MawaruBadgedIcon(MawaruIcons.Message, label = "Messages", count = 128)
-                MawaruBadgedIcon(MawaruIcons.Bell, label = "Notifications", count = null)
-                MawaruBadgedIcon(MawaruIcons.User, label = "Account", count = 0)
+                MawaruBadgedIcon(MawaruIcons.Mail, label = stringResource(R.string.mail), count = 3)
+                MawaruBadgedIcon(MawaruIcons.Message, label = stringResource(R.string.messages), count = 128)
+                MawaruBadgedIcon(MawaruIcons.Bell, label = stringResource(R.string.notifications), count = null)
+                MawaruBadgedIcon(MawaruIcons.User, label = stringResource(R.string.account), count = 0)
             }
         }
-        item { SectionFooter("Blue, not red: red is only for deleting. A dot when the number doesn’t matter.") }
+        item { SectionFooter(stringResource(R.string.badges_footer)) }
 
         // ---------- 切り替えタブ ----------
-        item { SectionLabel("Segmented control") }
-        item { MawaruSegmented(listOf("Day", "Week", "Month"), selected = range, onSelect = { range = it }, modifier = gutter) }
-        item { SectionFooter("Tap or slide your finger across. A light tick at each step.") }
+        item { SectionLabel(stringResource(R.string.segmented)) }
+        item { MawaruSegmented(listOf(stringResource(R.string.day), stringResource(R.string.week), stringResource(R.string.month)), selected = range, onSelect = { range = it }, modifier = gutter) }
+        item { SectionFooter(stringResource(R.string.segmented_footer)) }
 
         // ---------- スライダー ----------
-        item { SectionLabel("Sliders") }
+        item { SectionLabel(stringResource(R.string.sliders)) }
         item {
             Column(gutter) {
                 MawaruSlider(brightness, { brightness = it })
                 MawaruSlider(textSize, { textSize = it }, valueRange = 0f..4f, steps = 3)
                 Text(
-                    "Text size: ${listOf("Smallest", "Small", "Default", "Large", "Largest")[textSize.roundToInt()]}",
+                    stringResource(R.string.text_size_value, listOf(stringResource(R.string.size_smallest), stringResource(R.string.size_small), stringResource(R.string.size_default), stringResource(R.string.size_large), stringResource(R.string.size_largest))[textSize.roundToInt()]),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Mw.colors.inkSub,
                 )
             }
         }
-        item { SectionFooter("Same shape as Pixel’s brightness slider. Stepped sliders tick at each step.") }
+        item { SectionFooter(stringResource(R.string.sliders_footer)) }
 
         // ---------- 読み込み ----------
-        item { SectionLabel("Loading") }
+        item { SectionLabel(stringResource(R.string.loading)) }
         item {
             Column(gutter, verticalArrangement = Arrangement.spacedBy(MawaruTokens.Space.l)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.l), verticalAlignment = Alignment.CenterVertically) {
@@ -232,10 +238,10 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
                 }
                 MawaruProgressBar(progress = { downloaded })
                 MawaruButton(
-                    if (saving) "Saving" else "Save changes",
+                    if (saving) stringResource(R.string.saving) else stringResource(R.string.save_changes),
                     onClick = {
                         saving = true
-                        scope.launch { delay(1500); saving = false; onToast("Saved") }
+                        scope.launch { delay(1500); saving = false; onToast(res.getString(R.string.saved)) }
                     },
                     loading = saving,
                     kind = ButtonKind.Secondary,
@@ -243,12 +249,12 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
                 )
             }
         }
-        item { SectionFooter("Pull down anywhere on this page to refresh.") }
+        item { SectionFooter(stringResource(R.string.loading_footer)) }
 
         // ---------- 空の状態 ----------
-        item { SectionLabel("Empty and error states") }
+        item { SectionLabel(stringResource(R.string.empty_error)) }
         item {
-            MawaruSegmented(listOf("Empty", "Error"), selected = if (showError) 1 else 0, onSelect = { showError = it == 1 }, modifier = gutter)
+            MawaruSegmented(listOf(stringResource(R.string.empty), stringResource(R.string.error)), selected = if (showError) 1 else 0, onSelect = { showError = it == 1 }, modifier = gutter)
         }
         item {
             Surface(
@@ -259,30 +265,30 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
                 if (showError) {
                     MawaruEmptyState(
                         MawaruIcons.WifiOff,
-                        title = "Can’t connect",
-                        body = "Check your connection and try again.",
-                        actionLabel = "Try again",
-                        onAction = { onToast("Connected") },
+                        title = stringResource(R.string.cant_connect),
+                        body = stringResource(R.string.cant_connect_body),
+                        actionLabel = stringResource(R.string.try_again),
+                        onAction = { onToast(res.getString(R.string.connected)) },
                     )
                 } else {
                     MawaruEmptyState(
                         MawaruIcons.Inbox,
-                        title = "No messages yet",
-                        body = "New messages will show up here.",
-                        actionLabel = "Refresh",
-                        onAction = { onToast("Up to date") },
+                        title = stringResource(R.string.no_messages),
+                        body = stringResource(R.string.no_messages_body),
+                        actionLabel = stringResource(R.string.refresh),
+                        onAction = { onToast(res.getString(R.string.up_to_date)) },
                     )
                 }
             }
         }
-        item { SectionFooter("Same layout as iOS’s “content unavailable” view. Errors don’t use red.") }
+        item { SectionFooter(stringResource(R.string.empty_footer)) }
 
         // ---------- 一覧の行 ----------
-        item { SectionLabel("List rows") }
-        item { PlainRow("Language", leading = { RowIcon(MawaruIcons.Language) }, trailing = { RowValue("English") }, shape = groupShape(0, 3), onClick = {}) }
-        item { Gapped { PlainRow("Text size", leading = { RowIcon(MawaruIcons.Typography) }, trailing = { RowValue(sizes[size]) }, shape = groupShape(1, 3), onClick = {}) } }
-        item { Gapped { PlainRow("About", supporting = "Version 0.1", leading = { RowIcon(MawaruIcons.Info) }, trailing = { RowValue(null) }, shape = groupShape(2, 3), onClick = {}) } }
-        item { SectionFooter("Value and › on the right, like iOS Settings. Cards grouped like Pixel Settings.") }
+        item { SectionLabel(stringResource(R.string.list_rows)) }
+        item { PlainRow(stringResource(R.string.language), leading = { RowIcon(MawaruIcons.Language) }, trailing = { RowValue(stringResource(R.string.language_name)) }, shape = groupShape(0, 3), onClick = {}) }
+        item { Gapped { PlainRow(stringResource(R.string.text_size), leading = { RowIcon(MawaruIcons.Typography) }, trailing = { RowValue(sizes[size]) }, shape = groupShape(1, 3), onClick = {}) } }
+        item { Gapped { PlainRow(stringResource(R.string.about), supporting = stringResource(R.string.version, "0.1"), leading = { RowIcon(MawaruIcons.Info) }, trailing = { RowValue(null) }, shape = groupShape(2, 3), onClick = {}) } }
+        item { SectionFooter(stringResource(R.string.list_rows_footer)) }
     }
     }
 }

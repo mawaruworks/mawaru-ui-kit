@@ -71,30 +71,35 @@ import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruMotion
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
+import works.mawaru.uikit.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 
 private data class Entry(val name: String, val rule: String)
 
-private val entries = listOf(
-    Entry("Next page", "Go one level deeper. Enters from the side, predictive back returns"),
-    Entry("Full-screen editor", "Create and edit. Rises from below; the screen behind stays put"),
-    Entry("Steps in a sheet", "Go one level deeper inside a sheet. × turns into ←"),
-    Entry("Drawer", "Slides in over the screen. Tap outside or use the back gesture to close"),
-    Entry("Search", "No new screen. The top bar turns into a search field in place"),
-    Entry("Confirm dialog", "Only for confirmations and irreversible actions. Two buttons max"),
-    Entry("Menu", "Pick from 3–7 items in place. No dimmed background"),
-    Entry("Undo bar", "Shows right after a delete, with “Undo”"),
-    Entry("Resizable sheet", "Opens at half height. Drag up for full screen, where it meets the edges"),
-)
+private val entries: List<Entry>
+    @Composable get() = listOf(
+        Entry(stringResource(R.string.entry_page), stringResource(R.string.entry_page_rule)),
+        Entry(stringResource(R.string.entry_editor), stringResource(R.string.entry_editor_rule)),
+        Entry(stringResource(R.string.entry_steps), stringResource(R.string.entry_steps_rule)),
+        Entry(stringResource(R.string.entry_drawer), stringResource(R.string.entry_drawer_rule)),
+        Entry(stringResource(R.string.entry_search), stringResource(R.string.entry_search_rule)),
+        Entry(stringResource(R.string.entry_dialog), stringResource(R.string.entry_dialog_rule)),
+        Entry(stringResource(R.string.entry_menu), stringResource(R.string.entry_menu_rule)),
+        Entry(stringResource(R.string.entry_undo), stringResource(R.string.entry_undo_rule)),
+        Entry(stringResource(R.string.entry_detent), stringResource(R.string.entry_detent_rule)),
+    )
 
 /** Containers タブの並び：軽いもの（その場で変わる）から重いもの（画面ごと移る）へ。数字は entries の番号 */
 private data class Section(val label: String, val ids: List<Int>)
 
-private val sections = listOf(
-    Section("Stay on this screen", listOf(4, 6)),        // Search, Menu
-    Section("Rise from the bottom", listOf(8, 2, 1)),       // Resizable, Steps, Full-screen editor
-    Section("Come in from the side", listOf(0, 3)),           // Next page, Drawer
-    Section("Confirm or undo", listOf(7, 5)),        // Undo bar, Confirm dialog
-)
+private val sections: List<Section>
+    @Composable get() = listOf(
+        Section(stringResource(R.string.section_in_place), listOf(4, 6)),     // Search, Menu
+        Section(stringResource(R.string.section_from_bottom), listOf(8, 2, 1)), // Resizable, Steps, Full-screen editor
+        Section(stringResource(R.string.section_from_side), listOf(0, 3)),    // Next page, Drawer
+        Section(stringResource(R.string.section_confirm), listOf(7, 5)),      // Undo bar, Confirm dialog
+    )
 
 private sealed interface ExportPage {
     data object Root : ExportPage
@@ -123,6 +128,8 @@ fun HomeScreen(
     var dialogOpen by remember { mutableStateOf(false) }
     var barMenu by remember { mutableStateOf(false) }
     var rowMenu by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
+    val res = LocalResources.current
 
     val closeSearch = {
         searching = false
@@ -162,28 +169,29 @@ fun HomeScreen(
                             SearchBar(query = query, onQuery = { query = it }, onBack = closeSearch)
                         } else {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                BarIcon(MawaruIcons.Menu, "Menu") { drawerOpen = true }
+                                BarIcon(MawaruIcons.Menu, stringResource(R.string.entry_menu)) { drawerOpen = true }
                                 Spacer(Modifier.weight(1f))
                                 BarIconGroup {
-                                BarIcon(MawaruIcons.Search, "Search", groupIconShape(0, 2)) { searching = true }
+                                BarIcon(MawaruIcons.Search, stringResource(R.string.entry_search), groupIconShape(0, 2)) { searching = true }
                                 val barSlide = rememberMenuSlide()
                                 // 押して開く・押したまま下へ滑らせて選ぶ（iOS と同じ）
                                 Box(Modifier.slideToSelect(barSlide, openOnMove = true) { barMenu = true }) {
-                                    BarIcon(MawaruIcons.MoreVert, "More", groupIconShape(1, 2)) { barMenu = true }
+                                    BarIcon(MawaruIcons.MoreVert, stringResource(R.string.more), groupIconShape(1, 2)) { barMenu = true }
                                     MawaruMenu(
                                         expanded = barMenu,
                                         onDismiss = { barMenu = false },
                                         slide = barSlide,
                                         dividers = true,
                                         items = listOf(
-                                            MenuItem("Sort", MawaruIcons.Sort),
-                                            MenuItem("Change view", MawaruIcons.LayoutGrid),
-                                            MenuItem(if (useAllo) "Use system font" else "Use Allo font", MawaruIcons.Typography),
-                                            MenuItem("Settings", MawaruIcons.Settings, startsGroup = true),
+                                            MenuItem(stringResource(R.string.menu_sort), MawaruIcons.Sort),
+                                            MenuItem(stringResource(R.string.menu_change_view), MawaruIcons.LayoutGrid),
+                                            MenuItem(if (useAllo) stringResource(R.string.menu_system_font) else stringResource(R.string.menu_kit_font), MawaruIcons.Typography),
+                                            MenuItem(stringResource(R.string.settings), MawaruIcons.Settings, startsGroup = true),
                                         ),
                                         onSelect = { i ->
                                             barMenu = false
                                             if (i == 2) onToggleFont()
+                                            if (i == 3) settingsOpen = true
                                         },
                                     )
                                 }
@@ -225,8 +233,8 @@ fun HomeScreen(
                                             6 -> rowMenu = true
                                             7 -> scope.launch {
                                                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                val r = snackbar.showSnackbar("Note deleted", actionLabel = "Undo")
-                                                if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar("Restored")
+                                                val r = snackbar.showSnackbar(res.getString(R.string.note_deleted), actionLabel = res.getString(R.string.undo))
+                                                if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar(res.getString(R.string.restored))
                                             }
                                             8 -> detentSheetOpen = true
                                         }
@@ -252,19 +260,22 @@ fun HomeScreen(
     if (detentSheetOpen) {
         DetentSheet(onDismiss = { detentSheetOpen = false })
     }
+    if (settingsOpen) {
+        SettingsSheet(onDismiss = { settingsOpen = false })
+    }
     if (sheetOpen) {
         ExportSheet(onDismiss = { sheetOpen = false })
     }
     if (dialogOpen) {
         MawaruDialog(
-            title = "Delete this note?",
-            body = "This can’t be undone.",
-            confirmLabel = "Delete",
+            title = stringResource(R.string.delete_note_title),
+            body = stringResource(R.string.delete_note_body),
+            confirmLabel = stringResource(R.string.delete),
             destructive = true,
             onConfirm = {
                 dialogOpen = false
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                scope.launch { snackbar.showSnackbar("Deleted") }
+                scope.launch { snackbar.showSnackbar(res.getString(R.string.deleted)) }
             },
             onDismiss = { dialogOpen = false },
         )
@@ -278,16 +289,19 @@ private fun ContainersTab(
     onPick: (Int) -> Unit,
 ) {
     val rowSlide = rememberMenuSlide()
+    // 文言は言語で変わるので、ここ（描く側）で一度だけ読む
+    val entryList = entries
+    val sectionList = sections
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MawaruTokens.Space.l)) {
         item {
             Text(
-                "When unsure: transform in place → page in sheet → sheet → page",
+                stringResource(R.string.containers_tip),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Mw.colors.inkSub,
                 modifier = Modifier.padding(horizontal = MawaruTokens.Space.l + MawaruTokens.Space.xs, vertical = MawaruTokens.Space.s),
             )
         }
-        sections.forEach { section ->
+        sectionList.forEach { section ->
             item(key = "label-${section.label}") { SectionLabel(section.label) }
             items(section.ids.size, key = { section.ids[it] }) { pos ->
                 val i = section.ids[pos]
@@ -295,8 +309,8 @@ private fun ContainersTab(
                     // Menu の行だけ：長押しで開き、そのまま滑らせて選べる（タップで開くのも可）
                     val rowModifier = if (i == 6) Modifier.slideToSelect(rowSlide, openOnMove = false) { onPick(6) } else Modifier
                     PlainRow(
-                        title = entries[i].name,
-                        supporting = entries[i].rule,
+                        title = entryList[i].name,
+                        supporting = entryList[i].rule,
                         modifier = rowModifier,
                         shape = groupShape(pos, section.ids.size),
                         trailing = {
@@ -311,10 +325,10 @@ private fun ContainersTab(
                             slide = rowSlide,
                             dividers = true,
                             items = listOf(
-                                MenuItem("Share", MawaruIcons.Share),
-                                MenuItem("Duplicate", MawaruIcons.Copy),
-                                MenuItem("Rename", MawaruIcons.Pencil),
-                                MenuItem("Delete", MawaruIcons.Trash, destructive = true, startsGroup = true),
+                                MenuItem(stringResource(R.string.share), MawaruIcons.Share),
+                                MenuItem(stringResource(R.string.duplicate), MawaruIcons.Copy),
+                                MenuItem(stringResource(R.string.rename), MawaruIcons.Pencil),
+                                MenuItem(stringResource(R.string.delete), MawaruIcons.Trash, destructive = true, startsGroup = true),
                             ),
                             onSelect = { onRowMenuDismiss() },
                         )
@@ -329,7 +343,7 @@ private fun ContainersTab(
 private fun PlaceholderTab(label: String) {
     Column(Modifier.fillMaxSize()) {
         Text(
-            "Coming in a later step",
+            stringResource(R.string.coming_later),
             style = MaterialTheme.typography.bodyMedium,
             color = Mw.colors.inkSub,
             modifier = Modifier.padding(horizontal = MawaruTokens.Space.l + MawaruTokens.Space.xs, vertical = MawaruTokens.Space.s),
@@ -344,7 +358,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BarIcon(MawaruIcons.ArrowBack, "Back", onClick = onBack)
+        BarIcon(MawaruIcons.ArrowBack, stringResource(R.string.back), onClick = onBack)
         Row(
             Modifier
                 .weight(1f)
@@ -356,7 +370,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
         ) {
             Icon(MawaruIcons.Search, contentDescription = null, tint = Mw.colors.inkSub, modifier = Modifier.size(24.dp))
             Box(Modifier.weight(1f).padding(start = MawaruTokens.Space.s)) {
-                if (query.isEmpty()) Text("Search containers", style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkSub)
+                if (query.isEmpty()) Text(stringResource(R.string.tab_containers_hint), style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkSub)
                 BasicTextField(
                     value = query,
                     onValueChange = onQuery,
@@ -379,7 +393,7 @@ private fun SearchResults(query: String, onPick: (Int) -> Unit) {
         if (hits.isEmpty()) {
             item {
                 Text(
-                    "No containers match “$query”",
+                    stringResource(R.string.search_no_match, query),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Mw.colors.inkSub,
                     modifier = Modifier.padding(MawaruTokens.Space.xl),
@@ -434,12 +448,12 @@ private fun DrawerContent(onPick: () -> Unit) {
         )
         Spacer(Modifier.height(MawaruTokens.Space.s))
         Text(
-            "Recent",
+            stringResource(R.string.drawer_recent),
             style = MaterialTheme.typography.labelMedium,
             color = Mw.colors.inkSub,
             modifier = Modifier.padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.s),
         )
-        listOf("Traffic Counter", "Duty Roster", "Charin", "Mawaru Reception").forEachIndexed { i, s ->
+        listOf(stringResource(R.string.recent_traffic), stringResource(R.string.recent_roster), stringResource(R.string.recent_charin), stringResource(R.string.recent_reception)).forEachIndexed { i, s ->
             PlainRow(title = s, selected = i == 0, onClick = onPick)
         }
     }
@@ -451,9 +465,10 @@ private fun DrawerContent(onPick: () -> Unit) {
 private fun DetentSheet(onDismiss: () -> Unit) {
     // iOS の medium / large に当たる2段のシート。半分で開き、引き上げるか一覧を上にスクロールすると全画面になる
     val nav = rememberSheetNav(Unit)
+    val title = stringResource(R.string.places)
     MawaruSheet(
         nav = nav,
-        title = { "Places" },
+        title = { title },
         onDismiss = onDismiss,
         detents = true,
     ) {
@@ -461,8 +476,8 @@ private fun DetentSheet(onDismiss: () -> Unit) {
             items(24) { i ->
                 Box(Modifier.padding(bottom = MawaruTokens.Layout.groupGap)) {
                     PlainRow(
-                        title = "Place ${i + 1}",
-                        supporting = "${(i + 1) * 120} m away",
+                        title = stringResource(R.string.place_n, i + 1),
+                        supporting = stringResource(R.string.meters_away, (i + 1) * 120),
                         shape = groupShape(i, 24),
                         onClick = {},
                     )
@@ -477,10 +492,18 @@ private fun ExportSheet(onDismiss: () -> Unit) {
     val nav = rememberSheetNav<ExportPage>(ExportPage.Root)
     var quality by remember { mutableStateOf(mapOf("PDF" to "Standard", "PNG" to "High", "SVG" to "Standard")) }
     var format by remember { mutableStateOf("PDF") }
+    val res = LocalResources.current
+    // 品質は英語のキーで持ち、表示するときだけ訳す
+    val qualityName = mapOf(
+        "Low" to stringResource(R.string.quality_low),
+        "Standard" to stringResource(R.string.quality_standard),
+        "High" to stringResource(R.string.quality_high),
+        "Best" to stringResource(R.string.quality_best),
+    )
 
     MawaruSheet(
         nav = nav,
-        title = { p -> if (p is ExportPage.Quality) "${p.format} quality" else "Export" },
+        title = { p -> if (p is ExportPage.Quality) res.getString(R.string.export_quality, p.format) else res.getString(R.string.export) },
         onDismiss = onDismiss,
         // 最初のページだけ右上に ✓（書き出して閉じる）。品質のページは選ぶと戻るので確定なし
         confirm = { p -> if (p is ExportPage.Root) ({ /* 見本なので書き出しはしない */ }) else null },
@@ -493,7 +516,7 @@ private fun ExportSheet(onDismiss: () -> Unit) {
                         selected = f == format,
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(quality.getValue(f), style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub)
+                                Text(qualityName.getValue(quality.getValue(f)), style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub)
                                 Icon(MawaruIcons.ChevronRight, contentDescription = null, tint = Mw.colors.inkFaint)
                             }
                         },
@@ -504,7 +527,7 @@ private fun ExportSheet(onDismiss: () -> Unit) {
                     )
                 }
                 Text(
-                    "Pick a format to set its quality",
+                    stringResource(R.string.export_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = Mw.colors.inkSub,
                     modifier = Modifier.padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.m),
@@ -514,10 +537,10 @@ private fun ExportSheet(onDismiss: () -> Unit) {
                 listOf("Low", "Standard", "High", "Best").forEach { q ->
                     val current = quality.getValue(p.format) == q
                     PlainRow(
-                        title = q,
+                        title = qualityName.getValue(q),
                         selected = current,
                         trailing = {
-                            if (current) Icon(MawaruIcons.Check, contentDescription = "Selected", tint = Mw.colors.ink)
+                            if (current) Icon(MawaruIcons.Check, contentDescription = stringResource(R.string.selected), tint = Mw.colors.ink)
                         },
                         onClick = {
                             quality = quality + (p.format to q)
@@ -526,7 +549,7 @@ private fun ExportSheet(onDismiss: () -> Unit) {
                     )
                 }
                 Text(
-                    "Higher quality means larger files",
+                    stringResource(R.string.quality_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = Mw.colors.inkSub,
                     modifier = Modifier.padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.m),

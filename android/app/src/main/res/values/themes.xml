@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">まわる UI Kit</string>
     <!-- 起動直後や画面の切り替え中に見える窓の地。tokens の frame と同じ色にする（ダークは values-night） -->
     <style name="Theme.Mawaru" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#F0F0F0</item>
