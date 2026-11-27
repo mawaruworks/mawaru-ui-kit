@@ -53,6 +53,7 @@ import works.mawaru.uikit.containers.MawaruFilterChip
 import works.mawaru.uikit.containers.MawaruInputChip
 import works.mawaru.uikit.containers.MawaruProgressBar
 import works.mawaru.uikit.containers.MawaruSegmented
+import works.mawaru.uikit.containers.MawaruRangeSlider
 import works.mawaru.uikit.containers.MawaruSlider
 import works.mawaru.uikit.containers.MawaruSpinner
 import works.mawaru.uikit.theme.Mw
@@ -82,6 +83,8 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
     var range by rememberSaveable { mutableIntStateOf(0) }
     var brightness by rememberSaveable { mutableFloatStateOf(0.6f) }
     var textSize by rememberSaveable { mutableFloatStateOf(2f) }
+    var priceFrom by rememberSaveable { mutableFloatStateOf(20f) }
+    var priceTo by rememberSaveable { mutableFloatStateOf(80f) }
     var saving by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var showError by rememberSaveable { mutableStateOf(false) }
@@ -218,9 +221,21 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
                     style = MaterialTheme.typography.bodyMedium,
                     color = Mw.colors.inkSub,
                 )
+                MawaruRangeSlider(
+                    priceFrom..priceTo,
+                    { r -> priceFrom = r.start; priceTo = r.endInclusive },
+                    valueRange = 0f..200f,
+                    steps = 19,
+                    modifier = Modifier.padding(top = MawaruTokens.Space.m),
+                )
+                Text(
+                    "Price: \$${priceFrom.roundToInt()} – \$${priceTo.roundToInt()}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Mw.colors.inkSub,
+                )
             }
         }
-        item { SectionFooter("Same shape as Pixel’s brightness slider. Stepped sliders tick at each step.") }
+        item { SectionFooter("Same shape as Pixel’s brightness slider. No dots: stepped sliders snap and tick at each step.") }
 
         // ---------- 読み込み ----------
         item { SectionLabel("Loading") }
