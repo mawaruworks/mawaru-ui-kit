@@ -1,30 +1,42 @@
 package works.mawaru.uikit.containers
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.DismissibleDrawerSheet
+import androidx.compose.material3.DismissibleNavigationDrawer
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
 /**
- * ドロワー：Material 3 標準の ModalNavigationDrawer（Gmail などと同じ、画面の上に重なって出る形）。
+ * ドロワー：画面ごと押し出す形（Claude の Android アプリと同じ）。
  *
- * 以前は「画面ごと押し出す」形だったが、標準の押し出し型は戻るジェスチャー中にドロワーだけが縮んで
- * 隙間ができ、不自然に見えた。ネイティブを優先して重なる形にする。次の挙動は Android 標準のまま：
- *   - 背景の沈み・タップで閉じる
- *   - 開いているときは指に追従して閉じる（横スワイプ）
- *   - 戻るジェスチャー中は、ドロワーが指に合わせて縮む（予測型戻る）
+ * Material 3 標準の DismissibleNavigationDrawer をそのまま使う。
+ *   - ドロワーは画面の左端にくっついて一緒に動く（ずれる速さの差はない）。幅 360dp で、右に約 52dp だけ中身が残る
+ *   - 押し出された中身は、開き具合に合わせて沈む（最大 25%）。タップで閉じる
+ *   - 開いているときは指に 1:1 で追従して閉じる。離した位置と速さで開閉が決まる（標準のまま）
+ *   - 戻る操作でも閉じる。以前は戻るジェスチャー中にドロワーだけが縮んで隙間ができていたので、
+ *     その縮む動き（ドロワー単体の予測型戻る）は使わない
  * 閉じているときのスワイプで開く操作は切ってある（タブのページの横スワイプとぶつかるため）。開くのはボタンから。
  */
 @Composable
@@ -35,31 +47,53 @@ fun PushDrawer(
     content: @Composable () -> Unit,
 ) {
     val state = rememberDrawerState(if (open) DrawerValue.Open else DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val width = MawaruTokens.Layout.drawerWidth
+    val widthPx = with(LocalDensity.current) { width.toPx() }
 
     // 呼び出し側の open と、標準ドロワーの状態を合わせる
     LaunchedEffect(open) {
         if (open) state.open() else state.close()
     }
-    // スワイプ・背景タップ・戻る操作で閉じたときは、呼び出し側にも伝える
+    // スワイプ・タップ・戻る操作で閉じたときは、呼び出し側にも伝える
     val isOpen by rememberUpdatedState(open)
     val close by rememberUpdatedState(onClose)
     LaunchedEffect(state) {
         snapshotFlow { state.currentValue }.drop(1).collect { if (it == DrawerValue.Closed && isOpen) close() }
     }
 
-    ModalNavigationDrawer(
+    DismissibleNavigationDrawer(
         drawerState = state,
         gesturesEnabled = state.isOpen,
-        scrimColor = Mw.colors.scrim,
         drawerContent = {
-            ModalDrawerSheet(
-                drawerState = state,
-                modifier = Modifier.width(MawaruTokens.Layout.drawerWidth),
-                drawerContainerColor = Mw.colors.raised,
+            DismissibleDrawerSheet(
+                modifier = Modifier.width(width),
+                drawerShape = RectangleShape,
+                drawerContainerColor = Mw.colors.frame,
                 drawerTonalElevation = 0.dp,
                 windowInsets = WindowInsets(0, 0, 0, 0),
             ) { drawer() }
         },
-        content = content,
-    )
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            content()
+            // 開き具合（0〜1）。指に追従して沈みも変わる
+            val fraction = {
+                val o = state.currentOffset
+                if (o.isNaN() || widthPx <= 0f) 0f else (1f + o / widthPx).coerceIn(0f, 1f)
+            }
+            if (state.targetValue == DrawerValue.Open || state.currentValue == DrawerValue.Open || fraction() > 0.01f) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = fraction() }
+                        .background(Mw.colors.scrim.copy(alpha = maxOf(Mw.colors.scrim.alpha, 0.25f)))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { scope.launch { state.close() } },
+                )
+            }
+        }
+    }
 }

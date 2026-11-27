@@ -8,6 +8,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
@@ -21,7 +22,7 @@ import androidx.compose.ui.unit.IntOffset
  * キット独自の「バネ」ではなく、Pixel の設定アプリが画面を移るときと同じ動きを使う
  * （SettingsLib の共有軸 X：450ms・強調イージング・96dp 横移動・フェードスルーの境目 22%）。
  *   - 進む：前の画面はすぐ薄くなりながら左へ、新しい画面は右から入りながら現れる
- *   - 戻る：今の画面が少し縮みながら後半で薄くなり、前の画面が左から戻ってくる
+ *   - 戻る：今の画面が少し縮みながら後半で薄くなり、後ろの前の画面がわずかに大きくなって戻ってくる
  *     （Android の予測型戻ると同じ見え方。戻るジェスチャー中は指の位置に合わせて途中まで進む。
  *       始めで消える作りにするとジェスチャー中に画面が一瞬で消えるので、薄くなるのは後半だけ）
  * 全画面シートは Material の「全画面ダイアログ」と同じく、下から入って下へ抜ける。
@@ -32,6 +33,9 @@ object PlatformTransitions {
     private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
     private const val PageMs = 450
+    private const val BackMs = 400
+    /** Material の標準イージング（fast_out_slow_in） */
+    private val Standard = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
     /** 強調イージングでは、進み具合 22% に届くのが時間でおよそ 70ms */
     private const val FadeThroughMs = 70
     /** 96dp を、ふつうの幅のスマホ（約 412dp）に対する割合で表したもの */
@@ -46,12 +50,15 @@ object PlatformTransitions {
     val pageExit: ExitTransition =
         slideOutHorizontally(page<IntOffset>()) { -slide(it) } +
             fadeOut(tween(FadeThroughMs, easing = LinearEasing))
+    // 戻る：Android の予測型戻る（画面どうし）と同じ見え方。
+    //   今の画面は縮みながら後半で薄くなり、後ろの前の画面は少し小さい状態から元の大きさに戻る（横には動かない）。
+    //   戻るジェスチャー中はこの動きが指の位置に合わせて進むので、指より先に進みすぎない穏やかな曲線にする
+    private fun <T> back(): FiniteAnimationSpec<T> = tween(BackMs, easing = Standard)
     val pagePopEnter: EnterTransition =
-        slideInHorizontally(page<IntOffset>()) { -slide(it) } +
-            fadeIn(tween(PageMs / 2, easing = LinearEasing))
+        scaleIn(back(), initialScale = 0.95f)
     val pagePopExit: ExitTransition =
-        scaleOut(page(), targetScale = 0.9f) +
-            fadeOut(tween(PageMs / 2, delayMillis = PageMs / 2, easing = LinearEasing))
+        scaleOut(back(), targetScale = 0.9f) +
+            fadeOut(tween(BackMs / 2, delayMillis = BackMs / 2, easing = LinearEasing))
 
     // ---- 全画面シート（下から。下の画面は動かさない） ----
     val sheetEnter: EnterTransition =

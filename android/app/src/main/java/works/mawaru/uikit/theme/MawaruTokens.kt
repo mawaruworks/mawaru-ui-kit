@@ -93,7 +93,7 @@ object MawaruTokens {
     }
     object Layout {
         val barHeight = 64.dp
-        val drawerWidth = 304.dp
+        val drawerWidth = 360.dp
         const val drawerPush = 0.82f
         val dockTabHeight = 56.dp
         val sheetHeaderHeight = 64.dp
