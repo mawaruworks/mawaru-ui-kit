@@ -13,6 +13,7 @@ object MawaruTokens {
         val raised = Color(0xFFFFFFFF)
         val fill = Color(0xFFE3E3E3)
         val track = Color(0xFFC7C7C7)
+        val thumb = Color(0xFFFFFFFF)
         val ink = Color(0xFF1F1F1F)
         val inkSub = Color(0xFF474747)
         val inkFaint = Color(0xFF8F8F8F)
@@ -30,6 +31,7 @@ object MawaruTokens {
         val raised = Color(0xFF2A2A2A)
         val fill = Color(0xFF353535)
         val track = Color(0xFF5E5E5E)
+        val thumb = Color(0xFF5E5E5E)
         val ink = Color(0xFFE2E2E2)
         val inkSub = Color(0xFFC6C6C6)
         val inkFaint = Color(0xFF8E8E8E)
@@ -125,5 +127,12 @@ object MawaruTokens {
         val fieldHeight = 52.dp
         val buttonIcon = 20.dp
         val fieldBorder = 2.dp
+        val chipHeight = 32.dp
+        val chipIcon = 18.dp
+        val segmentedHeight = 40.dp
+        val segmentedInset = 3.dp
+        val emptyIcon = 48.dp
+        val spinner = 32.dp
+        val spinnerSmall = 20.dp
     }
 }
