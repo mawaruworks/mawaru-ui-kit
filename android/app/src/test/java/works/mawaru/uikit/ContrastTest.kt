@@ -330,6 +330,9 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         val x1 = b.right.toInt().coerceIn(0, shot.width)
         val y1 = b.bottom.toInt().coerceIn(0, shot.height)
         if (x1 - x0 < 4 || y1 - y0 < 4) return null
+        // 半分以上隠れた文字は対象外。残った細い帯が行の上の余白だけだと、背景しか写らず比が 1 になってしまう
+        // （日本語は行の上下の余白が英語と違うので、スクロールで切れる位置によって起きる）
+        if ((y1 - y0) < node.size.height / 2 || (x1 - x0) < node.size.width / 2) return null
         return Bitmap.createBitmap(shot, x0, y0, x1 - x0, y1 - y0)
     }
 }
