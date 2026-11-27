@@ -24,7 +24,7 @@
   --mw-radius-dialog: 28px;
   --mw-radius-menu: 24px;
   --mw-radius-menuItem: 16px;
-  --mw-radius-wheelBand: 12px;
+  --mw-radius-wheelBand: 8px;
   --mw-radius-toast: 16px;
   --mw-radius-field: 24px;
   --mw-radius-row: 16px;
@@ -56,7 +56,7 @@
   --mw-menu-width: 250px;
   --mw-menu-item-height: 48px;
   --mw-menu-group-gap: 8px;
-  --mw-wheel-row: 40px;
+  --mw-wheel-row: 36px;
   --mw-pill: 34px;
   --mw-group-gap: 2px;
   --mw-row-height: 56px;
