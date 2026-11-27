@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
@@ -17,12 +16,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.theme.MawaruTokens
 
@@ -43,8 +48,9 @@ const val BACKDROP_SCALE = 0.92f
 private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 /**
- * 「奥へ下がる」見た目（シートとドロワーで共通）：[progress] に合わせて [BACKDROP_SCALE] まで縮み、
- * 角は画面の角の丸さから [MawaruTokens.Radius.backdrop] へ移り（縮み始めに角丸が急に現れない）、[lift] だけ下がる。
+ * 「奥へ下がる」見た目（シートとドロワーで共通）：[progress] に合わせて [BACKDROP_SCALE] まで縮み、[lift] だけ下がる。
+ * 角は縮んでも画面の角と同じ丸さ・同じなめらかな形のまま（縮めるぶん、切り抜く角を大きくして打ち消す）。
+ * 画面の角が取れない端末は [MawaruTokens.Radius.backdrop]。
  * 縮む中心は [origin]。progress は指や標準の動きに追従する値をそのまま渡す（自前のアニメーションは足さない）。
  */
 @Composable
@@ -69,14 +75,30 @@ fun Modifier.recede(
         scaleY = s
         transformOrigin = origin
         translationY = lift.toPx() * p
-        shape = RoundedCornerShape(lerpF(screenCorner.value, MawaruTokens.Radius.backdrop.value, p).dp)
+        val corner = (if (screenCorner > 0.dp) screenCorner else MawaruTokens.Radius.backdrop).toPx()
+        shape = SmoothRectShape(corner / s)
         clip = true
+    }
+}
+
+/** 4つの角がなめらかな角（画面の角と同じ形）の四角 */
+private data class SmoothRectShape(val radius: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val r = radius.coerceAtMost(minOf(size.width, size.height) / 2f / (1f + CORNER_SMOOTHING))
+        val path = Path()
+        path.moveTo(0f, size.height / 2f)
+        smoothCorner(path, 0f, 0f, r, rotation = 3)
+        smoothCorner(path, size.width, 0f, r, rotation = 0)
+        smoothCorner(path, size.width, size.height, r, rotation = 1)
+        smoothCorner(path, 0f, size.height, r, rotation = 2)
+        path.close()
+        return Outline.Generic(path)
     }
 }
 
 /**
  * アプリの中身全体を包む：段のあるシートが全画面に近づくほど、中身が縮んで角が丸くなり、奥へ下がって見える（iOS の全画面シート）。
- * 上端はステータスバーの下あたりまで下げ、全画面のシートの上に細い帯（[MawaruTokens.Layout.backdropPeek]）だけのぞかせる。
+ * 上端はステータスバーの下まで下げる。全画面のシートはそこから [MawaruTokens.Layout.backdropPeek] 下で止まるので、そのぶんだけ頭がのぞく。
  * 中身の後ろは黒（奥へ下がったときに左右と上にのぞく）。
  */
 @Composable
@@ -84,7 +106,7 @@ fun MawaruBackdrop(content: @Composable () -> Unit) {
     val backdrop = remember { Backdrop() }
     val density = LocalDensity.current
     val statusTop = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
-    val lift = (statusTop - MawaruTokens.Layout.backdropPeek).coerceAtLeast(0.dp)
+    val lift = statusTop
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize().recede({ backdrop.progress }, lift = lift)) {
             CompositionLocalProvider(LocalBackdrop provides backdrop) { content() }
