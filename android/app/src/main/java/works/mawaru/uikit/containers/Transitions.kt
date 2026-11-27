@@ -14,17 +14,28 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.AnimatedContentScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateDp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import works.mawaru.uikit.theme.MawaruTokens
 
 /**
  * 画面と画面のあいだの動き（Android の作法）。
  *
- * キット独自の「バネ」ではなく、Pixel の設定アプリが画面を移るときと同じ動きを使う
- * （SettingsLib の共有軸 X：450ms・強調イージング・96dp 横移動・フェードスルーの境目 22%）。
- *   - 進む：前の画面はすぐ薄くなりながら左へ、新しい画面は右から入りながら現れる
- *   - 戻る：今の画面が少し縮みながら後半で薄くなり、後ろの前の画面がわずかに大きくなって戻ってくる
- *     （Android の予測型戻ると同じ見え方。戻るジェスチャー中は指の位置に合わせて途中まで進む。
- *       始めで消える作りにするとジェスチャー中に画面が一瞬で消えるので、薄くなるのは後半だけ）
+ * キット独自の「バネ」ではなく、Android 本体（AOSP 14 以降）が画面を移るときの標準の動きを使う。
+ *   - 進む：新しい画面が右から 10% 分すべり込みながら、すぐ（50ms 後から 83ms で）不透明になって前に重なる。
+ *     前の画面は薄くならずに、後ろで左へ 10% ずれるだけ（activity_open_enter / activity_open_exit）。
+ *     以前の「フェードスルー」は、両方が半透明になる瞬間に背景の色が透けてちらついたのでやめた
+ *   - 戻る：今の画面が縮みながら角が丸くなり（端末の画面の角と同じ丸さ）、後半で薄くなる。
+ *     後ろの前の画面はわずかに大きくなって戻ってくる。Android の予測型戻る（画面どうし）と同じ見え方。
+ *     戻るジェスチャー中は指の位置に合わせて途中まで進む。始めで消える作りだとジェスチャー中に一瞬で消えるので、薄くなるのは後半だけ
  * 全画面シートは Material の「全画面ダイアログ」と同じく、下から入って下へ抜ける。
  */
 object PlatformTransitions {
@@ -36,20 +47,21 @@ object PlatformTransitions {
     private const val BackMs = 400
     /** Material の標準イージング（fast_out_slow_in） */
     private val Standard = CubicBezierEasing(0.4f, 0f, 0.2f, 1f)
-    /** 強調イージングでは、進み具合 22% に届くのが時間でおよそ 70ms */
-    private const val FadeThroughMs = 70
-    /** 96dp を、ふつうの幅のスマホ（約 412dp）に対する割合で表したもの */
-    private const val SlideFraction = 0.23f
+    /** AOSP の activity_open_enter：不透明になるまで 83ms、始まりは 50ms 後 */
+    private const val EnterFadeMs = 83
+    private const val EnterFadeDelayMs = 50
+    /** AOSP の画面切り替えの横移動（画面幅の 10%） */
+    private const val SlideFraction = 0.10f
     private fun <T> page(): FiniteAnimationSpec<T> = tween(PageMs, easing = Emphasized)
     private fun slide(width: Int) = (width * SlideFraction).toInt()
 
     // ---- ページ（横から） ----
     val pageEnter: EnterTransition =
         slideInHorizontally(page<IntOffset>()) { slide(it) } +
-            fadeIn(tween(PageMs - FadeThroughMs, delayMillis = FadeThroughMs, easing = EmphasizedDecelerate))
+            fadeIn(tween(EnterFadeMs, delayMillis = EnterFadeDelayMs, easing = LinearEasing))
+    // 前の画面は薄くしない（新しい画面が上に重なるので、背景が透けない）
     val pageExit: ExitTransition =
-        slideOutHorizontally(page<IntOffset>()) { -slide(it) } +
-            fadeOut(tween(FadeThroughMs, easing = LinearEasing))
+        slideOutHorizontally(page<IntOffset>()) { -slide(it) }
     // 戻る：Android の予測型戻る（画面どうし）と同じ見え方。
     //   今の画面は縮みながら後半で薄くなり、後ろの前の画面は少し小さい状態から元の大きさに戻る（横には動かない）。
     //   戻るジェスチャー中はこの動きが指の位置に合わせて進むので、指より先に進みすぎない穏やかな曲線にする
@@ -81,4 +93,21 @@ object PlatformTransitions {
     fun axisExit(forward: Boolean, slidePx: Int): ExitTransition =
         slideOutHorizontally(tween(AxisMs, easing = Emphasized)) { if (forward) -slidePx else slidePx } +
             fadeOut(tween(AxisMs * 3 / 5, easing = LinearEasing))
+
+    /**
+     * ページ全体にかける角丸。戻るときに縮んでいく画面の角を、端末の画面の角と同じ丸さにする
+     * （Android の予測型戻るで、縮んだ画面の角が丸くなるのと同じ）。戻るジェスチャー中は指の位置に合わせて丸くなる。
+     * NavHost の composable の中身のいちばん外側で使う。
+     */
+    @Composable
+    fun AnimatedContentScope.pageSurface(): Modifier {
+        val corner = deviceBottomCorners(0.dp, fallback = MawaruTokens.Radius.sheet).first
+        val radius by transition.animateDp(transitionSpec = { back() }, label = "pageCorner") {
+            if (it == EnterExitState.PostExit) corner else 0.dp
+        }
+        return Modifier.graphicsLayer {
+            shape = RoundedCornerShape(radius)
+            clip = radius > 0.dp
+        }
+    }
 }

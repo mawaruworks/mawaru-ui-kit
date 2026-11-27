@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -57,14 +58,18 @@ class MainActivity : ComponentActivity() {
                             if (initialState.destination.route == Routes.Editor) EnterTransition.None else T.pagePopEnter
                         },
                     ) {
-                        HomeScreen(
-                            onOpenPage = { nav.navigate(Routes.Page) },
-                            onOpenEditor = { nav.navigate(Routes.Editor) },
-                            useAllo = useAllo,
-                            onToggleFont = { useAllo = !useAllo },
-                        )
+                        Box(with(T) { pageSurface() }) {
+                            HomeScreen(
+                                onOpenPage = { nav.navigate(Routes.Page) },
+                                onOpenEditor = { nav.navigate(Routes.Editor) },
+                                useAllo = useAllo,
+                                onToggleFont = { useAllo = !useAllo },
+                            )
+                        }
                     }
-                    composable(Routes.Page) { PageScreen(onBack = { nav.popBackStack() }) }
+                    composable(Routes.Page) {
+                        Box(with(T) { pageSurface() }) { PageScreen(onBack = { nav.popBackStack() }) }
+                    }
                     composable(
                         Routes.Editor,
                         enterTransition = { T.sheetEnter },
