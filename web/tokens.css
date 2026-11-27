@@ -44,6 +44,8 @@
   --mw-drawer-push: 0.82;
   --mw-dock-tab-height: 56px;
   --mw-sheet-header-height: 64px;
+  --mw-sheet-inset: 8px;
+  --mw-dialog-button-height: 48px;
   --mw-menu-width: 250px;
   --mw-menu-item-height: 48px;
   --mw-menu-group-gap: 8px;

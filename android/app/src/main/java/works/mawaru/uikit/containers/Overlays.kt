@@ -8,14 +8,20 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
-/** ダイアログ：確認・取り返しのつかない操作だけ。ボタンは「実行」と「キャンセル」の2つまで */
+/** ダイアログ：確認・取り返しのつかない操作だけ。ボタンは「実行」と「キャンセル」の2つまで。横に半分ずつ並べる（iOS 寄り） */
 @Composable
 fun MawaruDialog(
     title: String,
@@ -33,13 +39,31 @@ fun MawaruDialog(
         tonalElevation = 0.dp,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
         text = { Text(body, style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub) },
+        // iOS 寄り：ボタンは横に半分ずつ並べた塗りのボタン（左＝キャンセル、右＝実行）。部品は M3 標準の Button / FilledTonalButton
         confirmButton = {
-            TextButton(onClick = onConfirm) {
-                Text(confirmLabel, color = if (destructive) Mw.colors.danger else Mw.colors.ink)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s),
+            ) {
+                FilledTonalButton(
+                    onClick = onDismiss,
+                    colors = ButtonDefaults.filledTonalButtonColors(containerColor = Mw.colors.fill, contentColor = Mw.colors.ink),
+                    modifier = Modifier.weight(1f).heightIn(min = MawaruTokens.Layout.dialogButtonHeight),
+                ) { Text(dismissLabel, maxLines = 2) }
+                if (destructive) {
+                    // 削除は赤い塗り（灰色の面に赤い文字だとライトで文字のコントラストが足りないため）
+                    Button(
+                        onClick = onConfirm,
+                        colors = ButtonDefaults.buttonColors(containerColor = Mw.colors.danger, contentColor = Mw.colors.panel),
+                        modifier = Modifier.weight(1f).heightIn(min = MawaruTokens.Layout.dialogButtonHeight),
+                    ) { Text(confirmLabel, maxLines = 2) }
+                } else {
+                    Button(
+                        onClick = onConfirm,
+                        modifier = Modifier.weight(1f).heightIn(min = MawaruTokens.Layout.dialogButtonHeight),
+                    ) { Text(confirmLabel, maxLines = 2) }
+                }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(dismissLabel, color = Mw.colors.inkSub) }
         },
     )
 }
