@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -84,19 +85,24 @@ class SheetNav<T>(root: T) {
 fun <T> rememberSheetNav(root: T): SheetNav<T> = remember { SheetNav(root) }
 
 /**
- * 端末の画面の角の丸さ（Android 12 以降で取れる）から、[inset] だけ内側に置いた面の角丸を出す。
- * 外側の角と同じ中心を持つ丸（同心円）になるので、浮いた面が画面の形になじむ。取れない端末では [fallback]。
+ * 端末ごとの画面の角の丸さ（Android 12 以降の RoundedCorner）から、[inset] だけ内側に置いた面の角丸を出す。
+ * 外側の角と同じ中心を持つ丸（同心円）になるので、浮いたシートの下の角が画面の角にぴったり沿う。
+ * 左下・右下は別々に読む（左右で丸さが違う端末もあるため）。取れない端末（Android 11 以前・角が四角い画面）では [fallback]。
  */
 @Composable
-internal fun rememberConcentricCorner(inset: Dp, fallback: Dp): Dp {
+internal fun deviceBottomCorners(inset: Dp, fallback: Dp): Pair<Dp, Dp> {
     val view = LocalView.current
     val density = LocalDensity.current
-    return remember(view, density, inset, fallback) {
-        val px = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            view.rootWindowInsets?.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT)?.radius ?: 0
-        } else 0
-        val device = with(density) { px.toDp() }
-        if (device - inset > fallback) device - inset else fallback
+    fun read(position: Int): Dp {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return fallback
+        val px = view.rootWindowInsets?.getRoundedCorner(position)?.radius ?: return fallback
+        if (px <= 0) return fallback
+        return (with(density) { px.toDp() } - inset).coerceAtLeast(0.dp)
+    }
+    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        read(RoundedCorner.POSITION_BOTTOM_LEFT) to read(RoundedCorner.POSITION_BOTTOM_RIGHT)
+    } else {
+        fallback to fallback
     }
 }
 
@@ -105,7 +111,7 @@ internal fun rememberConcentricCorner(inset: Dp, fallback: Dp): Dp {
  * - ヘッダー固定（左：× か ←、中央：タイトル）
  * - 中身はシート内ページとして横に送られ、高さは中身に追従する
  * - 背景は薄いグレーに沈む程度
- * - iOS 寄り：左右と下に少し余白を空けて浮かせ、四隅を端末の角と同心円に。半分の段も使う
+ * - iOS 寄り：左右と下に少し余白を空けて浮かせ、下の角を端末ごとの画面の角と同心円に。半分の段も使う
  *   （ドラッグ・戻る・動きは Material 標準のまま）
  */
 /** シートのヘッダーの丸いボタン（iOS 26 のシートの丸ボタンに当たる。押したときは標準の波紋） */
@@ -137,9 +143,9 @@ fun <T> MawaruSheet(
 ) {
     // 半分の段（部分展開）も使う：中身が画面の半分より長いときは半分で止まり、上へ引くか上にスクロールすると広がる（iOS の medium に当たる）
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    // iOS のように画面の端から少し浮かせ、四隅を端末の画面の角と同心円にする
+    // iOS のように画面の端から少し浮かせる。下の角は端末ごとの画面の角と同心円、上の角はキットのシートの丸さ
     val inset = MawaruTokens.Layout.sheetInset
-    val corner = rememberConcentricCorner(inset, fallback = MawaruTokens.Radius.sheet)
+    val (bottomLeft, bottomRight) = deviceBottomCorners(inset, fallback = MawaruTokens.Radius.sheet)
     val scope = rememberCoroutineScope()
     val close: () -> Unit = {
         scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
@@ -148,7 +154,13 @@ fun <T> MawaruSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(corner),
+        // 左右は画面の物理的な左下・右下に合わせる（右から左の言語でも入れ替えない）
+        shape = AbsoluteRoundedCornerShape(
+            topLeft = MawaruTokens.Radius.sheet,
+            topRight = MawaruTokens.Radius.sheet,
+            bottomLeft = bottomLeft,
+            bottomRight = bottomRight,
+        ),
         modifier = Modifier.padding(start = inset, end = inset, bottom = inset),
         containerColor = Mw.colors.raised,
         contentColor = Mw.colors.ink,
