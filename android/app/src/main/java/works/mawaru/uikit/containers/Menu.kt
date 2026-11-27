@@ -1,5 +1,11 @@
 package works.mawaru.uikit.containers
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -16,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +30,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -34,7 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.geometry.Rect
@@ -45,7 +51,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
+import kotlin.math.max
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -53,6 +68,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import works.mawaru.uikit.theme.MawaruMotion
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
@@ -146,7 +162,7 @@ fun Modifier.slideToSelect(slide: MenuSlide, openOnMove: Boolean, onOpen: () -> 
 /**
  * メニュー：押した場所から出る。3〜7項目。背景は沈めない。
  * 幅・余白は iOS に合わせる（幅 250、行 48、まとまりの間に隙間）。アイコンは文字の右。
- * 器（位置決め・出入りの動き・外タップで閉じる・読み上げ）は Material 標準の DropdownMenu のまま。
+ * 器は Popup（外タップ・戻るで閉じる）。ボタンに重ねて角から出す（iOS 26）。出入りの動きは標準の DropdownMenu と同じ形。
  */
 @Composable
 fun MawaruMenu(
@@ -162,26 +178,40 @@ fun MawaruMenu(
     val pick by rememberUpdatedState(onSelect)
     SideEffect { slide.select = { i -> pick(i) } }
 
-    // 影：iOS のメニューのように、大きく薄くぼけた影（標準の高さの影は小さく濃いので使わない）。
-    // ぼけが切れないよう、器（標準の DropdownMenu の面）は透明にして、まわりに余白 [ShadowRoom] を取り、
-    // その内側に見える面を描く。余白のぶん位置をずらして、見える面がボタンの端にそろうようにする
+    // 影：iOS のメニューのように、大きく薄くぼけた影。ぼけが切れないよう、まわりに透明な余白 [ShadowRoom] を取る。
+    // 出す位置：iOS 26 と同じく、ボタンに重ねてボタンの角から出す（ボタンの上端・画面の中央に近い側の端にそろえる）。
+    // 標準の DropdownMenu は「ボタンの下」にしか置けないので、器は Popup（外タップ・戻るで閉じる）にして、
+    // 出入りは標準の DropdownMenu と同じ「その角から少し縮んだ所＋透明」からの拡大で描く
     val shape = RoundedCornerShape(MawaruTokens.Radius.menu)
     val dark = Mw.colors.raised.luminance() < 0.5f
-    DropdownMenu(
-        expanded = expanded,
+    val visible = remember { MutableTransitionState(false) }
+    visible.targetState = expanded
+    if (!visible.currentState && !visible.targetState) return
+
+    val density = LocalDensity.current
+    var origin by remember { mutableStateOf(TransformOrigin(0f, 0f)) }
+    val position = remember(density) {
+        OverlapPosition(
+            room = with(density) { ShadowRoom.roundToPx() },
+            margin = with(density) { MawaruTokens.Space.s.roundToPx() },
+            onOrigin = { origin = it },
+        )
+    }
+    Popup(
+        popupPositionProvider = position,
         onDismissRequest = onDismiss,
-        // 見える面は、器の上下の余白 8 と Box の余白（32 − 8）の内側にあるので、どちらも 32 ずらす
-        offset = DpOffset(-ShadowRoom, MawaruTokens.Space.xs - ShadowRoom),
-        shape = RectangleShape,
-        containerColor = Color.Transparent,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
+        properties = PopupProperties(focusable = true),
     ) {
+        AnimatedVisibility(
+            visibleState = visible,
+            enter = fadeIn(MawaruMotion.effects()) + scaleIn(MawaruMotion.spatial(), initialScale = 0.8f, transformOrigin = origin),
+            exit = fadeOut(MawaruMotion.effectsFast()) + scaleOut(MawaruMotion.spatialFast(), targetScale = 0.8f, transformOrigin = origin),
+        ) {
         Box(
             Modifier
                 // 余白（影の場所）を押したら閉じる。見た目は外側を押したのと同じ
                 .pointerInput(Unit) { detectTapGestures { onDismiss() } }
-                .padding(horizontal = ShadowRoom, vertical = ShadowRoom - MenuVerticalPadding),
+                .padding(ShadowRoom),
         ) {
         Column(
             Modifier
@@ -212,13 +242,50 @@ fun MawaruMenu(
             }
         }
         }
+        }
+    }
+}
+
+/**
+ * ボタンに重ねて出す位置決め：見える面（余白 [room] の内側）の上端をボタンの上端に、
+ * 横はボタンの端（画面の中央に近い側）にそろえる。下に収まらなければ、下端をボタンの下端にそろえて上へ出す。
+ * 画面の端からは [margin] 空ける。広がり始める点（ボタンの角）を [onOrigin] で知らせる
+ */
+private class OverlapPosition(
+    val room: Int,
+    val margin: Int,
+    val onOrigin: (TransformOrigin) -> Unit,
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: IntRect,
+        windowSize: IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: IntSize,
+    ): IntOffset {
+        val w = popupContentSize.width - 2 * room
+        val h = popupContentSize.height - 2 * room
+        val alignRight = anchorBounds.center.x > windowSize.width / 2
+        val x = (if (alignRight) anchorBounds.right - w else anchorBounds.left)
+            .coerceIn(margin, max(margin, windowSize.width - margin - w))
+        val growUp = anchorBounds.top + h > windowSize.height - margin
+        val y = (if (growUp) anchorBounds.bottom - h else anchorBounds.top)
+            .coerceIn(margin, max(margin, windowSize.height - margin - h))
+        val px = ((if (alignRight) anchorBounds.right else anchorBounds.left) - (x - room)).toFloat()
+        val py = ((if (growUp) anchorBounds.bottom else anchorBounds.top) - (y - room)).toFloat()
+        onOrigin(
+            TransformOrigin(
+                (px / popupContentSize.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+                (py / popupContentSize.height.coerceAtLeast(1)).coerceIn(0f, 1f),
+            ),
+        )
+        return IntOffset(x - room, y - room)
     }
 }
 
 /** 影のぼけを切らないために、見える面のまわりに取る透明な余白 */
 private val ShadowRoom = 32.dp
 
-/** 標準の DropdownMenu が中身の上下に入れる余白（Material 3 の値）。見える面の上下の余白も同じにする */
+/** 見える面の上下の余白（Material 3 の DropdownMenu と同じ 8） */
 private val MenuVerticalPadding = 8.dp
 
 /**
