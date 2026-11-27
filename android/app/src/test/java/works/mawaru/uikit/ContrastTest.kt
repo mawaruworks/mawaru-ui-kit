@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -199,6 +200,9 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             // 画面の外に押し出されている文字（開いたドロワーの奥など）は見えないので対象外
             val p = node.layoutInfo.coordinates.positionOnScreen()
             if (p.x < 0 || p.y < 0 || p.x + node.size.width > shot.width || p.y + node.size.height > shot.height) return@forEach
+            // スクロールしてパネルの縁に切られ、一部しか見えていない文字も対象外（切られた側は背景しか写らない）
+            val visible = node.layoutInfo.coordinates.boundsInWindow()
+            if (visible.height < node.size.height - 1 || visible.width < node.size.width - 1) return@forEach
             val crop = rule.runOnIdle { crop(shot, node) } ?: return@forEach
             val r = measure(crop)
             checked++
