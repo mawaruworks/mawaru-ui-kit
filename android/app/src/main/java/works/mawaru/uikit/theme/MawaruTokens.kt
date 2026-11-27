@@ -41,7 +41,7 @@ object MawaruTokens {
     const val scrimOpacityDark = 0.48f
     object Radius {
         val panel = 24.dp
-        val sheet = 28.dp
+        val sheet = 38.dp
         val dialog = 28.dp
         val menu = 24.dp
         val menuItem = 16.dp

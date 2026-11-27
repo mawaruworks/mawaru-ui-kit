@@ -1,12 +1,18 @@
 package works.mawaru.uikit.containers
 
+import kotlin.math.atan2
+import kotlin.math.sqrt
+import kotlin.math.tan
+import kotlin.math.cos
+import kotlin.math.sin
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
@@ -49,7 +55,6 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -125,26 +130,87 @@ internal fun deviceBottomCorners(inset: Dp, fallback: Dp): Pair<Dp, Dp> {
  * - iOS 寄り：左右と下に少し余白を空けて浮かせ、下の角を端末ごとの画面の角と同心円に。半分の段も使う
  *   （ドラッグ・戻る・動きは Material 標準のまま）
  */
-/** 浮いたシートの形：左右と下を [inset] だけ内側に切り抜いた角丸（大きさは変えずに見た目だけ縮める） */
-private data class FloatingSheetShape(
+/**
+ * 浮いたシートの形：左右と下を [inset] だけ内側に切り抜く（大きさは変えずに見た目だけ縮める）。
+ * - 上の角：丸ボタンと同心円の円弧
+ * - 下の角：画面の角に沿わせるため、円ではなく徐々に曲がる「なめらかな角」（曲がり始めがゆるく、途中から円弧）。
+ *   スマホの画面の角は円ではなくこの形なので、同じ大きさの円より画面の角にきれいに沿う
+ */
+private data class SheetShape(
     val inset: Float,
     val top: Float,
     val bottomLeft: Float,
     val bottomRight: Float,
 ) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Rounded(
-            RoundRect(
-                left = inset,
-                top = 0f,
-                right = size.width - inset,
-                bottom = size.height - inset,
-                topLeftCornerRadius = CornerRadius(top),
-                topRightCornerRadius = CornerRadius(top),
-                bottomRightCornerRadius = CornerRadius(bottomRight.coerceAtLeast(0f)),
-                bottomLeftCornerRadius = CornerRadius(bottomLeft.coerceAtLeast(0f)),
-            ),
-        )
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val l = inset
+        val r = size.width - inset
+        val b = size.height - inset
+        val t = 0f
+        val path = Path()
+        // 左上の円弧の終わりから時計回り
+        path.moveTo(l, t + top)
+        path.arcTo(Rect(l, t, l + 2 * top, t + 2 * top), 180f, 90f, false)
+        path.lineTo(r - top, t)
+        path.arcTo(Rect(r - 2 * top, t, r, t + 2 * top), 270f, 90f, false)
+        smoothCorner(path, r, b, bottomRight, rotation = 1) // 右下
+        smoothCorner(path, l, b, bottomLeft, rotation = 2) // 左下
+        path.close()
+        return Outline.Generic(path)
+    }
+}
+
+/** なめらかさ（0＝円、1＝最もゆるい）。iOS の連続した角と同じくらい */
+private const val CORNER_SMOOTHING = 0.6f
+
+/**
+ * なめらかな角を1つ描く（右上の角の形を [rotation]×90° 回して使う）。[cx],[cy] は角の頂点、[radius] は円弧部分の半径。
+ * 形の求め方は Figma の「角のスムージング」と同じ（ゆるい曲線 → 円弧 → ゆるい曲線）。
+ */
+private fun smoothCorner(path: Path, cx: Float, cy: Float, radius: Float, rotation: Int) {
+    val rr = radius.coerceAtLeast(0f)
+    fun pt(x: Float, y: Float): Offset = when (rotation) {
+        1 -> Offset(cx - y, cy + x) // 右下：右上の形を時計回りに90°
+        2 -> Offset(cx - x, cy - y) // 左下：180°
+        else -> Offset(cx + x, cy + y)
+    }
+    if (rr <= 0.5f) {
+        val o = pt(0f, 0f); path.lineTo(o.x, o.y); return
+    }
+    val xi = CORNER_SMOOTHING
+    val p = (1 + xi) * rr
+    val arcMeasure = 90f * (1 - xi)
+    val arcSection = (sin(Math.toRadians(arcMeasure / 2.0)) * rr * sqrt(2.0)).toFloat()
+    val alpha = (90f - arcMeasure) / 2f
+    val p3p4 = (rr * tan(Math.toRadians(alpha / 2.0))).toFloat()
+    val beta = 45f * xi
+    val c = (p3p4 * cos(Math.toRadians(beta.toDouble()))).toFloat()
+    val d = (c * tan(Math.toRadians(beta.toDouble()))).toFloat()
+    val bb = (p - arcSection - c - d) / 3f
+    val aa = 2f * bb
+    // 右上の角の局所座標（頂点が原点、上の辺は y=0 の x<0、右の辺は x=0 の y>0、円の中心は (-r, r)）
+    val start = pt(-p, 0f)
+    path.lineTo(start.x, start.y)
+    val c1 = pt(-p + aa, 0f)
+    val c2 = pt(-p + aa + bb, 0f)
+    val p1 = Offset(-p + aa + bb + c, d)
+    val e1 = pt(p1.x, p1.y)
+    path.cubicTo(c1.x, c1.y, c2.x, c2.y, e1.x, e1.y)
+    // 円弧（3次曲線で近似）
+    val p2 = Offset(-d, p - aa - bb - c)
+    val ccx = -rr
+    val ccy = rr
+    val t1 = atan2(p1.y - ccy, p1.x - ccx)
+    val t2 = atan2(p2.y - ccy, p2.x - ccx)
+    val k = (4.0 / 3.0 * tan((t2 - t1) / 4.0)).toFloat()
+    val a1 = pt(p1.x - k * rr * sin(t1), p1.y + k * rr * cos(t1))
+    val a2 = pt(p2.x + k * rr * sin(t2), p2.y - k * rr * cos(t2))
+    val e2 = pt(p2.x, p2.y)
+    path.cubicTo(a1.x, a1.y, a2.x, a2.y, e2.x, e2.y)
+    val c3 = pt(0f, p - aa - bb)
+    val c4 = pt(0f, p - aa)
+    val e3 = pt(0f, p)
+    path.cubicTo(c3.x, c3.y, c4.x, c4.y, e3.x, e3.y)
 }
 
 /** シートのヘッダーの丸いボタン（iOS 26 のシートの丸ボタンに当たる。押したときは標準の波紋） */
@@ -206,24 +272,16 @@ fun <T> MawaruSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
         // 左右は画面の物理的な左下・右下に合わせる（右から左の言語でも入れ替えない）
-        shape = if (detents) {
-            // 段のあるシート：形（切り抜き）だけで余白を縮める。シートの大きさは変えないので、標準のドラッグの段はずれない
-            with(density) {
-                val gap = inset.toPx() * (1f - attach)
-                FloatingSheetShape(
-                    inset = gap,
-                    top = MawaruTokens.Radius.sheet.toPx(),
-                    // 下の角：余白が縮むほど画面の角に近づく（常に画面の角と同心円）
-                    bottomLeft = (bottomLeft + inset).toPx() - inset.toPx() * (1f - attach),
-                    bottomRight = (bottomRight + inset).toPx() - inset.toPx() * (1f - attach),
-                )
-            }
-        } else {
-            AbsoluteRoundedCornerShape(
-                topLeft = MawaruTokens.Radius.sheet,
-                topRight = MawaruTokens.Radius.sheet,
-                bottomLeft = bottomLeft,
-                bottomRight = bottomRight,
+        shape = with(density) {
+            // 段のあるシートは、形（切り抜き）だけで余白を縮める。シートの大きさは変えないので、標準のドラッグの段はずれない
+            val shrink = if (detents) inset.toPx() * (1f - attach) else 0f
+            // 段のないシートは余白を modifier で取るので、形の切り抜きはなし。下の角は画面の角と同心円
+            val floating = if (detents) shrink else inset.toPx()
+            SheetShape(
+                inset = if (detents) shrink else 0f,
+                top = MawaruTokens.Radius.sheet.toPx(),
+                bottomLeft = (bottomLeft + inset).toPx() - floating,
+                bottomRight = (bottomRight + inset).toPx() - floating,
             )
         },
         modifier = if (detents) Modifier else Modifier.padding(start = inset, end = inset, bottom = inset),
@@ -296,7 +354,7 @@ fun <T> MawaruSheet(
                 ) {
                     Crossfade(nav.canPop, animationSpec = MawaruMotion.effects(), label = "sheet-nav-icon") { back ->
                         if (back) {
-                            Icon(MawaruIcons.ChevronLeft, contentDescription = "Back", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+                            Icon(MawaruIcons.ArrowBack, contentDescription = "Back", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
                         } else {
                             Icon(MawaruIcons.Close, contentDescription = "Close", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
                         }

@@ -21,7 +21,7 @@ public enum MawaruTokens {
     public static let scrimOpacityDark: Double = 0.48
     public enum Radius {
         public static let panel: CGFloat = 24
-        public static let sheet: CGFloat = 28
+        public static let sheet: CGFloat = 38
         public static let dialog: CGFloat = 28
         public static let menu: CGFloat = 24
         public static let menuItem: CGFloat = 16
