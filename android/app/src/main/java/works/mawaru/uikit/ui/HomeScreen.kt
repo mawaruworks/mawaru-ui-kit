@@ -167,6 +167,7 @@ fun HomeScreen(
                                         expanded = barMenu,
                                         onDismiss = { barMenu = false },
                                         slide = barSlide,
+                                        border = true,
                                         items = listOf(
                                             MenuItem("Sort", MawaruIcons.Sort),
                                             MenuItem("Change view", MawaruIcons.LayoutGrid),
@@ -291,6 +292,7 @@ private fun ContainersTab(
                         expanded = rowMenuOpen,
                         onDismiss = onRowMenuDismiss,
                         slide = rowSlide,
+                        border = true,
                         items = listOf(
                             MenuItem("Share", MawaruIcons.Share),
                             MenuItem("Duplicate", MawaruIcons.Copy),
