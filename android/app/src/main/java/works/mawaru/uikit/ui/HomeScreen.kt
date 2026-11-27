@@ -1,5 +1,6 @@
 package works.mawaru.uikit.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.fadeIn
@@ -49,6 +50,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -75,7 +78,7 @@ private val entries = listOf(
     Entry("ページ", "一段深く進む。横から入り、予測型戻るで戻る"),
     Entry("全画面シート", "作成・編集。下から出て、下の画面は動かない"),
     Entry("シート内ページ", "シートの中で一段進む。× が ← に変わる"),
-    Entry("ドロワー", "画面ごと押し出して、下から出す"),
+    Entry("ドロワー", "画面ごと押し出す。指に追従し、戻るジェスチャーで閉じる"),
     Entry("検索", "画面を移らず、上部バーがその場で検索欄になる"),
     Entry("ダイアログ", "確認・取り返しのつかない操作だけ。ボタンは2つまで"),
     Entry("メニュー", "その場で3〜7個から選ぶ。背景は沈めない"),
@@ -94,6 +97,8 @@ fun HomeScreen(
     onOpenEditor: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    // 触覚：Android 標準の種類だけを使う。完了・削除の「結果が出た瞬間」に軽く1回（spec 7）
+    val haptics = LocalHapticFeedback.current
     val snackbar = remember { SnackbarHostState() }
 
     var drawerOpen by remember { mutableStateOf(false) }
@@ -111,6 +116,8 @@ fun HomeScreen(
         searching = false
         query = ""
     }
+    // 検索中の戻る操作は、検索をやめて元の上部バーに戻す（アプリは閉じない）
+    BackHandler(enabled = searching) { closeSearch() }
 
     val dock: @Composable () -> Unit = {
         MawaruDock(
@@ -189,11 +196,13 @@ fun HomeScreen(
                                         // 「動き」タブで起きた処理が終わった、という想定
                                         delay(800)
                                         status = DockStatus(2, "書き出し", "完了しました")
+                                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                                         delay(2600)
                                         status = null
                                         if (tab != 2) badges = badges + 2
                                     }
                                     8 -> scope.launch {
+                                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                                         val r = snackbar.showSnackbar("メモを削除しました", actionLabel = "元に戻す")
                                         if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar("元に戻しました")
                                     }
@@ -225,6 +234,7 @@ fun HomeScreen(
             destructive = true,
             onConfirm = {
                 dialogOpen = false
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 scope.launch { snackbar.showSnackbar("削除しました") }
             },
             onDismiss = { dialogOpen = false },

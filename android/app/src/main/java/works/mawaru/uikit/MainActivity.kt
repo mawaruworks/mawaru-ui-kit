@@ -6,17 +6,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import works.mawaru.uikit.theme.MawaruMotion
+import works.mawaru.uikit.containers.PlatformTransitions as T
 import works.mawaru.uikit.theme.MawaruTheme
 import works.mawaru.uikit.ui.EditorScreen
 import works.mawaru.uikit.ui.HomeScreen
@@ -28,22 +22,11 @@ private object Routes {
     const val Editor = "editor"
 }
 
-/** 遷移：ページは横から、全画面シートは下から（下の画面は動かさない） */
-private object Transitions {
-    val pageEnter: EnterTransition =
-        slideInHorizontally(MawaruMotion.spatial<IntOffset>()) { it / 4 } + fadeIn(MawaruMotion.effects())
-    val pageExit: ExitTransition =
-        slideOutHorizontally(MawaruMotion.spatial<IntOffset>()) { -it / 8 } + fadeOut(MawaruMotion.effectsFast())
-    val pagePopEnter: EnterTransition =
-        slideInHorizontally(MawaruMotion.spatial<IntOffset>()) { -it / 8 } + fadeIn(MawaruMotion.effects())
-    val pagePopExit: ExitTransition =
-        slideOutHorizontally(MawaruMotion.spatialFast<IntOffset>()) { it / 4 } + fadeOut(MawaruMotion.effectsFast())
-    val sheetEnter: EnterTransition = slideInVertically(MawaruMotion.spatial<IntOffset>()) { it }
-    val sheetExit: ExitTransition = slideOutVertically(MawaruMotion.spatialFast<IntOffset>()) { it }
-    val stay: ExitTransition = fadeOut(MawaruMotion.effectsSlow(), targetAlpha = 0.999f)
-    val stayEnter: EnterTransition = fadeIn(MawaruMotion.effectsSlow(), initialAlpha = 0.999f)
-}
-
+/*
+ * 遷移は Android 本体の画面切り替えと同じ値（containers/Transitions.kt）。
+ * 戻るジェスチャー（予測型戻る）中は、Navigation Compose が pop の動きを指の位置に合わせて進める。
+ */
+@OptIn(ExperimentalAnimationApi::class)
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -54,18 +37,18 @@ class MainActivity : ComponentActivity() {
                 NavHost(
                     navController = nav,
                     startDestination = Routes.Home,
-                    enterTransition = { Transitions.pageEnter },
-                    exitTransition = { Transitions.pageExit },
-                    popEnterTransition = { Transitions.pagePopEnter },
-                    popExitTransition = { Transitions.pagePopExit },
+                    enterTransition = { T.pageEnter },
+                    exitTransition = { T.pageExit },
+                    popEnterTransition = { T.pagePopEnter },
+                    popExitTransition = { T.pagePopExit },
                 ) {
                     composable(
                         Routes.Home,
                         exitTransition = {
-                            if (targetState.destination.route == Routes.Editor) Transitions.stay else Transitions.pageExit
+                            if (targetState.destination.route == Routes.Editor) ExitTransition.KeepUntilTransitionsFinished else T.pageExit
                         },
                         popEnterTransition = {
-                            if (initialState.destination.route == Routes.Editor) Transitions.stayEnter else Transitions.pagePopEnter
+                            if (initialState.destination.route == Routes.Editor) EnterTransition.None else T.pagePopEnter
                         },
                     ) {
                         HomeScreen(
@@ -76,8 +59,8 @@ class MainActivity : ComponentActivity() {
                     composable(Routes.Page) { PageScreen(onBack = { nav.popBackStack() }) }
                     composable(
                         Routes.Editor,
-                        enterTransition = { Transitions.sheetEnter },
-                        popExitTransition = { Transitions.sheetExit },
+                        enterTransition = { T.sheetEnter },
+                        popExitTransition = { T.sheetExit },
                     ) {
                         EditorScreen(onClose = { nav.popBackStack() })
                     }

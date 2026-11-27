@@ -1,13 +1,11 @@
 package works.mawaru.uikit.containers
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +27,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,9 +36,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import works.mawaru.uikit.theme.MawaruMotion
 import works.mawaru.uikit.theme.MawaruTokens
@@ -53,6 +55,7 @@ class SheetNav<T>(root: T) {
     internal var forward by mutableStateOf(true)
     val current: T get() = stack.last()
     val canPop: Boolean get() = stack.size > 1
+    internal val previous: T? get() = if (canPop) stack[stack.lastIndex - 1] else null
 
     fun push(page: T) {
         forward = true
@@ -103,8 +106,25 @@ fun <T> MawaruSheet(
         scrimColor = Mw.colors.scrim,
         dragHandle = { BottomSheetDefaults.DragHandle(color = Mw.colors.inkFaint) },
     ) {
-        // シート内で一段進んでいるときは、戻る操作で一段戻る
-        BackHandler(enabled = nav.canPop) { nav.pop() }
+        // シート内ページの動きは「進める・巻き戻せる」状態で持つ。
+        // 戻るジェスチャー中は、指の位置に合わせて前のページが途中までのぞく（予測型戻る）。
+        val pages = remember { SeekableTransitionState(nav.current) }
+        LaunchedEffect(nav.current) {
+            if (pages.currentState != nav.current || pages.targetState != nav.current) pages.animateTo(nav.current)
+        }
+        // 一段進んでいるときだけ、戻る操作をシート内で受ける。根のページではシート自体の戻る動き（標準）に任せる
+        PredictiveBackHandler(enabled = nav.canPop) { progress ->
+            val prev = nav.previous ?: return@PredictiveBackHandler
+            try {
+                nav.forward = false
+                progress.collect { e -> pages.seekTo(e.progress, prev) }
+                nav.pop()
+            } catch (e: CancellationException) {
+                // 途中でやめた：元のページへ戻す
+                nav.forward = true
+                pages.animateTo(pages.currentState)
+            }
+        }
 
         Column(Modifier.navigationBarsPadding()) {
             // ---- ヘッダー（固定） ----
@@ -140,17 +160,15 @@ fun <T> MawaruSheet(
             }
 
             // ---- 中身（シート内ページ） ----
-            AnimatedContent(
-                targetState = nav.current,
+            val axisPx = with(LocalDensity.current) { MawaruTokens.Space.xxl.roundToPx() }
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+            rememberTransition(pages, label = "sheet-page").AnimatedContent(
                 transitionSpec = {
-                    val dir = if (nav.forward) 1 else -1
-                    (slideInHorizontally(MawaruMotion.spatial<IntOffset>()) { it / 3 * dir } +
-                        fadeIn(MawaruMotion.effects())) togetherWith
-                        (slideOutHorizontally(MawaruMotion.spatial<IntOffset>()) { -it / 3 * dir } +
-                            fadeOut(MawaruMotion.effectsFast())) using
+                    val forward = nav.forward != rtl
+                    PlatformTransitions.axisEnter(forward, axisPx) togetherWith
+                        PlatformTransitions.axisExit(forward, axisPx) using
                         SizeTransform(clip = false) { _, _ -> MawaruMotion.spatial<IntSize>() }
                 },
-                label = "sheet-page",
             ) { p ->
                 Column(Modifier.fillMaxWidth().padding(bottom = MawaruTokens.Space.xl)) {
                     page(p)
