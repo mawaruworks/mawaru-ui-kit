@@ -83,18 +83,7 @@ fun MawaruDock(
 
     Column(Modifier.fillMaxWidth().padding(horizontal = MawaruTokens.Space.m)) {
         // ---- 状態の札（発生元の上） ----
-        val fraction = ((status?.tabIndex ?: 0) + 0.5f) / tabs.size.coerceAtLeast(1)
-        Box(Modifier.fillMaxWidth().centerAtFraction(fraction)) {
-            AnimatedVisibility(
-                visible = status != null,
-                enter = fadeIn(MawaruMotion.effects()) + slideInVertically(MawaruMotion.spatial()) { it / 2 } +
-                    scaleIn(MawaruMotion.spatial(), initialScale = 0.92f),
-                exit = fadeOut(MawaruMotion.effectsFast()) + scaleOut(MawaruMotion.effectsFast(), targetScale = 0.96f),
-            ) {
-                val s = status
-                if (s != null) StatusChip(s.title, s.state)
-            }
-        }
+        StatusArea(status, ((status?.tabIndex ?: 0) + 0.5f) / tabs.size.coerceAtLeast(1))
         Spacer(Modifier.height(MawaruTokens.Space.s))
 
         // ---- 入力欄 ----
@@ -236,6 +225,21 @@ private fun DockTabButton(
                     .background(Mw.colors.inverse)
                     .padding(horizontal = MawaruTokens.Space.m, vertical = MawaruTokens.Space.xs),
             )
+        }
+    }
+}
+
+/** 状態の札の置き場（ColumnScope の外に出しておく） */
+@Composable
+private fun StatusArea(status: DockStatus?, fraction: Float) {
+    Box(Modifier.fillMaxWidth().centerAtFraction(fraction)) {
+        AnimatedVisibility(
+            visible = status != null,
+            enter = fadeIn(MawaruMotion.effects()) + slideInVertically(MawaruMotion.spatial()) { it / 2 } +
+                scaleIn(MawaruMotion.spatial(), initialScale = 0.92f),
+            exit = fadeOut(MawaruMotion.effectsFast()) + scaleOut(MawaruMotion.effectsFast(), targetScale = 0.96f),
+        ) {
+            if (status != null) StatusChip(status.title, status.state)
         }
     }
 }
