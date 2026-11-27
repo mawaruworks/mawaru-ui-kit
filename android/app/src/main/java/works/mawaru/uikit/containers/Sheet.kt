@@ -123,9 +123,9 @@ fun <T> MawaruSheet(
                 ) {
                     Crossfade(nav.canPop, animationSpec = MawaruMotion.effects(), label = "sheet-nav-icon") { back ->
                         if (back) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "戻る")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                         } else {
-                            Icon(Icons.Filled.Close, contentDescription = "閉じる")
+                            Icon(Icons.Filled.Close, contentDescription = "Close")
                         }
                     }
                 }

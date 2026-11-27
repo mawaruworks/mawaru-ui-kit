@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -126,14 +126,14 @@ html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,5
 </head>
 <body>
 <header>
-<h1>MAWARU UI Kit — 画面の器</h1>
-<p>Android版と同じトークンで動くWeb版。行をタップして試せます</p>
-<div class="fontpick" id="fontpick" role="group" aria-label="フォント">
-  <button data-font="std">標準</button>
-  <button data-font="allo" data-rond="0">Allo シャープ</button>
-  <button data-font="allo" data-rond="50">Allo ふつう</button>
-  <button data-font="allo" data-rond="100">Allo まる</button>
-  <span class="sample">Settings 0123456789 · 12:45 · Export 完了</span>
+<h1>MAWARU UI Kit — Containers</h1>
+<p>The web version, built on the same tokens as Android. Tap a row to try it</p>
+<div class="fontpick" id="fontpick" role="group" aria-label="Font">
+  <button data-font="std">System font</button>
+  <button data-font="allo" data-rond="0">Allo Sharp</button>
+  <button data-font="allo" data-rond="50">Allo Friendly</button>
+  <button data-font="allo" data-rond="100">Allo Round</button>
+  <span class="sample">Settings 0123456789 · 12:45 · Export done</span>
 </div>
 </header>
 
@@ -141,7 +141,7 @@ html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,5
   <!-- ドロワー（押し出された画面の下に敷いてある） -->
   <div class="drawer" id="drawer">
     <h3>MAWARU UI Kit</h3>
-    <div class="lab">最近</div>
+    <div class="lab">Recent</div>
     <div id="recent"></div>
   </div>
 
@@ -151,21 +151,21 @@ html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,5
       <div class="status"><span>21:34</span><span>●●● ▮</span></div>
       <div class="bar">
         <div class="barset" id="barMain">
-          <button class="ib" id="menuBtn" aria-label="メニュー"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h12v2H3zm0 5h18v2H3z"/></svg></button>
+          <button class="ib" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h12v2H3zm0 5h18v2H3z"/></svg></button>
           <div class="spacer"></div>
-          <button class="ib" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg></button>
-          <button class="ib" id="moreBtn" aria-label="その他"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+          <button class="ib" id="searchBtn" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg></button>
+          <button class="ib" id="moreBtn" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
         </div>
         <div class="barset off" id="barSearch">
-          <button class="ib" id="searchBack" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
-          <label class="sfield" id="sfield"><svg class="ic" viewBox="0 0 24 24" style="color:var(--mw-ink-sub)"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg><input id="q" placeholder="器を探す" autocomplete="off"></label>
+          <button class="ib" id="searchBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
+          <label class="sfield" id="sfield"><svg class="ic" viewBox="0 0 24 24" style="color:var(--mw-ink-sub)"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg><input id="q" placeholder="Search containers" autocomplete="off"></label>
         </div>
       </div>
       <div class="panel">
         <div class="scroll" id="homeBody"></div>
         <div class="dock" id="dock">
-          <div class="chip" id="chip"><small>書き出し</small><b>完了しました</b></div>
-          <div class="field"><span class="plus"><svg class="ic" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></span><input id="dockIn" placeholder="器の名前で探す"><button class="send" id="send" aria-label="送信"><svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 4l-1.4 1.4 5.6 5.6H4v2h12.2l-5.6 5.6L12 20l8-8z"/></svg></button></div>
+          <div class="chip" id="chip"><small>Export</small><b>Done</b></div>
+          <div class="field"><span class="plus"><svg class="ic" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></span><input id="dockIn" placeholder="Search containers"><button class="send" id="send" aria-label="Send"><svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 4l-1.4 1.4 5.6 5.6H4v2h12.2l-5.6 5.6L12 20l8-8z"/></svg></button></div>
           <div class="tabs" id="tabs"></div>
         </div>
       </div>
@@ -176,14 +176,14 @@ html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,5
   <!-- ページ -->
   <div class="screen" id="page" style="transform:translateX(100%);z-index:2">
     <div class="status"><span>21:34</span><span>●●● ▮</span></div>
-    <div class="bar"><button class="ib" id="pageBack" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><div class="title">ページ</div></div>
+    <div class="bar"><button class="ib" id="pageBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><div class="title">Page</div></div>
     <div class="panel">
       <div class="scroll content">
-        <h3>一段深く進むときの器</h3>
-        <p>画面の左端から右へスワイプすると、指に合わせてこの画面が縮み、前の画面がのぞきます（予測型戻る）。</p>
-        <ul><li>ページは横から入る。下から出すのは全画面シートだけ</li><li>左上は常に「戻る」。×は使わない</li><li>ページに入ったらタブは隠し、入力欄だけ残す</li></ul>
+        <h3>For going one level deeper</h3>
+        <p>Swipe right from the left edge and this screen shrinks under your finger as the previous one peeks out (predictive back).</p>
+        <ul><li>Pages enter from the side. Only full-screen sheets come from below</li><li>Top left is always “Back”. Never ×</li><li>Inside a page, hide the tabs and keep only the input field</li></ul>
       </div>
-      <div class="dock"><div class="field"><span class="plus"><svg class="ic" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></span><input placeholder="返信する"><button class="send" aria-label="送信"><svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 4l-1.4 1.4 5.6 5.6H4v2h12.2l-5.6 5.6L12 20l8-8z"/></svg></button></div></div>
+      <div class="dock"><div class="field"><span class="plus"><svg class="ic" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></span><input placeholder="Reply"><button class="send" aria-label="Send"><svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 4l-1.4 1.4 5.6 5.6H4v2h12.2l-5.6 5.6L12 20l8-8z"/></svg></button></div></div>
     </div>
     <div class="edge" id="edge"></div>
   </div>
@@ -191,10 +191,10 @@ html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,5
   <!-- 全画面シート -->
   <div class="screen" id="editor" style="transform:translateY(100%);z-index:3">
     <div class="status"><span>21:34</span><span>●●● ▮</span></div>
-    <div class="bar"><button class="ib" id="edClose" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button><div class="title">新しいメモ</div><button class="tb" id="edSave" disabled>保存</button></div>
+    <div class="bar"><button class="ib" id="edClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button><div class="title">New note</div><button class="tb" id="edSave" disabled>Save</button></div>
     <div class="panel"><div class="content" style="flex:1;display:flex;flex-direction:column">
-      <input class="bare t" id="edT" placeholder="タイトル" autocomplete="off">
-      <textarea class="bare" id="edB" placeholder="本文を書く" style="flex:1"></textarea>
+      <input class="bare t" id="edT" placeholder="Title" autocomplete="off">
+      <textarea class="bare" id="edB" placeholder="Write something" style="flex:1"></textarea>
     </div></div>
   </div>
 
@@ -204,16 +204,16 @@ html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,5
   <div class="sheet" id="sheet" style="transform:translateY(110%)">
     <div class="handle"></div>
     <div class="shead">
-      <button class="ib" id="sheetNavBtn" aria-label="閉じる">
+      <button class="ib" id="sheetNavBtn" aria-label="Close">
         <svg viewBox="0 0 24 24" id="icClose"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>
       </button>
-      <div class="stitle" id="stitle">書き出し</div>
+      <div class="stitle" id="stitle">Export</div>
     </div>
     <div class="spages" id="spages"></div>
   </div>
 
   <div class="dialog" id="dialog" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><p id="dlgB"></p>
-    <div class="acts"><button class="tb muted" id="dlgNo">キャンセル</button><button class="tb danger" id="dlgYes"></button></div></div>
+    <div class="acts"><button class="tb muted" id="dlgNo">Cancel</button><button class="tb danger" id="dlgYes"></button></div></div>
   <div class="menu" id="menu"></div>
   <div class="undo" id="undo"><span id="undoT"></span><button id="undoA"></button></div>
 </div>
@@ -263,21 +263,21 @@ const chev='<svg class="ic" viewBox="0 0 24 24"><path d="M10 6 8.6 7.4l4.6 4.6-4
 
 /* ---- データ ---- */
 const entries=[
- ['ページ','一段深く進む。横から入り、予測型戻るで戻る',()=>openPage()],
- ['全画面シート','作成・編集。下から出て、下の画面は動かない',()=>openEditor()],
- ['シート内ページ','シートの中で一段進む。× が ← に変わる',()=>openSheet()],
- ['ドロワー','画面ごと押し出して、下から出す',()=>setDrawer(true)],
- ['検索','画面を移らず、上部バーがその場で検索欄になる',()=>setSearch(true)],
- ['ダイアログ','確認・取り返しのつかない操作だけ。ボタンは2つまで',()=>openDialog('このメモを削除しますか？','削除すると元に戻せません。','削除',()=>undo('削除しました'))],
- ['メニュー','その場で3〜7個から選ぶ。背景は沈めない',e=>openMenu(e.currentTarget,['共有','複製','名前を変更','削除'],3)],
- ['状態の札','発生元の近くに出て、消えたあと青い点を残す',()=>statusDemo()],
- ['取り消し札','削除の直後に「元に戻す」付きで出る',()=>undo('メモを削除しました','元に戻す',()=>undo('元に戻しました'))],
+ ['Page','Go one level deeper. Enters from the side, predictive back returns',()=>openPage()],
+ ['Full-screen sheet','Create and edit. Rises from below; the screen behind stays put',()=>openEditor()],
+ ['Page in sheet','Go one level deeper inside a sheet. × turns into ←',()=>openSheet()],
+ ['Drawer','Pushes the whole screen aside, revealed from underneath',()=>setDrawer(true)],
+ ['Search','No new screen. The top bar turns into a search field in place',()=>setSearch(true)],
+ ['Dialog','Only for confirmations and irreversible actions. Two buttons max',()=>openDialog('Delete this note?','This can’t be undone.','Delete',()=>undo('Deleted'))],
+ ['Menu','Pick from 3–7 items in place. No dimmed background',e=>openMenu(e.currentTarget,['Share','Duplicate','Rename','Delete'],3)],
+ ['Status chip','Appears near its source, then leaves a blue dot',()=>statusDemo()],
+ ['Undo bar','Shows right after a delete, with “Undo”',()=>undo('Note deleted','Undo',()=>undo('Restored'))],
 ];
 const tabs=[
- ['器','器の名前で探す','M12 3 2 8l10 5 10-5zm-8.4 9.3L2 13l10 5 10-5-1.6-.7L12 16.5zm0 4L2 17l10 5 10-5-1.6-.7L12 20.5z'],
- ['骨格','骨格のメモを書く','M3 3h8v10H3zm10 0h8v6h-8zM3 15h8v6H3zm10-4h8v10h-8z'],
- ['動き','動きのメモを書く','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm-1-13v6l5 3 .8-1.3-4.3-2.5V7z'],
- ['部品','部品のメモを書く','M13 13v8h8v-8zM3 21h8v-8H3zM3 3v8h8V3zm13.7-1.6L11 8l5.7 5.7L22.3 8z'],
+ ['Containers','Search containers','M12 3 2 8l10 5 10-5zm-8.4 9.3L2 13l10 5 10-5-1.6-.7L12 16.5zm0 4L2 17l10 5 10-5-1.6-.7L12 20.5z'],
+ ['Structure','Note on structure','M3 3h8v10H3zm10 0h8v6h-8zM3 15h8v6H3zm10-4h8v10h-8z'],
+ ['Motion','Note on motion','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm-1-13v6l5 3 .8-1.3-4.3-2.5V7z'],
+ ['Components','Note on components','M13 13v8h8v-8zM3 21h8v-8H3zM3 3v8h8V3zm13.7-1.6L11 8l5.7 5.7L22.3 8z'],
 ];
 let tab=0,badges=new Set();
 
@@ -286,17 +286,17 @@ const body=$('homeBody');
 function renderHome(){
   body.classList.remove('fadeswap');void body.offsetWidth;body.classList.add('fadeswap');
   if(tab===0){
-    body.innerHTML=`<div class="heading"><h2>画面の器</h2><p>迷ったら：その場で変形 → シート内ページ → シート → ページ の順に考える</p></div>`+
+    body.innerHTML=`<div class="heading"><h2>Containers</h2><p>When unsure: transform in place → page in sheet → sheet → page</p></div>`+
       entries.map((e,i)=>`<div class="row" data-i="${i}" role="button" tabindex="0"><div><b>${e[0]}</b><span>${e[1]}</span></div><span class="end">${chev}</span></div>`).join('');
     body.querySelectorAll('.row').forEach(r=>r.addEventListener('click',e=>entries[+r.dataset.i][2](e)));
-  } else body.innerHTML=`<div class="heading"><h2>${tabs[tab][0]}</h2><p>次の段階で作ります</p></div>`;
+  } else body.innerHTML=`<div class="heading"><h2>${tabs[tab][0]}</h2><p>Coming in a later step</p></div>`;
 }
 function renderSearch(q){
   body.classList.remove('fadeswap');void body.offsetWidth;body.classList.add('fadeswap');
   const hits=entries.filter(e=>!q||e[0].includes(q)||e[1].includes(q));
   body.innerHTML=hits.length?hits.map(e=>{const n=e[0],a=q?n.indexOf(q):-1;
     const t=a<0?esc(n):esc(n.slice(0,a))+'<strong>'+esc(n.slice(a,a+q.length))+'</strong>'+esc(n.slice(a+q.length));
-    return `<div class="hit" data-n="${esc(n)}">${t}</div>`}).join(''):`<div class="empty">「${esc(q)}」に一致する器はありません</div>`;
+    return `<div class="hit" data-n="${esc(n)}">${t}</div>`}).join(''):`<div class="empty">No containers match “${esc(q)}”</div>`;
   body.querySelectorAll('.hit').forEach(h=>h.addEventListener('click',()=>{setSearch(false);const e=entries.find(x=>x[0]===h.dataset.n);setTimeout(()=>e&&e[2]({currentTarget:body}),220)}));
 }
 
@@ -321,7 +321,7 @@ tabBtns.forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i===tab)return;tab=i;b
   const tip=b.querySelector('.tip');tip.classList.add('show');clearTimeout(tipTimer);tipTimer=setTimeout(()=>tip.classList.remove('show'),1200);
   $('dockIn').placeholder=tabs[i][1];renderHome()});
 const din=$('dockIn'),send=$('send');din.oninput=()=>send.classList.toggle('on',!!din.value);
-send.onclick=()=>{if(!din.value)return;din.value='';send.classList.remove('on');undo('送信しました')};
+send.onclick=()=>{if(!din.value)return;din.value='';send.classList.remove('on');undo('Sent')};
 const chip=$('chip');let chipV=0;
 function setChip(x){chipV=x;chip.style.opacity=Math.min(1,x);chip.style.transform=`translate(-50%,${(1-x)*8}px) scale(${.92+.08*x})`}
 function statusDemo(){
@@ -337,7 +337,7 @@ function setScrim(on,cb){scrim.classList.toggle('on',on);spring(scrim,scrimV,on?
 scrim.onclick=()=>closeTop&&closeTop();
 
 /* ---- ドロワー：画面ごと押し出す ---- */
-$('recent').innerHTML=['交通量調査アプリ','当番表メーカー','チャリン','まわる電話受付'].map((s,i)=>`<div class="row${i===0?' sel':''}"><b>${s}</b></div>`).join('');
+$('recent').innerHTML=['Traffic Counter','Duty Roster','Charin','Mawaru Reception'].map((s,i)=>`<div class="row${i===0?' sel':''}"><b>${s}</b></div>`).join('');
 $('recent').querySelectorAll('.row').forEach(r=>r.onclick=()=>setDrawer(false));
 const push=$('push'),pd=$('pushdim'),drawer=$('drawer');let dP=0;
 function applyD(p){dP=p;push.style.transform=`translateX(${p*tok('--mw-drawer-width')*tok('--mw-drawer-push')}px)`;pd.style.opacity=p*SC();drawer.style.opacity=.4+.6*p}
@@ -363,17 +363,17 @@ const dirty=()=>eT.value||eB.value;[eT,eB].forEach(x=>x.oninput=()=>save.disable
 function setEd(y){eY=y;ed.style.transform=`translateY(${y*100}%)`}
 function openEditor(){eT.value=eB.value='';save.disabled=true;spring(ed,eY,0,M.s,setEd)}
 function closeEditor(){document.activeElement.blur();spring(ed,eY,1,M.sf,setEd)}
-$('edClose').onclick=()=>dirty()?openDialog('書きかけの内容を破棄しますか？','保存していない内容は失われます。','破棄',closeEditor):closeEditor();
-save.onclick=()=>{closeEditor();undo('保存しました')};
+$('edClose').onclick=()=>dirty()?openDialog('Discard this draft?','Unsaved changes will be lost.','Discard',closeEditor):closeEditor();
+save.onclick=()=>{closeEditor();undo('Saved')};
 
 /* ---- ボトムシート：シート内ページ ---- */
 const sheet=$('sheet'),spages=$('spages'),navBtn=$('sheetNavBtn');let sY=null;
-let quality={PDF:'標準',PNG:'高',SVG:'標準'},stack=[];
+let quality={PDF:'Standard',PNG:'High',SVG:'Standard'},stack=[];
 const icClose='<path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/>';
 const icBack='<path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/>';
 function pageHTML(p){
-  if(p.k==='root')return Object.keys(quality).map(f=>`<div class="row" data-f="${f}"><div><b>${f}</b></div><span class="end"><em>${quality[f]}</em>${chev}</span></div>`).join('')+`<div class="note">形式を選ぶと、その中で品質を決められます</div>`;
-  return ['低','標準','高','最高'].map(v=>`<div class="row${quality[p.f]===v?' sel':''}" data-v="${v}"><div><b>${v}</b></div>${quality[p.f]===v?'<span class="end" style="color:var(--mw-ink)"><svg class="ic" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></span>':''}</div>`).join('')+`<div class="note">品質を上げるほどファイルは大きくなります</div>`;
+  if(p.k==='root')return Object.keys(quality).map(f=>`<div class="row" data-f="${f}"><div><b>${f}</b></div><span class="end"><em>${quality[f]}</em>${chev}</span></div>`).join('')+`<div class="note">Pick a format to set its quality</div>`;
+  return ['Low','Standard','High','Best'].map(v=>`<div class="row${quality[p.f]===v?' sel':''}" data-v="${v}"><div><b>${v}</b></div>${quality[p.f]===v?'<span class="end" style="color:var(--mw-ink)"><svg class="ic" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></span>':''}</div>`).join('')+`<div class="note">Higher quality means larger files</div>`;
 }
 function bindPage(el,p){
   if(p.k==='root')el.querySelectorAll('.row').forEach(r=>r.onclick=()=>sheetPush({k:'q',f:r.dataset.f}));
@@ -381,8 +381,8 @@ function bindPage(el,p){
 }
 function showPage(p,dir){
   const old=spages.querySelector('.spage');const el=document.createElement('div');el.className='spage';el.innerHTML=pageHTML(p);bindPage(el,p);spages.appendChild(el);
-  $('stitle').textContent=p.k==='root'?'書き出し':`${p.f} の品質`;
-  navBtn.querySelector('svg').innerHTML=stack.length>1?icBack:icClose;navBtn.setAttribute('aria-label',stack.length>1?'戻る':'閉じる');
+  $('stitle').textContent=p.k==='root'?'Export':`${p.f} quality`;
+  navBtn.querySelector('svg').innerHTML=stack.length>1?icBack:icClose;navBtn.setAttribute('aria-label',stack.length>1?'Back':'Close');
   spages.style.height=el.offsetHeight+'px';
   if(!dir||!old){if(old)old.remove();return}
   spring(el,1,0,M.s,x=>{el.style.transform=`translateX(${x*33*dir}%)`;el.style.opacity=1-x});
@@ -419,7 +419,7 @@ function openMenu(anchor,items,danger){menu.innerHTML=items.map((s,i)=>`<button 
   mOpen=true;menu.style.pointerEvents='auto';spring(menu,mV,1,M.sf,setM)}
 function closeMenu(){mOpen=false;menu.style.pointerEvents='none';spring(menu,mV,0,M.ef,setM)}
 dev.addEventListener('pointerdown',e=>{if(mOpen&&!menu.contains(e.target))closeMenu()},true);
-$('moreBtn').onclick=e=>{e.stopPropagation();openMenu(e.currentTarget,['並べ替え','表示を切り替え','設定'])};
+$('moreBtn').onclick=e=>{e.stopPropagation();openMenu(e.currentTarget,['Sort','Change view','Settings'])};
 
 /* ---- 取り消し札 ---- */
 const un=$('undo');let uV=0,uT;
