@@ -432,7 +432,7 @@ fun <T> MawaruSheet(
                 ) { t ->
                     Text(
                         t,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = Mw.barTitle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

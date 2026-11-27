@@ -75,6 +75,9 @@ object MawaruTokens {
         val titleSize = 22.sp
         val titleLine = 28.sp
         const val titleWeight = 600
+        val barTitleSize = 18.sp
+        val barTitleLine = 24.sp
+        const val barTitleWeight = 600
         val bodySize = 16.sp
         val bodyLine = 24.sp
         const val bodyWeight = 400

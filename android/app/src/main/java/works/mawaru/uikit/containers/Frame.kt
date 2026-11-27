@@ -86,7 +86,7 @@ fun MawaruFrame(
                 // 縮みきる手前（後半）で、左上のアイコンの横に小さいタイトルが現れる
                 Text(
                     title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = Mw.barTitle,
                     color = Mw.colors.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -155,7 +155,7 @@ fun MawaruFrame(
 fun RowScope.BarTitle(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleLarge,
+        style = Mw.barTitle,
         color = Mw.colors.ink,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
