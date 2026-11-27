@@ -37,12 +37,14 @@ import works.mawaru.uikit.theme.Mw
  *   - 開いているときは指に 1:1 で追従して閉じる。離した位置と速さで開閉が決まる（標準のまま）
  *   - 戻る操作でも閉じる。以前は戻るジェスチャー中にドロワーだけが縮んで隙間ができていたので、
  *     その縮む動き（ドロワー単体の予測型戻る）は使わない
- * 閉じているときのスワイプで開く操作は切ってある（タブのページの横スワイプとぶつかるため）。開くのはボタンから。
+ *   - 閉じているときも、中身を右へスワイプすると指に 1:1 でついて開く（Claude と同じ。標準のまま）
+ *     タブの中身の横スワイプはなくしたので、ぶつからない
  */
 @Composable
 fun PushDrawer(
     open: Boolean,
     onClose: () -> Unit,
+    onOpen: () -> Unit = {},
     drawer: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -58,13 +60,17 @@ fun PushDrawer(
     // スワイプ・タップ・戻る操作で閉じたときは、呼び出し側にも伝える
     val isOpen by rememberUpdatedState(open)
     val close by rememberUpdatedState(onClose)
+    val opened by rememberUpdatedState(onOpen)
     LaunchedEffect(state) {
-        snapshotFlow { state.currentValue }.drop(1).collect { if (it == DrawerValue.Closed && isOpen) close() }
+        snapshotFlow { state.currentValue }.drop(1).collect {
+            if (it == DrawerValue.Closed && isOpen) close()
+            if (it == DrawerValue.Open && !isOpen) opened()
+        }
     }
 
     DismissibleNavigationDrawer(
         drawerState = state,
-        gesturesEnabled = state.isOpen,
+        gesturesEnabled = true,
         drawerContent = {
             DismissibleDrawerSheet(
                 modifier = Modifier.width(width),

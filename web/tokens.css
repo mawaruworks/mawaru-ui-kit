@@ -50,6 +50,8 @@
   --mw-group-gap: 2px;
   --mw-row-height: 56px;
   --mw-row-height-two-line: 72px;
+  --mw-scrub-label-height: 32px;
+  --mw-scrub-label-gap: 13px;
   --mw-font: "Noto Sans JP", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: 0.48; } }
