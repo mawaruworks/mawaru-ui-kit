@@ -92,6 +92,8 @@ private sealed interface ExportPage {
 fun HomeScreen(
     onOpenPage: () -> Unit,
     onOpenEditor: () -> Unit,
+    useAllo: Boolean = false,
+    onToggleFont: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -155,8 +157,16 @@ fun HomeScreen(
                                     MawaruMenu(
                                         expanded = barMenu,
                                         onDismiss = { barMenu = false },
-                                        items = listOf("並べ替え", "表示を切り替え", "設定"),
-                                        onSelect = { barMenu = false },
+                                        items = listOf(
+                                            "並べ替え",
+                                            "表示を切り替え",
+                                            if (useAllo) "フォントを標準に戻す" else "フォントを Allo にする",
+                                            "設定",
+                                        ),
+                                        onSelect = { i ->
+                                            barMenu = false
+                                            if (i == 2) onToggleFont()
+                                        },
                                     )
                                 }
                             }

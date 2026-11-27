@@ -114,12 +114,27 @@ button{font:inherit;color:inherit}
 .bare::placeholder{color:var(--mw-ink-faint)}
 .edge{position:absolute;left:0;top:0;bottom:0;width:22px;z-index:3;touch-action:none}
 button:focus-visible,.row:focus-visible{outline:2px solid var(--mw-accent);outline-offset:-2px}
+/* 試し：Allo（英数字だけ。日本語は Noto Sans JP にまかせる）。採用するなら tokens 側へ移す */
+@font-face{font-family:"Allo";src:url("fonts/AlloVariable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+html.allo{--mw-font:"Allo","Noto Sans JP",system-ui,sans-serif}
+html.allo body,html.allo body *{font-variation-settings:"ROND" var(--allo-rond,50)}
+.fontpick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.fontpick button{height:32px;padding:0 12px;border:0;border-radius:16px;background:var(--mw-fill);font:var(--mw-type-caption);font-weight:600;cursor:pointer}
+.fontpick button[aria-pressed="true"]{background:var(--mw-inverse);color:var(--mw-on-inverse)}
+.fontpick .sample{flex-basis:100%;font:var(--mw-type-caption);color:var(--mw-ink-sub)}
 </style>
 </head>
 <body>
 <header>
 <h1>MAWARU UI Kit — 画面の器</h1>
 <p>Android版と同じトークンで動くWeb版。行をタップして試せます</p>
+<div class="fontpick" id="fontpick" role="group" aria-label="フォント">
+  <button data-font="std">標準</button>
+  <button data-font="allo" data-rond="0">Allo シャープ</button>
+  <button data-font="allo" data-rond="50">Allo ふつう</button>
+  <button data-font="allo" data-rond="100">Allo まる</button>
+  <span class="sample">Settings 0123456789 · 12:45 · Export 完了</span>
+</div>
 </header>
 
 <div class="device" id="dev">
@@ -203,6 +218,20 @@ button:focus-visible,.row:focus-visible{outline:2px solid var(--mw-accent);outli
   <div class="undo" id="undo"><span id="undoT"></span><button id="undoA"></button></div>
 </div>
 
+<script>
+/* フォントの見比べ（Allo を試すための仮のスイッチ） */
+{
+  const root=document.documentElement,pick=document.getElementById('fontpick');
+  const set=(font,rond)=>{
+    root.classList.toggle('allo',font==='allo');
+    if(rond!=null)root.style.setProperty('--allo-rond',rond);
+    for(const b of pick.querySelectorAll('button'))
+      b.setAttribute('aria-pressed',String(b.dataset.font===font&&(font==='std'||b.dataset.rond===String(rond))));
+  };
+  pick.addEventListener('click',e=>{const b=e.target.closest('button');if(b)set(b.dataset.font,b.dataset.rond??null)});
+  set('allo','50');
+}
+</script>
 <script type="module">
 import { motion } from "./tokens.motion.js";
 {
