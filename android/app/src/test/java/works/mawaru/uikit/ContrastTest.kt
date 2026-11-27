@@ -31,6 +31,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import works.mawaru.uikit.containers.MawaruDialog
 import works.mawaru.uikit.containers.MawaruMenu
+import works.mawaru.uikit.containers.MenuItem
 import works.mawaru.uikit.containers.MawaruSheet
 import works.mawaru.uikit.containers.MawaruUndoHost
 import works.mawaru.uikit.containers.PushDrawer
@@ -105,8 +106,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
                 MawaruMenu(
                     expanded = true,
                     onDismiss = {},
-                    items = listOf("Share", "Rename", "Delete"),
-                    destructiveIndex = 2,
+                    items = listOf(MenuItem("Share"), MenuItem("Rename"), MenuItem("Delete", destructive = true, startsGroup = true)),
                     onSelect = {},
                 )
             }

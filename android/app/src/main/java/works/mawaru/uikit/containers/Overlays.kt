@@ -3,8 +3,6 @@ package works.mawaru.uikit.containers
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -44,40 +42,6 @@ fun MawaruDialog(
             TextButton(onClick = onDismiss) { Text(dismissLabel, color = Mw.colors.inkSub) }
         },
     )
-}
-
-/** メニュー：押した場所から出る。3〜7項目。背景は沈めない */
-@Composable
-fun MawaruMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    items: List<String>,
-    onSelect: (Int) -> Unit,
-    destructiveIndex: Int? = null,
-) {
-    require(items.size in 3..7) { "メニューは3〜7項目" }
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(MawaruTokens.Radius.menu),
-        containerColor = Mw.colors.raised,
-        tonalElevation = 0.dp,
-        shadowElevation = 2.dp, // 背景を沈めない器なので、ごく薄い影で境目だけ出す
-    ) {
-        items.forEachIndexed { i, label ->
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (i == destructiveIndex) Mw.colors.danger else Mw.colors.ink,
-                    )
-                },
-                onClick = { onSelect(i) },
-                modifier = Modifier.padding(horizontal = MawaruTokens.Space.xs),
-            )
-        }
-    }
 }
 
 /** 取り消し札：削除の直後に「元に戻す」付きで出る。アクションだけ青 */
