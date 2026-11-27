@@ -25,7 +25,7 @@ fun MawaruDialog(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    dismissLabel: String = "キャンセル",
+    dismissLabel: String = "Cancel",
     destructive: Boolean = false,
 ) {
     AlertDialog(

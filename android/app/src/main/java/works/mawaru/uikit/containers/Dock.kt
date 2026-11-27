@@ -26,9 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,11 +43,13 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruMotion
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
-data class DockTab(val label: String, val icon: ImageVector, val placeholder: String)
+/** icon は通常時、selectedIcon は選ばれているとき（Material のナビゲーションバーと同じく塗りの字形） */
+data class DockTab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector, val placeholder: String)
 
 /**
  * 下部ドック：入力欄＋タブのひとまとまり。
@@ -86,7 +85,7 @@ fun MawaruDock(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(MawaruTokens.Space.xxl), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Add, contentDescription = "追加", tint = Mw.colors.inkSub)
+                Icon(MawaruIcons.Add, contentDescription = "Add", tint = Mw.colors.inkSub)
             }
             Box(Modifier.weight(1f).padding(horizontal = MawaruTokens.Space.s)) {
                 if (text.isEmpty()) {
@@ -115,8 +114,8 @@ fun MawaruDock(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "送信",
+                    MawaruIcons.ArrowForward,
+                    contentDescription = "Send",
                     tint = Mw.colors.panel,
                     modifier = Modifier.size(MawaruTokens.Space.l + MawaruTokens.Space.xs),
                 )
@@ -168,7 +167,7 @@ private fun DockTabButton(
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                tab.icon,
+                if (selected) tab.selectedIcon else tab.icon,
                 contentDescription = tab.label,
                 tint = if (selected) Mw.colors.ink else Mw.colors.inkSub,
             )
