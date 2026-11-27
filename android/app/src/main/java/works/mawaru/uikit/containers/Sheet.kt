@@ -61,6 +61,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
@@ -400,9 +402,16 @@ fun <T> MawaruSheet(
                         }
                     }
                 }
-                Crossfade(
-                    title(nav.current),
-                    animationSpec = MawaruMotion.effects(),
+                // タイトルは縦に入れ替わる：進むと新しい文字が下から上がってきて古い文字は上へ抜ける。戻るときは逆
+                AnimatedContent(
+                    targetState = title(nav.current),
+                    transitionSpec = {
+                        val dir = if (nav.forward) 1 else -1
+                        (slideInVertically(MawaruMotion.spatial()) { h -> dir * h * 3 / 5 } + fadeIn(MawaruMotion.effects())) togetherWith
+                            (slideOutVertically(MawaruMotion.spatial()) { h -> -dir * h * 3 / 5 } + fadeOut(MawaruMotion.effectsFast())) using
+                            SizeTransform(clip = false)
+                    },
+                    contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .align(Alignment.Center)
                         // 左右の丸ボタンに重ならない幅に収める
