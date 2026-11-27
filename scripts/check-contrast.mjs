@@ -28,7 +28,11 @@ const rules = [
   ...["frame", "panel", "card", "raised"].map((s) => ["danger", s, 4.5]), // 「削除」など文字で使う
   ["onInverse", "inverse", 4.5],
   ["inverseAccent", "inverse", 4.5],
-  ["panel", "ink", 4.5], // 主ボタン（黒地に白）
+  ["panel", "ink", 4.5], // 主ボタン（黒地に白）・選んだチップ
+  ["panel", "accent", 4.5], // バッジの数字（青地に白）
+  ["ink", "thumb", 4.5], // 切り替えタブの選んだところの文字
+  ["inkSub", "panel", 3], // 空の状態の大きいアイコン
+  ["ink", "track", 3], // スライダー：つまみ（文字色）と溝の見分け
 ];
 
 let failed = 0;
