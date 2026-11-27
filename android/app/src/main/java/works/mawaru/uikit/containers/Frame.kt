@@ -45,7 +45,7 @@ fun MawaruFrame(
             Modifier
                 .fillMaxWidth()
                 .height(MawaruTokens.Layout.barHeight)
-                .padding(horizontal = MawaruTokens.Space.xs),
+                .padding(horizontal = MawaruTokens.Space.s),
             verticalAlignment = Alignment.CenterVertically,
             content = topBar,
         )
@@ -76,7 +76,7 @@ fun MawaruFrame(
 fun RowScope.BarTitle(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleLarge,
         color = Mw.colors.ink,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

@@ -39,6 +39,21 @@ jobs:
         with:
           name: mawaru-ui-kit-android
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      # 色の検査：トークンの組み合わせ → 実際に描いた画面（ライト・ダーク）の順に調べ、足りなければ失敗させる
+      - name: Check token contrast
+        working-directory: .
+        run: node scripts/check-contrast.mjs
+      - name: Check rendered contrast
+        run: ./gradlew testDebugUnitTest --stacktrace
+      - name: Upload rendered screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: contrast-screens
+          path: |
+            android/app/build/contrast/
+            android/app/build/reports/tests/
+          if-no-files-found: ignore
       # スマホから直接ダウンロードできるよう、Releases の「android-latest」に最新APKを置く
       - name: Publish to release
         if: github.ref == 'refs/heads/main'

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -239,10 +240,11 @@ private fun ContainersTab(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MawaruTokens.Space.l)) {
         item { PanelHeading("Containers", "When unsure: transform in place → page in sheet → sheet → page") }
         items(entries.size) { i ->
-            Box {
+            Box(Modifier.padding(bottom = MawaruTokens.Layout.groupGap)) {
                 PlainRow(
                     title = entries[i].name,
                     supporting = entries[i].rule,
+                    shape = groupShape(i, entries.size),
                     trailing = {
                         Icon(MawaruIcons.ChevronRight, contentDescription = null, tint = Mw.colors.inkFaint)
                     },
@@ -288,7 +290,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
         ) {
             Icon(MawaruIcons.Search, contentDescription = null, tint = Mw.colors.inkSub, modifier = Modifier.size(MawaruTokens.Space.l + MawaruTokens.Space.xs))
             Box(Modifier.weight(1f).padding(start = MawaruTokens.Space.s)) {
-                if (query.isEmpty()) Text("Search containers", style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkFaint)
+                if (query.isEmpty()) Text("Search containers", style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkSub)
                 BasicTextField(
                     value = query,
                     onValueChange = onQuery,
@@ -328,11 +330,19 @@ private fun SearchResults(query: String, onPick: (Int) -> Unit) {
                     append(e.name.substring(at + query.length))
                 }
             }
+            val n = hits.size
+            val pos = hits.indexOfFirst { it.index == i }
             Row(
                 Modifier
+                    .padding(bottom = MawaruTokens.Layout.groupGap)
+                    .padding(horizontal = MawaruTokens.Space.l)
                     .fillMaxWidth()
+                    .clip(groupShape(pos, n))
+                    .background(Mw.colors.card)
                     .clickable { onPick(i) }
-                    .padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.m),
+                    .heightIn(min = MawaruTokens.Layout.rowHeight)
+                    .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.m),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal), color = Mw.colors.ink, modifier = Modifier.weight(1f))
             }

@@ -44,6 +44,10 @@ android {
     buildFeatures {
         compose = true
     }
+    // 画面を描いて色を調べる検査（Robolectric）で、リソースとフォントを読めるようにする
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 kotlin {
@@ -64,4 +68,11 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.9.5")
     implementation("androidx.core:core-ktx:1.17.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // 色の検査（app/src/test/.../ContrastTest.kt）
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

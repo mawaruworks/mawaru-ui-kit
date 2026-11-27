@@ -1,0 +1,45 @@
+// 色の組み合わせの検査：文字の色と面の色のコントラスト（WCAG）が足りなければ失敗する。
+// ライト・ダークの両方で調べる。使い方: node scripts/check-contrast.mjs
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const c = JSON.parse(readFileSync(join(root, "tokens/tokens.json"), "utf8")).color;
+
+const lum = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    v /= 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+};
+const ratio = (a, b) => {
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+
+// [文字, 面, 最低限の比]。4.5 = 普通の文字、3 = 大きい文字・アイコン・無効でない部品
+const surfaces = ["frame", "panel", "card", "raised", "fill"];
+const rules = [
+  ...surfaces.flatMap((s) => [["ink", s, 4.5], ["inkSub", s, 4.5]]),
+  ...["frame", "panel", "card", "raised"].map((s) => ["accent", s, 3]),
+  ...["frame", "panel", "card", "raised"].map((s) => ["danger", s, 3]),
+  ["onInverse", "inverse", 4.5],
+  ["panel", "ink", 4.5], // 主ボタン（黒地に白）
+];
+
+let failed = 0;
+for (const mode of ["light", "dark"]) {
+  for (const [fg, bg, min] of rules) {
+    const r = ratio(c[fg][mode], c[bg][mode]);
+    const ok = r >= min;
+    if (!ok) failed++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${mode.padEnd(5)} ${fg} on ${bg}: ${r.toFixed(2)} (>= ${min})`);
+  }
+}
+if (failed) {
+  console.error(`\n${failed} 件の組み合わせでコントラストが足りません。tokens/tokens.json を直してください。`);
+  process.exit(1);
+}

@@ -131,7 +131,7 @@ fun EditorScreen(onClose: () -> Unit) {
 @Composable
 private fun BareField(value: String, onChange: (String) -> Unit, placeholder: String, style: TextStyle) {
     androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth()) {
-        if (value.isEmpty()) Text(placeholder, style = style, color = Mw.colors.inkFaint)
+        if (value.isEmpty()) Text(placeholder, style = style, color = Mw.colors.inkSub)
         BasicTextField(
             value = value,
             onValueChange = onChange,

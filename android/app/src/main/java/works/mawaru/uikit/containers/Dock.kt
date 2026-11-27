@@ -90,7 +90,7 @@ fun MawaruDock(
             Box(Modifier.weight(1f).padding(horizontal = MawaruTokens.Space.s)) {
                 if (text.isEmpty()) {
                     Crossfade(tabs[selected].placeholder, animationSpec = MawaruMotion.effects(), label = "placeholder") {
-                        Text(it, style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkFaint)
+                        Text(it, style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkSub)
                     }
                 }
                 BasicTextField(

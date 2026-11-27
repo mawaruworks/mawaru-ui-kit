@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,6 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import works.mawaru.uikit.containers.DockTab
 import works.mawaru.uikit.theme.MawaruIcons
@@ -31,18 +34,18 @@ val CatalogTabs = listOf(
     DockTab("Components", MawaruIcons.Widgets, MawaruIcons.WidgetsFilled, "Note on components"),
 )
 
-/** 上部バーのアイコン：枠（グレー）の上に白い丸で置く */
+/** 上部バーのアイコン：設定アプリの戻るボタンと同じ、地の上の灰色の丸（40dp） */
 @Composable
 fun BarIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
         colors = IconButtonDefaults.iconButtonColors(
-            containerColor = Mw.colors.panel,
-            contentColor = Mw.colors.ink,
+            containerColor = Mw.colors.fill,
+            contentColor = Mw.colors.inkSub,
         ),
         modifier = Modifier
-            .padding(horizontal = MawaruTokens.Space.xs)
-            .size(MawaruTokens.Space.xxl + MawaruTokens.Space.s),
+            .padding(horizontal = MawaruTokens.Space.s)
+            .size(40.dp),
     ) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(MawaruTokens.Space.l + MawaruTokens.Space.xs))
     }
@@ -51,8 +54,8 @@ fun BarIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
 /** タブのトップ画面の見出し（パネルの中に置く。大きすぎない） */
 @Composable
 fun PanelHeading(title: String, hint: String? = null) {
-    Column(Modifier.padding(start = MawaruTokens.Space.xl, end = MawaruTokens.Space.xl, top = MawaruTokens.Space.xl, bottom = MawaruTokens.Space.s)) {
-        Text(title, style = MaterialTheme.typography.titleLarge, color = Mw.colors.ink)
+    Column(Modifier.padding(start = MawaruTokens.Space.l + MawaruTokens.Space.xs, end = MawaruTokens.Space.l, top = MawaruTokens.Space.l, bottom = MawaruTokens.Space.l)) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = Mw.colors.ink)
         if (hint != null) {
             Text(
                 hint,
@@ -64,29 +67,51 @@ fun PanelHeading(title: String, hint: String? = null) {
     }
 }
 
-/** 一覧の行：枠線なし。押したときだけ面が出る */
+/** 一覧のカードの角：まとまりの外側だけ大きく丸め、内側は小さく（設定アプリと同じ） */
+fun groupShape(index: Int, count: Int): Shape {
+    val outer = MawaruTokens.Radius.group
+    val inner = MawaruTokens.Radius.groupInner
+    val top = if (index == 0) outer else inner
+    val bottom = if (index == count - 1) outer else inner
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
+/**
+ * 一覧の行（Material 3 のリスト項目の大きさ）。
+ * - 見出し 16・補足 14。高さは1行 56／2行 72。左右の内側の余白 16
+ * - shape を渡すとカードとして描く（画面の一覧）。渡さなければ面なし（シート・ドロワーの中）
+ */
 @Composable
 fun PlainRow(
     title: String,
     modifier: Modifier = Modifier,
     supporting: String? = null,
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     selected: Boolean = false,
+    shape: Shape? = null,
     onClick: () -> Unit,
 ) {
+    val bg = when {
+        selected -> Mw.colors.fill
+        shape != null -> Mw.colors.card
+        else -> Mw.colors.card.copy(alpha = 0f)
+    }
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = MawaruTokens.Space.s)
-            .clip(RoundedCornerShape(MawaruTokens.Radius.row))
-            .background(if (selected) Mw.colors.fill else Mw.colors.panel.copy(alpha = 0f))
+            .padding(horizontal = MawaruTokens.Space.l)
+            .clip(shape ?: RoundedCornerShape(MawaruTokens.Radius.row))
+            .background(bg)
             .clickable(onClick = onClick)
-            .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.m),
+            .heightIn(min = if (supporting != null) MawaruTokens.Layout.rowHeightTwoLine else MawaruTokens.Layout.rowHeight)
+            .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.s + MawaruTokens.Space.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.m),
+        horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.l),
     ) {
+        if (leading != null) leading()
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = Mw.colors.ink)
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = Mw.colors.ink)
             if (supporting != null) {
                 Text(supporting, style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub)
             }
