@@ -34,8 +34,8 @@
   --mw-space-xl: 24px;
   --mw-space-xxl: 32px;
   --mw-space-xxxl: 48px;
-  --mw-type-display: 400 28px/36px var(--mw-font);
-  --mw-type-title: 400 22px/28px var(--mw-font);
+  --mw-type-display: 700 28px/36px var(--mw-font);
+  --mw-type-title: 600 22px/28px var(--mw-font);
   --mw-type-body: 400 16px/24px var(--mw-font);
   --mw-type-label: 500 14px/20px var(--mw-font);
   --mw-type-caption: 400 12px/16px var(--mw-font);

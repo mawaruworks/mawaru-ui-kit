@@ -64,10 +64,10 @@ object MawaruTokens {
     object Type {
         val displaySize = 28.sp
         val displayLine = 36.sp
-        const val displayWeight = 400
+        const val displayWeight = 700
         val titleSize = 22.sp
         val titleLine = 28.sp
-        const val titleWeight = 400
+        const val titleWeight = 600
         val bodySize = 16.sp
         val bodyLine = 24.sp
         const val bodyWeight = 400

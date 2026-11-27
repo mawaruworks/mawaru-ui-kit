@@ -120,7 +120,8 @@ private fun mawaruTypography(family: FontFamily) = with(MawaruTokens.Type) {
         displaySmall = style(displaySize, displayLine, displayWeight, FontFamily.Serif),
         headlineSmall = style(titleSize, titleLine, titleWeight, family),
         titleLarge = style(titleSize, titleLine, titleWeight, family),
-        titleMedium = style(bodySize, bodyLine, 500, family),
+        // 小見出し（セクション・シートの見出し）も太字。画面の見出しと同じ太さ
+        titleMedium = style(bodySize, bodyLine, titleWeight, family),
         titleSmall = style(labelSize, labelLine, labelWeight, family),
         bodyLarge = style(bodySize, bodyLine, bodyWeight, family),
         bodyMedium = style(labelSize, labelLine, 400, family),
