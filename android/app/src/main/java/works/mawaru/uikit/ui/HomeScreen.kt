@@ -75,15 +75,15 @@ import works.mawaru.uikit.theme.Mw
 private data class Entry(val name: String, val rule: String)
 
 private val entries = listOf(
-    Entry("ページ", "一段深く進む。横から入り、予測型戻るで戻る"),
-    Entry("全画面シート", "作成・編集。下から出て、下の画面は動かない"),
-    Entry("シート内ページ", "シートの中で一段進む。× が ← に変わる"),
-    Entry("ドロワー", "画面ごと押し出す。指に追従し、戻るジェスチャーで閉じる"),
-    Entry("検索", "画面を移らず、上部バーがその場で検索欄になる"),
-    Entry("ダイアログ", "確認・取り返しのつかない操作だけ。ボタンは2つまで"),
-    Entry("メニュー", "その場で3〜7個から選ぶ。背景は沈めない"),
-    Entry("状態の札", "発生元の近くに出て、消えたあと青い点を残す"),
-    Entry("取り消し札", "削除の直後に「元に戻す」付きで出る"),
+    Entry("Page", "Go one level deeper. Enters from the side, predictive back returns"),
+    Entry("Full-screen sheet", "Create and edit. Rises from below; the screen behind stays put"),
+    Entry("Page in sheet", "Go one level deeper inside a sheet. × turns into ←"),
+    Entry("Drawer", "Pushes the whole screen aside. Follows your finger; back gesture closes it"),
+    Entry("Search", "No new screen. The top bar turns into a search field in place"),
+    Entry("Dialog", "Only for confirmations and irreversible actions. Two buttons max"),
+    Entry("Menu", "Pick from 3–7 items in place. No dimmed background"),
+    Entry("Status chip", "Appears near its source, then leaves a blue dot"),
+    Entry("Undo bar", "Shows right after a delete, with “Undo”"),
 )
 
 private sealed interface ExportPage {
@@ -95,6 +95,8 @@ private sealed interface ExportPage {
 fun HomeScreen(
     onOpenPage: () -> Unit,
     onOpenEditor: () -> Unit,
+    useAllo: Boolean = false,
+    onToggleFont: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     // 触覚：Android 標準の種類だけを使う。完了・削除の「結果が出た瞬間」に軽く1回（spec 7）
@@ -154,16 +156,24 @@ fun HomeScreen(
                             SearchBar(query = query, onQuery = { query = it }, onBack = closeSearch)
                         } else {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                BarIcon(Icons.Filled.Menu, "メニュー") { drawerOpen = true }
+                                BarIcon(Icons.Filled.Menu, "Menu") { drawerOpen = true }
                                 Spacer(Modifier.weight(1f))
-                                BarIcon(Icons.Filled.Search, "検索") { searching = true }
+                                BarIcon(Icons.Filled.Search, "Search") { searching = true }
                                 Box {
-                                    BarIcon(Icons.Filled.MoreVert, "その他") { barMenu = true }
+                                    BarIcon(Icons.Filled.MoreVert, "More") { barMenu = true }
                                     MawaruMenu(
                                         expanded = barMenu,
                                         onDismiss = { barMenu = false },
-                                        items = listOf("並べ替え", "表示を切り替え", "設定"),
-                                        onSelect = { barMenu = false },
+                                        items = listOf(
+                                            "Sort",
+                                            "Change view",
+                                            if (useAllo) "Use system font" else "Use Allo font",
+                                            "Settings",
+                                        ),
+                                        onSelect = { i ->
+                                            barMenu = false
+                                            if (i == 2) onToggleFont()
+                                        },
                                     )
                                 }
                             }
@@ -195,7 +205,7 @@ fun HomeScreen(
                                     7 -> scope.launch {
                                         // 「動き」タブで起きた処理が終わった、という想定
                                         delay(800)
-                                        status = DockStatus(2, "書き出し", "完了しました")
+                                        status = DockStatus(2, "Export", "Done")
                                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                                         delay(2600)
                                         status = null
@@ -203,8 +213,8 @@ fun HomeScreen(
                                     }
                                     8 -> scope.launch {
                                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        val r = snackbar.showSnackbar("メモを削除しました", actionLabel = "元に戻す")
-                                        if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar("元に戻しました")
+                                        val r = snackbar.showSnackbar("Note deleted", actionLabel = "Undo")
+                                        if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar("Restored")
                                     }
                                 }
                             },
@@ -228,14 +238,14 @@ fun HomeScreen(
     }
     if (dialogOpen) {
         MawaruDialog(
-            title = "このメモを削除しますか？",
-            body = "削除すると元に戻せません。",
-            confirmLabel = "削除",
+            title = "Delete this note?",
+            body = "This can’t be undone.",
+            confirmLabel = "Delete",
             destructive = true,
             onConfirm = {
                 dialogOpen = false
                 haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                scope.launch { snackbar.showSnackbar("削除しました") }
+                scope.launch { snackbar.showSnackbar("Deleted") }
             },
             onDismiss = { dialogOpen = false },
         )
@@ -249,7 +259,7 @@ private fun ContainersTab(
     onPick: (Int) -> Unit,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MawaruTokens.Space.l)) {
-        item { PanelHeading("画面の器", "迷ったら：その場で変形 → シート内ページ → シート → ページ の順に考える") }
+        item { PanelHeading("Containers", "When unsure: transform in place → page in sheet → sheet → page") }
         items(entries.size) { i ->
             Box {
                 PlainRow(
@@ -264,7 +274,7 @@ private fun ContainersTab(
                     MawaruMenu(
                         expanded = rowMenuOpen,
                         onDismiss = onRowMenuDismiss,
-                        items = listOf("共有", "複製", "名前を変更", "削除"),
+                        items = listOf("Share", "Duplicate", "Rename", "Delete"),
                         destructiveIndex = 3,
                         onSelect = { onRowMenuDismiss() },
                     )
@@ -277,7 +287,7 @@ private fun ContainersTab(
 @Composable
 private fun PlaceholderTab(label: String) {
     Column(Modifier.fillMaxSize()) {
-        PanelHeading(label, "次の段階で作ります")
+        PanelHeading(label, "Coming in a later step")
     }
 }
 
@@ -288,7 +298,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BarIcon(Icons.AutoMirrored.Filled.ArrowBack, "戻る", onBack)
+        BarIcon(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
         Row(
             Modifier
                 .weight(1f)
@@ -300,7 +310,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
         ) {
             Icon(Icons.Filled.Search, contentDescription = null, tint = Mw.colors.inkSub, modifier = Modifier.size(MawaruTokens.Space.l + MawaruTokens.Space.xs))
             Box(Modifier.weight(1f).padding(start = MawaruTokens.Space.s)) {
-                if (query.isEmpty()) Text("器を探す", style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkFaint)
+                if (query.isEmpty()) Text("Search containers", style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkFaint)
                 BasicTextField(
                     value = query,
                     onValueChange = onQuery,
@@ -323,7 +333,7 @@ private fun SearchResults(query: String, onPick: (Int) -> Unit) {
         if (hits.isEmpty()) {
             item {
                 Text(
-                    "「$query」に一致する器はありません",
+                    "No containers match “$query”",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Mw.colors.inkSub,
                     modifier = Modifier.padding(MawaruTokens.Space.xl),
@@ -370,12 +380,12 @@ private fun DrawerContent(onPick: () -> Unit) {
         )
         Spacer(Modifier.height(MawaruTokens.Space.s))
         Text(
-            "最近",
+            "Recent",
             style = MaterialTheme.typography.labelMedium,
             color = Mw.colors.inkSub,
             modifier = Modifier.padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.s),
         )
-        listOf("交通量調査アプリ", "当番表メーカー", "チャリン", "まわる電話受付").forEachIndexed { i, s ->
+        listOf("Traffic Counter", "Duty Roster", "Charin", "Mawaru Reception").forEachIndexed { i, s ->
             PlainRow(title = s, selected = i == 0, onClick = onPick)
         }
     }
@@ -386,12 +396,12 @@ private fun DrawerContent(onPick: () -> Unit) {
 @Composable
 private fun ExportSheet(onDismiss: () -> Unit) {
     val nav = rememberSheetNav<ExportPage>(ExportPage.Root)
-    var quality by remember { mutableStateOf(mapOf("PDF" to "標準", "PNG" to "高", "SVG" to "標準")) }
+    var quality by remember { mutableStateOf(mapOf("PDF" to "Standard", "PNG" to "High", "SVG" to "Standard")) }
     var format by remember { mutableStateOf("PDF") }
 
     MawaruSheet(
         nav = nav,
-        title = { p -> if (p is ExportPage.Quality) "${p.format} の品質" else "書き出し" },
+        title = { p -> if (p is ExportPage.Quality) "${p.format} quality" else "Export" },
         onDismiss = onDismiss,
     ) { p ->
         when (p) {
@@ -413,20 +423,20 @@ private fun ExportSheet(onDismiss: () -> Unit) {
                     )
                 }
                 Text(
-                    "形式を選ぶと、その中で品質を決められます",
+                    "Pick a format to set its quality",
                     style = MaterialTheme.typography.bodySmall,
                     color = Mw.colors.inkSub,
                     modifier = Modifier.padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.m),
                 )
             }
             is ExportPage.Quality -> {
-                listOf("低", "標準", "高", "最高").forEach { q ->
+                listOf("Low", "Standard", "High", "Best").forEach { q ->
                     val current = quality.getValue(p.format) == q
                     PlainRow(
                         title = q,
                         selected = current,
                         trailing = {
-                            if (current) Icon(Icons.Filled.Check, contentDescription = "選択中", tint = Mw.colors.ink)
+                            if (current) Icon(Icons.Filled.Check, contentDescription = "Selected", tint = Mw.colors.ink)
                         },
                         onClick = {
                             quality = quality + (p.format to q)
@@ -435,7 +445,7 @@ private fun ExportSheet(onDismiss: () -> Unit) {
                     )
                 }
                 Text(
-                    "品質を上げるほどファイルは大きくなります",
+                    "Higher quality means larger files",
                     style = MaterialTheme.typography.bodySmall,
                     color = Mw.colors.inkSub,
                     modifier = Modifier.padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.m),

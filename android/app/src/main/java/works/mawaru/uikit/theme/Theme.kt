@@ -14,8 +14,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import works.mawaru.uikit.R
 import androidx.compose.ui.unit.sp
 import works.mawaru.uikit.theme.MawaruTokens.Spring as S
 
@@ -91,24 +95,41 @@ private fun materialScheme(c: MawaruColors, dark: Boolean) =
         scrim = MawaruTokens.scrim,
     )
 
-private fun style(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: Int) =
-    TextStyle(fontSize = size, lineHeight = line, fontWeight = FontWeight(weight), letterSpacing = 0.sp)
+/*
+ * 試し：Allo（https://allo.joshpuckett.me 、SIL OFL 1.1）。
+ * 英数字だけを持つフォントなので、日本語は OS の標準フォント（Noto Sans CJK）に自動で切り替わる。
+ * 太さを変えられる「可変フォント」1つから、使う太さだけを取り出して並べる。丸み（ROND）は 50 で固定版。
+ */
+@OptIn(ExperimentalTextApi::class)
+private fun alloFont(weight: Int) = Font(
+    R.font.allo_variable,
+    weight = FontWeight(weight),
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+)
 
-private val MawaruTypography = with(MawaruTokens.Type) {
+private val AlloFamily = FontFamily(listOf(400, 600, 700).map(::alloFont))
+
+private fun style(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: Int, family: FontFamily) =
+    TextStyle(fontSize = size, lineHeight = line, fontWeight = FontWeight(weight), letterSpacing = 0.sp, fontFamily = family)
+
+private fun mawaruTypography(family: FontFamily) = with(MawaruTokens.Type) {
     Typography(
-        displaySmall = style(displaySize, displayLine, displayWeight).copy(fontFamily = FontFamily.Serif),
-        headlineSmall = style(titleSize, titleLine, titleWeight),
-        titleLarge = style(titleSize, titleLine, titleWeight),
-        titleMedium = style(bodySize, bodyLine, 600),
-        titleSmall = style(labelSize, labelLine, labelWeight),
-        bodyLarge = style(bodySize, bodyLine, bodyWeight),
-        bodyMedium = style(labelSize, labelLine, 400),
-        bodySmall = style(captionSize, captionLine, captionWeight),
-        labelLarge = style(labelSize, labelLine, labelWeight),
-        labelMedium = style(captionSize, captionLine, 600),
-        labelSmall = style(captionSize, captionLine, captionWeight),
+        displaySmall = style(displaySize, displayLine, displayWeight, FontFamily.Serif),
+        headlineSmall = style(titleSize, titleLine, titleWeight, family),
+        titleLarge = style(titleSize, titleLine, titleWeight, family),
+        titleMedium = style(bodySize, bodyLine, 600, family),
+        titleSmall = style(labelSize, labelLine, labelWeight, family),
+        bodyLarge = style(bodySize, bodyLine, bodyWeight, family),
+        bodyMedium = style(labelSize, labelLine, 400, family),
+        bodySmall = style(captionSize, captionLine, captionWeight, family),
+        labelLarge = style(labelSize, labelLine, labelWeight, family),
+        labelMedium = style(captionSize, captionLine, 600, family),
+        labelSmall = style(captionSize, captionLine, captionWeight, family),
     )
 }
+
+private val DefaultTypography = mawaruTypography(FontFamily.Default)
+private val AlloTypography = mawaruTypography(AlloFamily)
 
 private val MawaruShapes = with(MawaruTokens.Radius) {
     Shapes(
@@ -123,13 +144,14 @@ private val MawaruShapes = with(MawaruTokens.Radius) {
 @Composable
 fun MawaruTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    useAllo: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val colors = mawaruColors(darkTheme)
     CompositionLocalProvider(LocalMawaruColors provides colors) {
         MaterialTheme(
             colorScheme = materialScheme(colors, darkTheme),
-            typography = MawaruTypography,
+            typography = if (useAllo) AlloTypography else DefaultTypography,
             shapes = MawaruShapes,
             content = content,
         )

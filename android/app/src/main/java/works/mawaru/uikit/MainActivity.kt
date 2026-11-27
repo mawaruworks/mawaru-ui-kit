@@ -7,6 +7,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -32,7 +36,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            MawaruTheme {
+            // 試し：Allo と標準フォントを上部バーの「その他」メニューから切り替えて見比べる
+            var useAllo by rememberSaveable { mutableStateOf(true) }
+            MawaruTheme(useAllo = useAllo) {
                 val nav = rememberNavController()
                 NavHost(
                     navController = nav,
@@ -54,6 +60,8 @@ class MainActivity : ComponentActivity() {
                         HomeScreen(
                             onOpenPage = { nav.navigate(Routes.Page) },
                             onOpenEditor = { nav.navigate(Routes.Editor) },
+                            useAllo = useAllo,
+                            onToggleFont = { useAllo = !useAllo },
                         )
                     }
                     composable(Routes.Page) { PageScreen(onBack = { nav.popBackStack() }) }

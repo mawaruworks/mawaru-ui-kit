@@ -38,8 +38,8 @@ import works.mawaru.uikit.theme.Mw
 fun PageScreen(onBack: () -> Unit) {
     MawaruFrame(
         topBar = {
-            BarIcon(Icons.AutoMirrored.Filled.ArrowBack, "戻る", onBack)
-            BarTitle("ページ")
+            BarIcon(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+            BarTitle("Page")
         },
         bottomDock = {
             MawaruDock(tabs = CatalogTabs, selected = 0, onSelect = {}, status = null, badges = emptySet(), showTabs = false)
@@ -51,21 +51,21 @@ fun PageScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.xl),
         ) {
-            Text("一段深く進むときの器", style = MaterialTheme.typography.titleLarge)
+            Text("For going one level deeper", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(MawaruTokens.Space.m))
             Text(
-                "画面の端から内側へスワイプすると、指に合わせて前の画面がのぞきます（予測型戻る）。" +
-                    "途中で離すと元に戻り、最後まで引くと戻ります。",
+                "Swipe in from the screen edge and the previous screen peeks out under your finger (predictive back)." +
+                    "Let go halfway to stay, or pull all the way to go back.",
                 style = MaterialTheme.typography.bodyLarge,
             )
             Spacer(Modifier.height(MawaruTokens.Space.xl))
             listOf(
-                "ページは横から入る。下から出すのは全画面シートだけ",
-                "左上は常に「戻る」。× は使わない",
-                "ページに入ったらタブは隠し、入力欄だけ残す",
+                "Pages enter from the side. Only full-screen sheets come from below",
+                "Top left is always “Back”. Never ×",
+                "Inside a page, hide the tabs and keep only the input field",
             ).forEach {
                 Text(
-                    "・$it",
+                    "• $it",
                     style = MaterialTheme.typography.bodyLarge,
                     color = Mw.colors.inkSub,
                     modifier = Modifier.padding(vertical = MawaruTokens.Space.xs),
@@ -94,10 +94,10 @@ fun EditorScreen(onClose: () -> Unit) {
 
     MawaruFrame(
         topBar = {
-            BarIcon(Icons.Filled.Close, "閉じる", requestClose)
-            BarTitle("新しいメモ")
+            BarIcon(Icons.Filled.Close, "Close", requestClose)
+            BarTitle("New note")
             TextButton(onClick = onClose, enabled = dirty) {
-                Text("保存", color = if (dirty) Mw.colors.ink else Mw.colors.inkFaint)
+                Text("Save", color = if (dirty) Mw.colors.ink else Mw.colors.inkFaint)
             }
         },
     ) {
@@ -107,18 +107,18 @@ fun EditorScreen(onClose: () -> Unit) {
                 .imePadding()
                 .padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.l),
         ) {
-            BareField(title, { title = it }, "タイトル", MaterialTheme.typography.titleLarge)
+            BareField(title, { title = it }, "Title", MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(MawaruTokens.Space.m))
-            BareField(body, { body = it }, "本文を書く", MaterialTheme.typography.bodyLarge)
+            BareField(body, { body = it }, "Write something", MaterialTheme.typography.bodyLarge)
         }
     }
 
     if (confirmDiscard) {
         // 全画面シートの上のダイアログ＝重ねてよい唯一の例外
         MawaruDialog(
-            title = "書きかけの内容を破棄しますか？",
-            body = "保存していない内容は失われます。",
-            confirmLabel = "破棄",
+            title = "Discard this draft?",
+            body = "Unsaved changes will be lost.",
+            confirmLabel = "Discard",
             destructive = true,
             onConfirm = {
                 confirmDiscard = false

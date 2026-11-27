@@ -95,7 +95,7 @@ fun MawaruDock(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(MawaruTokens.Space.xxl), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Add, contentDescription = "追加", tint = Mw.colors.inkSub)
+                Icon(Icons.Filled.Add, contentDescription = "Add", tint = Mw.colors.inkSub)
             }
             Box(Modifier.weight(1f).padding(horizontal = MawaruTokens.Space.s)) {
                 if (text.isEmpty()) {
@@ -125,7 +125,7 @@ fun MawaruDock(
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "送信",
+                    contentDescription = "Send",
                     tint = Mw.colors.panel,
                     modifier = Modifier.size(MawaruTokens.Space.l + MawaruTokens.Space.xs),
                 )

@@ -29,10 +29,10 @@ import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
 val CatalogTabs = listOf(
-    DockTab("器", Icons.Outlined.Layers, "器の名前で探す"),
-    DockTab("骨格", Icons.Outlined.Dashboard, "骨格のメモを書く"),
-    DockTab("動き", Icons.Outlined.Animation, "動きのメモを書く"),
-    DockTab("部品", Icons.Outlined.Widgets, "部品のメモを書く"),
+    DockTab("Containers", Icons.Outlined.Layers, "Search containers"),
+    DockTab("Structure", Icons.Outlined.Dashboard, "Note on structure"),
+    DockTab("Motion", Icons.Outlined.Animation, "Note on motion"),
+    DockTab("Components", Icons.Outlined.Widgets, "Note on components"),
 )
 
 /** 上部バーのアイコン：枠（グレー）の上に白い丸で置く */
