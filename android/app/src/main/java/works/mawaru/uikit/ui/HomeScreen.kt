@@ -23,8 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -36,7 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -61,6 +61,7 @@ import works.mawaru.uikit.containers.MawaruFrame
 import works.mawaru.uikit.containers.MawaruMenu
 import works.mawaru.uikit.containers.MawaruSheet
 import works.mawaru.uikit.containers.MawaruUndoHost
+import works.mawaru.uikit.containers.PlatformTransitions
 import works.mawaru.uikit.containers.PushDrawer
 import works.mawaru.uikit.containers.rememberSheetNav
 import works.mawaru.uikit.theme.MawaruIcons
@@ -101,8 +102,8 @@ fun HomeScreen(
     var drawerOpen by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
-    // タブのページは横スワイプでも切り替えられる（下のタブと同じ状態を見る）
-    val pager = rememberPagerState { CatalogTabs.size }
+    // 下のタブで選んでいるページ。中身の横スワイプでは切り替えない（バーをタップするか、なぞって選ぶ）
+    var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheetOpen by remember { mutableStateOf(false) }
     var dialogOpen by remember { mutableStateOf(false) }
     var barMenu by remember { mutableStateOf(false) }
@@ -118,14 +119,15 @@ fun HomeScreen(
     val dock: @Composable () -> Unit = {
         MawaruDock(
             tabs = CatalogTabs,
-            selected = pager.targetPage,
-            onSelect = { scope.launch { pager.animateScrollToPage(it) } },
+            selected = tab,
+            onSelect = { tab = it },
         )
     }
 
     PushDrawer(
         open = drawerOpen,
         onClose = { drawerOpen = false },
+        onOpen = { drawerOpen = true },
         drawer = { DrawerContent(onPick = { drawerOpen = false }) },
     ) {
         Box(Modifier.fillMaxSize()) {
@@ -182,7 +184,12 @@ fun HomeScreen(
                     if (isSearching) {
                         SearchResults(query) { closeSearch() }
                     } else {
-                        HorizontalPager(state = pager, modifier = Modifier.fillMaxSize()) { t ->
+                        AnimatedContent(
+                            targetState = tab,
+                            transitionSpec = { PlatformTransitions.tabEnter togetherWith PlatformTransitions.tabExit },
+                            modifier = Modifier.fillMaxSize(),
+                            label = "tab",
+                        ) { t ->
                             when (t) {
                                 0 -> ContainersTab(
                                     rowMenuOpen = rowMenu,

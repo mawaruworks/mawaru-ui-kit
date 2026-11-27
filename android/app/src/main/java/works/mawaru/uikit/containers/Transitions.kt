@@ -60,6 +60,11 @@ object PlatformTransitions {
         scaleOut(back(), targetScale = 0.9f) +
             fadeOut(tween(BackMs / 2, delayMillis = BackMs / 2, easing = LinearEasing))
 
+    // ---- 下のタブの切り替え（M3 のタブ切り替えと同じくその場のフェード。横には動かない）----
+    // 古い中身はすぐ消え（約33ms）、新しい中身が少し遅れて現れる（約70ms）。合計およそ100ms
+    val tabEnter: EnterTransition = fadeIn(tween(70, delayMillis = 30, easing = LinearEasing))
+    val tabExit: ExitTransition = fadeOut(tween(33, easing = LinearEasing))
+
     // ---- 全画面シート（下から。下の画面は動かさない） ----
     val sheetEnter: EnterTransition =
         slideInVertically(tween(400, easing = EmphasizedDecelerate)) { it }

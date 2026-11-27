@@ -100,5 +100,7 @@ object MawaruTokens {
         val groupGap = 2.dp
         val rowHeight = 56.dp
         val rowHeightTwoLine = 72.dp
+        val scrubLabelHeight = 32.dp
+        val scrubLabelGap = 13.dp
     }
 }
