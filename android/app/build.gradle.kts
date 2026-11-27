@@ -47,6 +47,7 @@ android {
     // 画面を描いて色を調べる検査（Robolectric）で、リソースとフォントを読めるようにする
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all { it.testLogging.showStandardStreams = true }
     }
 }
 

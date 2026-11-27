@@ -1,5 +1,6 @@
 package works.mawaru.uikit
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -130,16 +131,38 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         val all = rule.onAllNodes(matcher, useUnmergedTree = true)
         val nodes = all.fetchSemanticsNodes()
         val problems = mutableListOf<String>()
+        var checked = 0
+        var worst = Double.MAX_VALUE
         nodes.forEachIndexed { i, node ->
             val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
             if (text.isBlank() || node.size.width < 4 || node.size.height < 4 || isDisabled(node)) return@forEachIndexed
             val image = runCatching { all[i].captureToImage() }.getOrNull() ?: return@forEachIndexed
             val r = measure(image)
+            checked++
+            worst = min(worst, r)
             if (r < MIN_RATIO) problems += "「$text」 %.2f".format(r)
         }
+        println("contrast $name: ${checked} 個の文字を検査、最小 %.2f".format(worst))
+        // 1つも調べられなかったら、検査が働いていないので失敗にする
+        if (checked == 0) fail("$name: 文字を1つも検査できませんでした")
         if (problems.isNotEmpty()) {
             fail("$name: 文字と背景のコントラストが ${MIN_RATIO} 未満です\n" + problems.joinToString("\n"))
         }
+    }
+
+    /** 検査そのものが働くことの確認：背景と同じ色の文字は必ず弾かれる */
+    @Test
+    fun detectorCatchesInvisibleText() {
+        rule.setContent {
+            MawaruTheme(darkTheme = dark) {
+                Box(Modifier.fillMaxSize().background(Mw.colors.panel)) {
+                    Text("Invisible", color = Mw.colors.panel, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+        rule.waitForIdle()
+        val r = measure(rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(androidx.compose.ui.text.AnnotatedString("Invisible"))), useUnmergedTree = true).captureToImage())
+        if (r >= MIN_RATIO) fail("検査が見えない文字を見逃しました（比 %.2f）".format(r))
     }
 
     private fun isDisabled(node: SemanticsNode): Boolean {
