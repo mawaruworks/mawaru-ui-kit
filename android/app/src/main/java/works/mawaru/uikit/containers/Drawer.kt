@@ -20,6 +20,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -33,7 +34,8 @@ import works.mawaru.uikit.theme.Mw
  *
  * Material 3 標準の DismissibleNavigationDrawer をそのまま使う。
  *   - ドロワーは画面の左端にくっついて一緒に動く（ずれる速さの差はない）。幅 360dp で、右に約 52dp だけ中身が残る
- *   - 押し出された中身は、開き具合に合わせて沈む（最大 25%）。タップで閉じる
+ *   - 押し出された中身は、開き具合に合わせて沈み（最大 25%）、少し縮んで角が丸くなる（iOS の全画面シートの背景と同じ。
+ *     Backdrop.kt の recede をシートと共通で使う）。タップで閉じる
  *   - 開いているときは指に 1:1 で追従して閉じる。離した位置と速さで開閉が決まる（標準のまま）
  *   - 戻る操作でも閉じる。以前は戻るジェスチャー中にドロワーだけが縮んで隙間ができていたので、
  *     その縮む動き（ドロワー単体の予測型戻る）は使わない
@@ -81,13 +83,19 @@ fun PushDrawer(
             ) { drawer() }
         },
     ) {
-        Box(Modifier.fillMaxSize()) {
+        // 開き具合（0〜1）。指に追従して、沈み・縮み・角丸も変わる
+        val fraction = {
+            val o = state.currentOffset
+            if (o.isNaN() || widthPx <= 0f) 0f else (1f + o / widthPx).coerceIn(0f, 1f)
+        }
+        // 押し出された中身は、iOS の全画面シートの背景と同じく少し縮んで角が丸くなる（シートと共通の recede）。
+        // 左端を軸に縮めるので、ドロワーとのすき間はできない
+        Box(
+            Modifier
+                .fillMaxSize()
+                .recede({ fraction() }, origin = TransformOrigin(0f, 0.5f)),
+        ) {
             content()
-            // 開き具合（0〜1）。指に追従して沈みも変わる
-            val fraction = {
-                val o = state.currentOffset
-                if (o.isNaN() || widthPx <= 0f) 0f else (1f + o / widthPx).coerceIn(0f, 1f)
-            }
             if (state.targetValue == DrawerValue.Open || state.currentValue == DrawerValue.Open || fraction() > 0.01f) {
                 Box(
                     Modifier

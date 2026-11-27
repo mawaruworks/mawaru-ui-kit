@@ -4,6 +4,9 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** layout のうち、長さではなく割合の値（単位を付けない） */
+const RATIO = new Set(["drawerPush", "backdropScale"]);
+
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const t = JSON.parse(readFileSync(join(root, "tokens/tokens.json"), "utf8"));
 const clean = (o) => Object.entries(o).filter(([k]) => !k.startsWith("$"));
@@ -21,7 +24,7 @@ const write = (p, s) => { mkdirSync(dirname(join(root, p)), { recursive: true })
   for (const [k, v] of clean(t.radius)) L.push(`  --mw-radius-${k}: ${v}px;`);
   for (const [k, v] of clean(t.space)) L.push(`  --mw-space-${k}: ${v}px;`);
   for (const [k, v] of clean(t.type)) L.push(`  --mw-type-${k}: ${v.weight} ${v.size}px/${v.line}px var(--mw-font);`);
-  for (const [k, v] of clean(t.layout)) L.push(`  --mw-${kebab(k)}: ${k === "drawerPush" ? v : v + "px"};`);
+  for (const [k, v] of clean(t.layout)) L.push(`  --mw-${kebab(k)}: ${RATIO.has(k) ? v : v + "px"};`);
   L.push(`  --mw-font: "Noto Sans JP", system-ui, sans-serif;`, "}");
   L.push(`@media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: ${t.scrim.opacity.dark}; } }`);
   L.push(`:root[data-theme=light] { color-scheme: light; --mw-scrim-opacity: ${t.scrim.opacity.light}; }`);
@@ -56,7 +59,7 @@ const write = (p, s) => { mkdirSync(dirname(join(root, p)), { recursive: true })
     L.push(`        const val ${n}Damping = ${v.damping.toFixed(1)}f`, `        const val ${n}Stiffness = ${v.stiffness}f`);
   }
   L.push("    }", "    object Layout {");
-  for (const [k, v] of clean(t.layout)) L.push(k === "drawerPush" ? `        const val ${k} = ${v}f` : `        val ${k} = ${v}.dp`);
+  for (const [k, v] of clean(t.layout)) L.push(RATIO.has(k) ? `        const val ${k} = ${v}f` : `        val ${k} = ${v}.dp`);
   L.push("    }", "}");
   write("android/app/src/main/java/works/mawaru/uikit/theme/MawaruTokens.kt", L.join("\n") + "\n");
 }
