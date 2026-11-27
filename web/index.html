@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MAWARU UI Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700&family=Noto+Serif+JP:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/*
+VOICE: 静かで正確。出荷済みのアプリに見えること
+IDEA: 1枚の面が変形し続けるスマホアプリ。器を実際に触って確かめる
+PICTURE: 端末の画面が主役。枠（グレー）と中身（白いパネル）の2層
+COLOUR and TYPE: tokens.css だけを使う。黒が基本、青は起きた瞬間だけ
+LAYOUT: 小さな見出しの下に端末。600px未満は画面いっぱい
+*/
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:light-dark(#e4e4e1,#000);color:var(--mw-ink);font:var(--mw-type-body);overflow-x:clip}
+header{max-width:420px;margin:0 auto;padding:22px 16px 12px}
+header h1{font:var(--mw-type-label);margin:0}
+header p{margin:2px 0 0;font:var(--mw-type-caption);color:var(--mw-ink-sub)}
+button{font:inherit;color:inherit}
+.device{position:relative;width:390px;height:800px;max-width:100%;margin:0 auto 40px;border-radius:40px;overflow:hidden;
+  box-shadow:0 0 0 10px light-dark(#1b1b1b,#2a2a2a);background:var(--mw-frame);user-select:none;touch-action:pan-y;isolation:isolate}
+@media(max-width:600px){header{padding:12px 16px 8px}.device{width:100%;height:calc(100svh - 70px);min-height:600px;border-radius:0;box-shadow:none;margin:0}}
+
+/* ---- 2層構造 ---- */
+.screen{position:absolute;inset:0;background:var(--mw-frame);display:flex;flex-direction:column;will-change:transform}
+.status{height:34px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font:var(--mw-type-caption);font-weight:600}
+.bar{height:var(--mw-bar-height);flex:none;display:flex;align-items:center;gap:4px;padding:0 8px;position:relative}
+.bar .title{flex:1;font:var(--mw-type-label);font-size:16px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.panel{flex:1;background:var(--mw-panel);border-radius:var(--mw-radius-panel) var(--mw-radius-panel) 0 0;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain}
+.ib{width:40px;height:40px;border:0;border-radius:50%;background:var(--mw-panel);display:grid;place-items:center;cursor:pointer;flex:none}
+.ib:active{background:var(--mw-fill)}
+.ib svg,.ic{width:20px;height:20px;fill:currentColor}
+.tb{height:40px;padding:0 14px;border:0;background:none;font:var(--mw-type-label);border-radius:20px;cursor:pointer}
+.tb:disabled{color:var(--mw-ink-faint)}
+.spacer{flex:1}
+
+/* 上部バーの変形（その場で検索欄に） */
+.barset{position:absolute;inset:0;display:flex;align-items:center;gap:4px;padding:0 8px;transition:opacity .18s}
+.barset.off{opacity:0;pointer-events:none}
+.sfield{flex:1;height:44px;border-radius:999px;background:var(--mw-panel);display:flex;align-items:center;gap:8px;padding:0 16px;margin-right:4px;transform-origin:right center}
+.sfield input{flex:1;border:0;outline:0;background:none;font:var(--mw-type-body);color:var(--mw-ink);caret-color:var(--mw-accent)}
+.sfield input::placeholder{color:var(--mw-ink-faint)}
+
+/* 一覧 */
+.heading{padding:24px 24px 8px}
+.heading h2{margin:0;font:var(--mw-type-title)}
+.heading p{margin:4px 0 0;font:var(--mw-type-caption);color:var(--mw-ink-sub)}
+.row{display:flex;align-items:center;gap:12px;margin:0 8px;padding:12px 16px;border-radius:var(--mw-radius-row);cursor:pointer;position:relative}
+.row:active,.row.sel{background:var(--mw-fill)}
+.row b{display:block;font-weight:600}
+.row span{display:block;font:var(--mw-type-caption);font-size:14px;color:var(--mw-ink-sub)}
+.row .end{margin-left:auto;color:var(--mw-ink-faint);display:flex;align-items:center;gap:4px;font:var(--mw-type-caption);font-size:14px}
+.row .end em{font-style:normal;color:var(--mw-ink-sub)}
+.hit{padding:12px 24px;cursor:pointer}.hit strong{font-weight:700}
+.empty{padding:24px;color:var(--mw-ink-sub);font:var(--mw-type-caption);font-size:14px}
+.fadeswap{animation:fs .22s ease both}@keyframes fs{from{opacity:0}}
+
+/* ---- 下部ドック ---- */
+.dock{flex:none;padding:0 12px 8px;position:relative}
+.field{display:flex;align-items:center;gap:8px;background:var(--mw-fill);border-radius:var(--mw-radius-field);padding:8px}
+.field input{flex:1;border:0;outline:0;background:none;font:var(--mw-type-body);color:var(--mw-ink);caret-color:var(--mw-accent);padding:0 4px}
+.field input::placeholder{color:var(--mw-ink-faint)}
+.send{width:32px;height:32px;border-radius:50%;border:0;background:var(--mw-ink-faint);display:grid;place-items:center;color:var(--mw-panel)}
+.send.on{background:var(--mw-ink);cursor:pointer}
+.plus{width:32px;height:32px;display:grid;place-items:center;color:var(--mw-ink-sub)}
+.tabs{display:flex;justify-content:space-around;align-items:center;height:var(--mw-dock-tab-height);overflow:visible;transition:height .25s,opacity .2s}
+.tabs.hide{height:0;opacity:0;pointer-events:none}
+.tab{position:relative;width:64px;height:36px;border:0;border-radius:999px;background:transparent;display:grid;place-items:center;color:var(--mw-ink-sub);cursor:pointer;transition:background .2s}
+.tab.on{background:var(--mw-fill);color:var(--mw-ink)}
+.tab .dot{position:absolute;top:6px;right:18px;width:8px;height:8px;border-radius:50%;background:var(--mw-accent);transform:scale(0);transition:transform .25s}
+.tab.badge .dot{transform:scale(1)}
+.tip{position:absolute;bottom:44px;left:50%;transform:translateX(-50%) scale(.8);background:var(--mw-inverse);color:var(--mw-on-inverse);font:var(--mw-type-caption);font-weight:600;padding:4px 12px;border-radius:999px;opacity:0;pointer-events:none;white-space:nowrap;transition:opacity .2s,transform .2s}
+.tip.show{opacity:1;transform:translateX(-50%) scale(1)}
+.chip{position:absolute;bottom:calc(100% + 8px);background:var(--mw-fill);border-radius:var(--mw-radius-toast);padding:8px 12px;max-width:240px;opacity:0;pointer-events:none;transform:translate(-50%,8px) scale(.92)}
+.chip small{display:block;font:var(--mw-type-caption);color:var(--mw-ink-sub)}
+.chip b{display:block;font:var(--mw-type-label)}
+
+/* ---- 器 ---- */
+.scrim{position:absolute;inset:0;background:var(--mw-scrim);opacity:0;pointer-events:none;z-index:5}
+.scrim.on{pointer-events:auto}
+.drawer{position:absolute;top:0;bottom:0;left:0;width:var(--mw-drawer-width);padding:46px 0 0;z-index:0}
+.drawer h3{font:var(--mw-type-title);margin:8px 24px 12px}
+.drawer .lab{font:var(--mw-type-caption);font-weight:600;color:var(--mw-ink-sub);margin:8px 24px}
+.drawer .row.sel{background:var(--mw-panel)}
+.pushwrap{position:absolute;inset:0;z-index:1;will-change:transform}
+.pushdim{position:absolute;inset:0;background:var(--mw-scrim);opacity:0;pointer-events:none;z-index:4}
+.pushdim.on{pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--mw-raised);border-radius:var(--mw-radius-sheet) var(--mw-radius-sheet) 0 0;z-index:6;will-change:transform;touch-action:none;overflow:hidden}
+.handle{height:22px;display:grid;place-items:center}.handle::after{content:"";width:32px;height:4px;border-radius:2px;background:var(--mw-ink-faint)}
+.shead{height:var(--mw-sheet-header-height);display:flex;align-items:center;justify-content:center;position:relative}
+.shead .ib{position:absolute;left:12px;background:var(--mw-fill)}
+.shead .ib svg{transition:opacity .15s}
+.stitle{font:var(--mw-type-label);font-size:16px}
+.spages{position:relative;transition:height .35s cubic-bezier(.2,.9,.3,1.04)}
+.spage{position:absolute;left:0;right:0;top:0;padding-bottom:28px}
+.note{font:var(--mw-type-caption);color:var(--mw-ink-sub);padding:12px 24px 0}
+.dialog{position:absolute;left:50%;top:50%;width:min(312px,calc(100% - 48px));background:var(--mw-raised);border-radius:var(--mw-radius-dialog);padding:24px 24px 16px;opacity:0;pointer-events:none;z-index:8}
+.dialog h3{margin:0 0 10px;font:var(--mw-type-title)}.dialog p{margin:0 0 20px;font:var(--mw-type-caption);font-size:14px;color:var(--mw-ink-sub)}
+.acts{display:flex;justify-content:flex-end;gap:4px}
+.danger{color:var(--mw-danger)!important}.muted{color:var(--mw-ink-sub)!important}
+.menu{position:absolute;min-width:180px;background:var(--mw-raised);border-radius:var(--mw-radius-menu);padding:6px 0;box-shadow:0 1px 3px rgb(0 0 0/.14);opacity:0;pointer-events:none;transform-origin:top right;z-index:9}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 20px;cursor:pointer}
+.menu button:active{background:var(--mw-fill)}
+.undo{position:absolute;left:16px;right:16px;bottom:140px;background:var(--mw-inverse);color:var(--mw-on-inverse);border-radius:var(--mw-radius-toast);padding:6px 8px 6px 18px;display:flex;align-items:center;min-height:52px;font:var(--mw-type-caption);font-size:14px;opacity:0;pointer-events:none;z-index:7}
+.undo button{margin-left:auto;border:0;background:none;color:light-dark(#8fa8ff,#2f5bea);font:var(--mw-type-label);height:40px;padding:0 12px;border-radius:20px;cursor:pointer}
+.content{padding:24px}.content h3{margin:0 0 12px;font:var(--mw-type-title)}.content li{color:var(--mw-ink-sub);margin:4px 0}.content ul{padding-left:1.1em}
+.bare{width:100%;border:0;outline:0;background:none;color:var(--mw-ink);caret-color:var(--mw-accent);resize:none;font:var(--mw-type-body);padding:0}
+.bare.t{font:var(--mw-type-title);margin-bottom:12px}
+.bare::placeholder{color:var(--mw-ink-faint)}
+.edge{position:absolute;left:0;top:0;bottom:0;width:22px;z-index:3;touch-action:none}
+button:focus-visible,.row:focus-visible{outline:2px solid var(--mw-accent);outline-offset:-2px}
+</style>
+</head>
+<body>
+<header>
+<h1>MAWARU UI Kit — 画面の器</h1>
+<p>Android版と同じトークンで動くWeb版。行をタップして試せます</p>
+</header>
+
+<div class="device" id="dev">
+  <!-- ドロワー（押し出された画面の下に敷いてある） -->
+  <div class="drawer" id="drawer">
+    <h3>MAWARU UI Kit</h3>
+    <div class="lab">最近</div>
+    <div id="recent"></div>
+  </div>
+
+  <div class="pushwrap" id="push">
+    <!-- ホーム -->
+    <div class="screen" id="home">
+      <div class="status"><span>21:34</span><span>●●● ▮</span></div>
+      <div class="bar">
+        <div class="barset" id="barMain">
+          <button class="ib" id="menuBtn" aria-label="メニュー"><svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h12v2H3zm0 5h18v2H3z"/></svg></button>
+          <div class="spacer"></div>
+          <button class="ib" id="searchBtn" aria-label="検索"><svg viewBox="0 0 24 24"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg></button>
+          <button class="ib" id="moreBtn" aria-label="その他"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button>
+        </div>
+        <div class="barset off" id="barSearch">
+          <button class="ib" id="searchBack" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button>
+          <label class="sfield" id="sfield"><svg class="ic" viewBox="0 0 24 24" style="color:var(--mw-ink-sub)"><path d="M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/></svg><input id="q" placeholder="器を探す" autocomplete="off"></label>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="scroll" id="homeBody"></div>
+        <div class="dock" id="dock">
+          <div class="chip" id="chip"><small>書き出し</small><b>完了しました</b></div>
+          <div class="field"><span class="plus"><svg class="ic" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></span><input id="dockIn" placeholder="器の名前で探す"><button class="send" id="send" aria-label="送信"><svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 4l-1.4 1.4 5.6 5.6H4v2h12.2l-5.6 5.6L12 20l8-8z"/></svg></button></div>
+          <div class="tabs" id="tabs"></div>
+        </div>
+      </div>
+    </div>
+    <div class="pushdim" id="pushdim"></div>
+  </div>
+
+  <!-- ページ -->
+  <div class="screen" id="page" style="transform:translateX(100%);z-index:2">
+    <div class="status"><span>21:34</span><span>●●● ▮</span></div>
+    <div class="bar"><button class="ib" id="pageBack" aria-label="戻る"><svg viewBox="0 0 24 24"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><div class="title">ページ</div></div>
+    <div class="panel">
+      <div class="scroll content">
+        <h3>一段深く進むときの器</h3>
+        <p>画面の左端から右へスワイプすると、指に合わせてこの画面が縮み、前の画面がのぞきます（予測型戻る）。</p>
+        <ul><li>ページは横から入る。下から出すのは全画面シートだけ</li><li>左上は常に「戻る」。×は使わない</li><li>ページに入ったらタブは隠し、入力欄だけ残す</li></ul>
+      </div>
+      <div class="dock"><div class="field"><span class="plus"><svg class="ic" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg></span><input placeholder="返信する"><button class="send" aria-label="送信"><svg class="ic" viewBox="0 0 24 24" style="width:18px;height:18px"><path d="M12 4l-1.4 1.4 5.6 5.6H4v2h12.2l-5.6 5.6L12 20l8-8z"/></svg></button></div></div>
+    </div>
+    <div class="edge" id="edge"></div>
+  </div>
+
+  <!-- 全画面シート -->
+  <div class="screen" id="editor" style="transform:translateY(100%);z-index:3">
+    <div class="status"><span>21:34</span><span>●●● ▮</span></div>
+    <div class="bar"><button class="ib" id="edClose" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg></button><div class="title">新しいメモ</div><button class="tb" id="edSave" disabled>保存</button></div>
+    <div class="panel"><div class="content" style="flex:1;display:flex;flex-direction:column">
+      <input class="bare t" id="edT" placeholder="タイトル" autocomplete="off">
+      <textarea class="bare" id="edB" placeholder="本文を書く" style="flex:1"></textarea>
+    </div></div>
+  </div>
+
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ボトムシート（シート内ページ） -->
+  <div class="sheet" id="sheet" style="transform:translateY(110%)">
+    <div class="handle"></div>
+    <div class="shead">
+      <button class="ib" id="sheetNavBtn" aria-label="閉じる">
+        <svg viewBox="0 0 24 24" id="icClose"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/></svg>
+      </button>
+      <div class="stitle" id="stitle">書き出し</div>
+    </div>
+    <div class="spages" id="spages"></div>
+  </div>
+
+  <div class="dialog" id="dialog" role="dialog" aria-modal="true"><h3 id="dlgT"></h3><p id="dlgB"></p>
+    <div class="acts"><button class="tb muted" id="dlgNo">キャンセル</button><button class="tb danger" id="dlgYes"></button></div></div>
+  <div class="menu" id="menu"></div>
+  <div class="undo" id="undo"><span id="undoT"></span><button id="undoA"></button></div>
+</div>
+
+<script type="module">
+import { motion } from "./tokens.motion.js";
+{
+const $=id=>document.getElementById(id);
+const dev=$('dev');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css=getComputedStyle(document.documentElement);
+const tok=n=>parseFloat(css.getPropertyValue(n));
+const SC=()=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mw-scrim-opacity'))||.16;
+const sp=(g,s)=>[motion[g][s].stiffness,motion[g][s].damping];
+const M={sf:sp('spatial','fast'),s:sp('spatial','default'),ss:sp('spatial','slow'),ef:sp('effects','fast'),e:sp('effects','default')};
+
+/* バネ（tokens の値をそのまま使う） */
+const run=new WeakMap();
+function spring(key,from,to,[k,z],apply,done,v0=0){
+  const prev=run.get(key);if(prev)cancelAnimationFrame(prev.id);
+  if(reduce){apply(to);done&&done();return}
+  let x=from,v=v0,t=performance.now();const w=Math.sqrt(k),st={};
+  const tick=now=>{const dt=Math.min(.032,(now-t)/1000);t=now;
+    for(let i=0;i<4;i++){const h=dt/4;v+=(-k*(x-to)-2*z*w*v)*h;x+=v*h}
+    apply(x);
+    if(Math.abs(x-to)<.0005*Math.max(1,Math.abs(to-from))&&Math.abs(v)<.01){apply(to);run.delete(key);done&&done();return}
+    st.id=requestAnimationFrame(tick)};
+  st.id=requestAnimationFrame(tick);run.set(key,st);
+}
+const W=()=>dev.clientWidth,H=()=>dev.clientHeight;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const chev='<svg class="ic" viewBox="0 0 24 24"><path d="M10 6 8.6 7.4l4.6 4.6-4.6 4.6L10 18l6-6z"/></svg>';
+
+/* ---- データ ---- */
+const entries=[
+ ['ページ','一段深く進む。横から入り、予測型戻るで戻る',()=>openPage()],
+ ['全画面シート','作成・編集。下から出て、下の画面は動かない',()=>openEditor()],
+ ['シート内ページ','シートの中で一段進む。× が ← に変わる',()=>openSheet()],
+ ['ドロワー','画面ごと押し出して、下から出す',()=>setDrawer(true)],
+ ['検索','画面を移らず、上部バーがその場で検索欄になる',()=>setSearch(true)],
+ ['ダイアログ','確認・取り返しのつかない操作だけ。ボタンは2つまで',()=>openDialog('このメモを削除しますか？','削除すると元に戻せません。','削除',()=>undo('削除しました'))],
+ ['メニュー','その場で3〜7個から選ぶ。背景は沈めない',e=>openMenu(e.currentTarget,['共有','複製','名前を変更','削除'],3)],
+ ['状態の札','発生元の近くに出て、消えたあと青い点を残す',()=>statusDemo()],
+ ['取り消し札','削除の直後に「元に戻す」付きで出る',()=>undo('メモを削除しました','元に戻す',()=>undo('元に戻しました'))],
+];
+const tabs=[
+ ['器','器の名前で探す','M12 3 2 8l10 5 10-5zm-8.4 9.3L2 13l10 5 10-5-1.6-.7L12 16.5zm0 4L2 17l10 5 10-5-1.6-.7L12 20.5z'],
+ ['骨格','骨格のメモを書く','M3 3h8v10H3zm10 0h8v6h-8zM3 15h8v6H3zm10-4h8v10h-8z'],
+ ['動き','動きのメモを書く','M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm-1-13v6l5 3 .8-1.3-4.3-2.5V7z'],
+ ['部品','部品のメモを書く','M13 13v8h8v-8zM3 21h8v-8H3zM3 3v8h8V3zm13.7-1.6L11 8l5.7 5.7L22.3 8z'],
+];
+let tab=0,badges=new Set();
+
+/* ---- ホーム（パネルの中身はその場で入れ替える） ---- */
+const body=$('homeBody');
+function renderHome(){
+  body.classList.remove('fadeswap');void body.offsetWidth;body.classList.add('fadeswap');
+  if(tab===0){
+    body.innerHTML=`<div class="heading"><h2>画面の器</h2><p>迷ったら：その場で変形 → シート内ページ → シート → ページ の順に考える</p></div>`+
+      entries.map((e,i)=>`<div class="row" data-i="${i}" role="button" tabindex="0"><div><b>${e[0]}</b><span>${e[1]}</span></div><span class="end">${chev}</span></div>`).join('');
+    body.querySelectorAll('.row').forEach(r=>r.addEventListener('click',e=>entries[+r.dataset.i][2](e)));
+  } else body.innerHTML=`<div class="heading"><h2>${tabs[tab][0]}</h2><p>次の段階で作ります</p></div>`;
+}
+function renderSearch(q){
+  body.classList.remove('fadeswap');void body.offsetWidth;body.classList.add('fadeswap');
+  const hits=entries.filter(e=>!q||e[0].includes(q)||e[1].includes(q));
+  body.innerHTML=hits.length?hits.map(e=>{const n=e[0],a=q?n.indexOf(q):-1;
+    const t=a<0?esc(n):esc(n.slice(0,a))+'<strong>'+esc(n.slice(a,a+q.length))+'</strong>'+esc(n.slice(a+q.length));
+    return `<div class="hit" data-n="${esc(n)}">${t}</div>`}).join(''):`<div class="empty">「${esc(q)}」に一致する器はありません</div>`;
+  body.querySelectorAll('.hit').forEach(h=>h.addEventListener('click',()=>{setSearch(false);const e=entries.find(x=>x[0]===h.dataset.n);setTimeout(()=>e&&e[2]({currentTarget:body}),220)}));
+}
+
+/* ---- 上部バーがその場で検索欄に変形 ---- */
+let searching=false;const sf=$('sfield'),q=$('q');
+function setSearch(on){
+  searching=on;$('barMain').classList.toggle('off',on);$('barSearch').classList.toggle('off',!on);
+  $('dock').style.display=on?'none':'';
+  if(on){q.value='';renderSearch('');spring(sf,.6,1,M.s,x=>{sf.style.transform=`scaleX(${x})`;sf.style.opacity=Math.min(1,(x-.6)/.3)});setTimeout(()=>q.focus(),60)}
+  else{q.blur();renderHome()}
+}
+$('searchBtn').onclick=()=>setSearch(true);$('searchBack').onclick=()=>setSearch(false);
+q.addEventListener('input',()=>renderSearch(q.value.trim()));
+
+/* ---- ドック：タブ・吹き出し・状態の札・青い点 ---- */
+const tabsEl=$('tabs');
+tabsEl.innerHTML=tabs.map((t,i)=>`<button class="tab${i===0?' on':''}" data-i="${i}" aria-label="${t[0]}"><svg class="ic" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="${t[2]}"/></svg><span class="dot"></span><span class="tip">${t[0]}</span></button>`).join('');
+const tabBtns=[...tabsEl.children];let tipTimer;
+tabBtns.forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(i===tab)return;tab=i;badges.delete(i);
+  tabBtns.forEach((x,j)=>{x.classList.toggle('on',j===i);x.classList.toggle('badge',badges.has(j))});
+  tabBtns.forEach(x=>x.querySelector('.tip').classList.remove('show'));
+  const tip=b.querySelector('.tip');tip.classList.add('show');clearTimeout(tipTimer);tipTimer=setTimeout(()=>tip.classList.remove('show'),1200);
+  $('dockIn').placeholder=tabs[i][1];renderHome()});
+const din=$('dockIn'),send=$('send');din.oninput=()=>send.classList.toggle('on',!!din.value);
+send.onclick=()=>{if(!din.value)return;din.value='';send.classList.remove('on');undo('送信しました')};
+const chip=$('chip');let chipV=0;
+function setChip(x){chipV=x;chip.style.opacity=Math.min(1,x);chip.style.transform=`translate(-50%,${(1-x)*8}px) scale(${.92+.08*x})`}
+function statusDemo(){
+  setTimeout(()=>{const b=tabBtns[2],d=$('dock').getBoundingClientRect(),r=b.getBoundingClientRect();
+    let cx=r.left+r.width/2-d.left;cx=Math.max(130,Math.min(d.width-130,cx));chip.style.left=cx+'px';
+    spring(chip,chipV,1,M.s,setChip);
+    setTimeout(()=>spring(chip,chipV,0,M.ef,setChip,()=>{if(tab!==2){badges.add(2);tabBtns[2].classList.add('badge')}}),2600)},800);
+}
+
+/* ---- 背景の沈み（薄いグレー） ---- */
+const scrim=$('scrim');let scrimV=0,closeTop=null;
+function setScrim(on,cb){scrim.classList.toggle('on',on);spring(scrim,scrimV,on?1:0,M.e,x=>{scrimV=x;scrim.style.opacity=x*SC()},cb)}
+scrim.onclick=()=>closeTop&&closeTop();
+
+/* ---- ドロワー：画面ごと押し出す ---- */
+$('recent').innerHTML=['交通量調査アプリ','当番表メーカー','チャリン','まわる電話受付'].map((s,i)=>`<div class="row${i===0?' sel':''}"><b>${s}</b></div>`).join('');
+$('recent').querySelectorAll('.row').forEach(r=>r.onclick=()=>setDrawer(false));
+const push=$('push'),pd=$('pushdim'),drawer=$('drawer');let dP=0;
+function applyD(p){dP=p;push.style.transform=`translateX(${p*tok('--mw-drawer-width')*tok('--mw-drawer-push')}px)`;pd.style.opacity=p*SC();drawer.style.opacity=.4+.6*p}
+function setDrawer(on){pd.classList.toggle('on',on);spring(push,dP,on?1:0,on?M.s:M.sf,applyD)}
+$('menuBtn').onclick=()=>setDrawer(true);pd.onclick=()=>setDrawer(false);applyD(0);
+
+/* ---- ページ ---- */
+const page=$('page');let pX=1;
+function setPage(x){pX=x;page.style.transform=`translateX(${x*100}%)`;push.style.marginLeft=`${-(1-x)*W()*.12}px`}
+function openPage(){spring(page,pX,0,M.s,setPage)}
+function closePage(){page.style.borderRadius='';spring(page,pX,1,M.sf,setPage)}
+$('pageBack').onclick=closePage;
+{let sx=null,p=0;const edge=$('edge');
+edge.addEventListener('pointerdown',e=>{sx=e.clientX;edge.setPointerCapture(e.pointerId);push.style.marginLeft='0'});
+edge.addEventListener('pointermove',e=>{if(sx==null)return;p=Math.max(0,Math.min(1,(e.clientX-sx)/(W()*.6)));page.style.borderRadius=`${p*32}px`;page.style.transform=`translateX(${p*8}%) scale(${1-p*.1})`});
+edge.addEventListener('pointerup',()=>{if(sx==null)return;sx=null;const p0=p;p=0;
+  if(p0>.35)spring(page,0,1,M.s,x=>{page.style.transform=`translateX(${8*p0+x*92}%) scale(${1-p0*.1})`},()=>{page.style.borderRadius='';setPage(1)});
+  else spring(page,p0,0,M.sf,x=>{page.style.borderRadius=`${x*32}px`;page.style.transform=`translateX(${x*8}%) scale(${1-x*.1})`})})}
+
+/* ---- 全画面シート ---- */
+const ed=$('editor'),eT=$('edT'),eB=$('edB'),save=$('edSave');let eY=1;
+const dirty=()=>eT.value||eB.value;[eT,eB].forEach(x=>x.oninput=()=>save.disabled=!dirty());
+function setEd(y){eY=y;ed.style.transform=`translateY(${y*100}%)`}
+function openEditor(){eT.value=eB.value='';save.disabled=true;spring(ed,eY,0,M.s,setEd)}
+function closeEditor(){document.activeElement.blur();spring(ed,eY,1,M.sf,setEd)}
+$('edClose').onclick=()=>dirty()?openDialog('書きかけの内容を破棄しますか？','保存していない内容は失われます。','破棄',closeEditor):closeEditor();
+save.onclick=()=>{closeEditor();undo('保存しました')};
+
+/* ---- ボトムシート：シート内ページ ---- */
+const sheet=$('sheet'),spages=$('spages'),navBtn=$('sheetNavBtn');let sY=null;
+let quality={PDF:'標準',PNG:'高',SVG:'標準'},stack=[];
+const icClose='<path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z"/>';
+const icBack='<path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/>';
+function pageHTML(p){
+  if(p.k==='root')return Object.keys(quality).map(f=>`<div class="row" data-f="${f}"><div><b>${f}</b></div><span class="end"><em>${quality[f]}</em>${chev}</span></div>`).join('')+`<div class="note">形式を選ぶと、その中で品質を決められます</div>`;
+  return ['低','標準','高','最高'].map(v=>`<div class="row${quality[p.f]===v?' sel':''}" data-v="${v}"><div><b>${v}</b></div>${quality[p.f]===v?'<span class="end" style="color:var(--mw-ink)"><svg class="ic" viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></span>':''}</div>`).join('')+`<div class="note">品質を上げるほどファイルは大きくなります</div>`;
+}
+function bindPage(el,p){
+  if(p.k==='root')el.querySelectorAll('.row').forEach(r=>r.onclick=()=>sheetPush({k:'q',f:r.dataset.f}));
+  else el.querySelectorAll('.row').forEach(r=>r.onclick=()=>{quality[p.f]=r.dataset.v;sheetPop()});
+}
+function showPage(p,dir){
+  const old=spages.querySelector('.spage');const el=document.createElement('div');el.className='spage';el.innerHTML=pageHTML(p);bindPage(el,p);spages.appendChild(el);
+  $('stitle').textContent=p.k==='root'?'書き出し':`${p.f} の品質`;
+  navBtn.querySelector('svg').innerHTML=stack.length>1?icBack:icClose;navBtn.setAttribute('aria-label',stack.length>1?'戻る':'閉じる');
+  spages.style.height=el.offsetHeight+'px';
+  if(!dir||!old){if(old)old.remove();return}
+  spring(el,1,0,M.s,x=>{el.style.transform=`translateX(${x*33*dir}%)`;el.style.opacity=1-x});
+  spring(old,0,1,M.s,x=>{old.style.transform=`translateX(${-x*33*dir}%)`;old.style.opacity=1-x*1.6},()=>old.remove());
+}
+function sheetPush(p){stack.push(p);showPage(p,1)}
+function sheetPop(){if(stack.length<2)return closeSheet();stack.pop();showPage(stack[stack.length-1],-1)}
+navBtn.onclick=()=>stack.length>1?sheetPop():closeSheet();
+function setSheet(y){sY=y;sheet.style.transform=`translateY(${y}px)`}
+function openSheet(){stack=[{k:'root'}];showPage(stack[0]);closeTop=closeSheet;setScrim(true);
+  const h=sheet.offsetHeight;spring(sheet,h,0,M.s,setSheet)}
+function closeSheet(v=0){closeTop=null;setScrim(false);spring(sheet,sY??0,sheet.offsetHeight+8,M.sf,setSheet,null,v)}
+{let st=null,y0=0,ly=0,lt=0,vel=0;
+sheet.addEventListener('pointerdown',e=>{if(e.target.closest('.row,button'))return;st=e.clientY;y0=sY||0;ly=e.clientY;lt=performance.now();sheet.setPointerCapture(e.pointerId);const r=run.get(sheet);r&&cancelAnimationFrame(r.id)});
+sheet.addEventListener('pointermove',e=>{if(st==null)return;let y=y0+(e.clientY-st);if(y<0)y/=4;setSheet(y);const n=performance.now();vel=(e.clientY-ly)/Math.max(1,n-lt)*1000;ly=e.clientY;lt=n;
+  scrimV=Math.max(0,1-y/sheet.offsetHeight);scrim.style.opacity=scrimV*SC()});
+sheet.addEventListener('pointerup',()=>{if(st==null)return;st=null;if(sY>sheet.offsetHeight*.35||vel>1200)return closeSheet(vel);setScrim(true);spring(sheet,sY,0,M.s,setSheet,null,vel)})}
+
+/* ---- ダイアログ（シートの上にだけ重ねてよい） ---- */
+const dlg=$('dialog');let dV=0,dOk=null,prevTop=null;
+function setD(x){dV=x;dlg.style.opacity=Math.min(1,x*1.4);dlg.style.transform=`translate(-50%,-50%) scale(${.92+.08*x})`}
+function openDialog(t,b,y,ok){$('dlgT').textContent=t;$('dlgB').textContent=b;$('dlgYes').textContent=y;dOk=ok;prevTop=closeTop;closeTop=closeDialog;
+  dlg.style.pointerEvents='auto';if(!prevTop)setScrim(true);spring(dlg,dV,1,M.sf,setD)}
+function closeDialog(){dlg.style.pointerEvents='none';closeTop=prevTop;if(!prevTop)setScrim(false);spring(dlg,dV,0,M.ef,setD)}
+$('dlgNo').onclick=closeDialog;$('dlgYes').onclick=()=>{closeDialog();dOk&&dOk()};
+
+/* ---- メニュー（背景は沈めない） ---- */
+const menu=$('menu');let mV=0,mOpen=false;
+function setM(x){mV=x;menu.style.opacity=Math.min(1,x*1.5);menu.style.transform=`scale(${.85+.15*x})`}
+function openMenu(anchor,items,danger){menu.innerHTML=items.map((s,i)=>`<button class="${i===danger?'danger':''}">${s}</button>`).join('');
+  menu.querySelectorAll('button').forEach(b=>b.onclick=closeMenu);
+  const d=dev.getBoundingClientRect(),r=anchor.getBoundingClientRect();
+  menu.style.right=Math.max(8,d.right-r.right+8)+'px';menu.style.top=Math.min(r.bottom-d.top-8,H()-items.length*48-24)+'px';
+  mOpen=true;menu.style.pointerEvents='auto';spring(menu,mV,1,M.sf,setM)}
+function closeMenu(){mOpen=false;menu.style.pointerEvents='none';spring(menu,mV,0,M.ef,setM)}
+dev.addEventListener('pointerdown',e=>{if(mOpen&&!menu.contains(e.target))closeMenu()},true);
+$('moreBtn').onclick=e=>{e.stopPropagation();openMenu(e.currentTarget,['並べ替え','表示を切り替え','設定'])};
+
+/* ---- 取り消し札 ---- */
+const un=$('undo');let uV=0,uT;
+function setU(x){uV=x;un.style.opacity=Math.min(1,x);un.style.transform=`translateY(${(1-x)*24}px)`}
+function undo(t,act,fn){clearTimeout(uT);$('undoT').textContent=t;const a=$('undoA');a.textContent=act||'';a.style.display=act?'':'none';
+  a.onclick=()=>{hideU();fn&&setTimeout(fn,200)};un.style.pointerEvents='auto';
+  const show=()=>{spring(un,uV,1,M.s,setU);uT=setTimeout(hideU,act?5000:2600)};uV>0?spring(un,uV,0,M.ef,setU,show):show()}
+function hideU(){clearTimeout(uT);un.style.pointerEvents='none';spring(un,uV,0,M.ef,setU)}
+
+/* ---- 戻る（Esc）は一番上を閉じる ---- */
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;
+  if(mOpen)closeMenu();else if(dV>.5)closeDialog();else if(sY!=null&&sY<10)sheetPop();else if(eY<.5)$('edClose').click();else if(pX<.5)closePage();else if(dP>.5)setDrawer(false);else if(searching)setSearch(false)});
+
+renderHome();
+}
+</script>
+</body>
+</html>

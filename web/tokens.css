@@ -1,0 +1,46 @@
+/* 生成ファイル。直接編集せず tokens/tokens.json を編集して node scripts/build-tokens.mjs を実行する。 */
+:root {
+  color-scheme: light dark;
+  --mw-frame: light-dark(#F0F0EE, #0B0B0B);
+  --mw-panel: light-dark(#FFFFFF, #161616);
+  --mw-raised: light-dark(#FFFFFF, #1E1E1D);
+  --mw-fill: light-dark(#F2F2F0, #262625);
+  --mw-ink: light-dark(#111111, #F2F2EF);
+  --mw-ink-sub: light-dark(#6B6B68, #9C9C97);
+  --mw-ink-faint: light-dark(#B5B5B0, #5A5A57);
+  --mw-accent: light-dark(#2F5BEA, #7D9BFF);
+  --mw-danger: light-dark(#D8452E, #FF7A62);
+  --mw-inverse: light-dark(#111111, #F2F2EF);
+  --mw-on-inverse: light-dark(#FFFFFF, #111111);
+  --mw-scrim: #111111;
+  --mw-scrim-opacity: 0.16;
+  --mw-radius-panel: 24px;
+  --mw-radius-sheet: 28px;
+  --mw-radius-dialog: 28px;
+  --mw-radius-menu: 16px;
+  --mw-radius-toast: 16px;
+  --mw-radius-field: 24px;
+  --mw-radius-row: 16px;
+  --mw-radius-full: 999px;
+  --mw-space-xs: 4px;
+  --mw-space-s: 8px;
+  --mw-space-m: 12px;
+  --mw-space-l: 16px;
+  --mw-space-xl: 24px;
+  --mw-space-xxl: 32px;
+  --mw-space-xxxl: 48px;
+  --mw-type-display: 400 28px/34px var(--mw-font);
+  --mw-type-title: 700 20px/28px var(--mw-font);
+  --mw-type-body: 400 16px/26px var(--mw-font);
+  --mw-type-label: 600 14px/20px var(--mw-font);
+  --mw-type-caption: 400 13px/18px var(--mw-font);
+  --mw-bar-height: 56px;
+  --mw-drawer-width: 304px;
+  --mw-drawer-push: 0.82;
+  --mw-dock-tab-height: 56px;
+  --mw-sheet-header-height: 64px;
+  --mw-font: "Noto Sans JP", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: 0.48; } }
+:root[data-theme=light] { color-scheme: light; --mw-scrim-opacity: 0.16; }
+:root[data-theme=dark] { color-scheme: dark; --mw-scrim-opacity: 0.48; }

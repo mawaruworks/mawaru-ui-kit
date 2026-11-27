@@ -1,0 +1,147 @@
+package works.mawaru.uikit.theme
+
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import works.mawaru.uikit.theme.MawaruTokens.Spring as S
+
+/*
+ * 値は MawaruTokens（tokens/tokens.json から生成）だけを使う。
+ * Material 3 の色の役割への割り当て：
+ *   background = frame（枠）／ surface = panel（中身）／ surfaceContainerLow = raised（シート等）
+ *   surfaceContainerHighest = fill（入力欄・押下）／ tertiary = accent ／ error = danger
+ */
+
+/** まわる独自の色の役割（Material の役割名だと読みにくいものをここで名前付けする） */
+data class MawaruColors(
+    val frame: Color,
+    val panel: Color,
+    val raised: Color,
+    val fill: Color,
+    val ink: Color,
+    val inkSub: Color,
+    val inkFaint: Color,
+    val accent: Color,
+    val danger: Color,
+    val inverse: Color,
+    val onInverse: Color,
+    val scrim: Color,
+)
+
+val LocalMawaruColors = staticCompositionLocalOf<MawaruColors> { error("MawaruTheme の外で使われています") }
+
+/** 画面側からは Mw.colors.frame のように使う */
+object Mw {
+    val colors: MawaruColors
+        @Composable get() = LocalMawaruColors.current
+}
+
+private fun mawaruColors(dark: Boolean): MawaruColors {
+    val p = if (dark) MawaruTokens.Dark else null
+    return if (p != null) MawaruColors(
+        frame = p.frame, panel = p.panel, raised = p.raised, fill = p.fill,
+        ink = p.ink, inkSub = p.inkSub, inkFaint = p.inkFaint,
+        accent = p.accent, danger = p.danger, inverse = p.inverse, onInverse = p.onInverse,
+        scrim = MawaruTokens.scrim.copy(alpha = MawaruTokens.scrimOpacityDark),
+    ) else MawaruTokens.Light.let { l ->
+        MawaruColors(
+            frame = l.frame, panel = l.panel, raised = l.raised, fill = l.fill,
+            ink = l.ink, inkSub = l.inkSub, inkFaint = l.inkFaint,
+            accent = l.accent, danger = l.danger, inverse = l.inverse, onInverse = l.onInverse,
+            scrim = MawaruTokens.scrim.copy(alpha = MawaruTokens.scrimOpacityLight),
+        )
+    }
+}
+
+private fun materialScheme(c: MawaruColors, dark: Boolean) =
+    (if (dark) darkColorScheme() else lightColorScheme()).copy(
+        primary = c.ink, onPrimary = c.panel,
+        primaryContainer = c.fill, onPrimaryContainer = c.ink,
+        secondary = c.inkSub, onSecondary = c.panel,
+        secondaryContainer = c.fill, onSecondaryContainer = c.ink,
+        tertiary = c.accent, onTertiary = c.panel,
+        error = c.danger, onError = c.panel,
+        background = c.frame, onBackground = c.ink,
+        surface = c.panel, onSurface = c.ink,
+        surfaceVariant = c.fill, onSurfaceVariant = c.inkSub,
+        surfaceTint = c.panel,
+        surfaceBright = c.panel, surfaceDim = c.frame,
+        surfaceContainerLowest = c.panel,
+        surfaceContainerLow = c.raised,
+        surfaceContainer = c.raised,
+        surfaceContainerHigh = c.raised,
+        surfaceContainerHighest = c.fill,
+        inverseSurface = c.inverse, inverseOnSurface = c.onInverse,
+        inversePrimary = c.accent,
+        outline = c.inkFaint, outlineVariant = c.fill,
+        scrim = MawaruTokens.scrim,
+    )
+
+private fun style(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: Int) =
+    TextStyle(fontSize = size, lineHeight = line, fontWeight = FontWeight(weight), letterSpacing = 0.sp)
+
+private val MawaruTypography = with(MawaruTokens.Type) {
+    Typography(
+        displaySmall = style(displaySize, displayLine, displayWeight).copy(fontFamily = FontFamily.Serif),
+        headlineSmall = style(titleSize, titleLine, titleWeight),
+        titleLarge = style(titleSize, titleLine, titleWeight),
+        titleMedium = style(bodySize, bodyLine, 600),
+        titleSmall = style(labelSize, labelLine, labelWeight),
+        bodyLarge = style(bodySize, bodyLine, bodyWeight),
+        bodyMedium = style(labelSize, labelLine, 400),
+        bodySmall = style(captionSize, captionLine, captionWeight),
+        labelLarge = style(labelSize, labelLine, labelWeight),
+        labelMedium = style(captionSize, captionLine, 600),
+        labelSmall = style(captionSize, captionLine, captionWeight),
+    )
+}
+
+private val MawaruShapes = with(MawaruTokens.Radius) {
+    Shapes(
+        extraSmall = RoundedCornerShape(menu / 2),
+        small = RoundedCornerShape(menu),
+        medium = RoundedCornerShape(row),
+        large = RoundedCornerShape(panel),
+        extraLarge = RoundedCornerShape(sheet),
+    )
+}
+
+@Composable
+fun MawaruTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
+    val colors = mawaruColors(darkTheme)
+    CompositionLocalProvider(LocalMawaruColors provides colors) {
+        MaterialTheme(
+            colorScheme = materialScheme(colors, darkTheme),
+            typography = MawaruTypography,
+            shapes = MawaruShapes,
+            content = content,
+        )
+    }
+}
+
+/** Material 3 Expressive のバネ。速さは3段階だけ */
+object MawaruMotion {
+    fun <T> spatialFast(): FiniteAnimationSpec<T> = spring(S.spatialFastDamping, S.spatialFastStiffness)
+    fun <T> spatial(): FiniteAnimationSpec<T> = spring(S.spatialDefaultDamping, S.spatialDefaultStiffness)
+    fun <T> spatialSlow(): FiniteAnimationSpec<T> = spring(S.spatialSlowDamping, S.spatialSlowStiffness)
+    fun <T> effectsFast(): FiniteAnimationSpec<T> = spring(S.effectsFastDamping, S.effectsFastStiffness)
+    fun <T> effects(): FiniteAnimationSpec<T> = spring(S.effectsDefaultDamping, S.effectsDefaultStiffness)
+    fun <T> effectsSlow(): FiniteAnimationSpec<T> = spring(S.effectsSlowDamping, S.effectsSlowStiffness)
+}
