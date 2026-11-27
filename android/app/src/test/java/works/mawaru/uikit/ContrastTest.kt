@@ -49,6 +49,14 @@ import works.mawaru.uikit.ui.ComponentsTab
 import works.mawaru.uikit.ui.EditorScreen
 import works.mawaru.uikit.ui.HomeScreen
 import works.mawaru.uikit.ui.PageScreen
+import works.mawaru.uikit.ui.DatePickerSheet
+import works.mawaru.uikit.ui.DateRangePickerSheet
+import works.mawaru.uikit.ui.ListPickerSheet
+import works.mawaru.uikit.ui.SampleLanguages
+import works.mawaru.uikit.ui.TimePickerSheet
+import java.time.LocalDate
+import java.time.LocalTime
+import works.mawaru.uikit.ui.PickersScreen
 import works.mawaru.uikit.ui.PlainRow
 import java.io.File
 import kotlin.math.max
@@ -70,9 +78,9 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         /** 普通の文字に求める最低限の比。無効な部品の文字は対象外 */
         const val MIN_RATIO = 4.5
 
-        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "settings")
+        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range", "settings")
         // 日本語（まわるサンズ）でも同じ画面を描いて調べる。長くなりがちな文言で崩れていないかも PNG で見る
-        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "components3", "components4", "settings").map { "$it-ja" }
+        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "components3", "components4", "pickers", "pickers2", "settings").map { "$it-ja" }
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}")
@@ -127,6 +135,22 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             "components3" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAt = 17) }
             "components4" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAt = 28) }
             "settings" -> SettingsSheet(onDismiss = {})
+            // ピッカー（ページの上半分・下半分と、開いたシート）
+            "pickers" -> PickersScreen(onBack = {})
+            "pickers2" -> PickersScreen(onBack = {}, startAtEnd = true)
+            // 開いたシートは、奥のページを文字のない面にして調べる（奥は沈んでいて読む対象ではない）
+            "picker-list" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) {
+                ListPickerSheet("Language", SampleLanguages, 6, {}, onDismiss = {})
+            }
+            "picker-date" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) {
+                DatePickerSheet("Date", LocalDate.of(2026, 11, 30), {}, onDismiss = {})
+            }
+            "picker-time" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) {
+                TimePickerSheet("Time", LocalTime.of(9, 30), {}, onDismiss = {})
+            }
+            "picker-range" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) {
+                DateRangePickerSheet(LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 11), { _, _ -> }, onDismiss = {})
+            }
             "snackbar" -> Box(Modifier.fillMaxSize()) {
                 val state = remember { SnackbarHostState() }
                 LaunchedEffect(Unit) { state.showSnackbar("Note deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite) }
@@ -137,6 +161,13 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
 
     @Test
     fun textHasEnoughContrast() {
+        // 日付の書き方（ui/Pickers.kt）は端末の言語を見るので、日本語の画面ではそちらも日本語にする
+        val defaultLocale = Locale.getDefault()
+        if (scene.endsWith("-ja")) Locale.setDefault(Locale.JAPANESE)
+        try { checkScene() } finally { Locale.setDefault(defaultLocale) }
+    }
+
+    private fun checkScene() {
         rule.setContent {
             if (scene.endsWith("-ja")) {
                 // 表示の言語だけ日本語にする（文言は values-ja、フォントはまわるサンズになる）

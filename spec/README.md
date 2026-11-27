@@ -86,11 +86,28 @@ Web / Android / iOS で共通の決まり。見た目の値は `tokens/tokens.js
 | チェック・ラジオ | iOS には標準のチェックボックスがない（一覧の ✓） | 四角のチェック、丸のラジオ | M3 の形のまま、色は文字色。行の左に置き、行のどこを押しても選べる | M3 Checkbox / RadioButton |
 | 一覧の行 | まとまりのカード、右に値と › | 一覧の行（56/72） | 設定アプリのカード（外側 20・内側 4・隙間 2）に、iOS の「値と ›」とフッターの説明を足す。左のアイコンは線のまま 24。まとまりの見出しは小さい文字でカードの上 | PlainRow / SwitchRow / CheckRow / RadioRow / RowValue / SectionLabel / SectionFooter |
 | チップ | 部品はない（絞り込みはボタンを青く塗る、上に All / Missed の切り替え） | 高さ 32・角 8。選ぶと塗り＋✓、選んでいないと枠線。入力済みの札は右に × | M3 の形と動き（✓ が出る・波紋）で、形はボタンとそろえたカプセル、高さ 32。枠線なし：選んでいない＝灰色の塗り（fill）、選んだ＝文字色の塗り（ink）に ✓。入力済みの札は灰色の塗りに ×。横に並べてはみ出したら横スクロール | MawaruFilterChip / MawaruInputChip（M3 FilterChip / InputChip） |
-| バッジ | アイコンの右上に赤い丸と白い数字 | 点 6・数字入り 16、エラーの赤 | 大きさと置き方は M3。色はアクセントの青（赤は削除だけ）、数字は panel 色。0 なら出さない、100 以上は 99+。読み上げに数を入れる | MawaruBadgedIcon（M3 BadgedBox / Badge） |
+| バッジ | アイコンの右上に赤い丸と白い数字 | 点 6・数字入り 16、エラーの赤 | 大きさは M3。置き方は iOS：数字は左端がアイコンの右端から 6 内側・下端がアイコンの上端から 8 下（ほぼ外の右上）、点は右上の角に中心。M3 の BadgedBox は重なりすぎるので使わない。色はアクセントの青（赤は削除だけ）、数字は panel 色。0 なら出さない、100 以上は 99+。読み上げに数を入れる | MawaruBadgedIcon（M3 BadgedBox / Badge） |
 | 切り替えタブ | 灰色の溝に明るい札が乗ってすべる。なぞって移せる | 枠線で区切ったボタンの列、選ぶと塗り＋✓、高さ 40 | 見た目は iOS：溝＝fill、札＝thumb（ライト白・ダーク #5E5E5E）、枠線と ✓ なし。高さ 40・内側 3。札は spatial のバネ。なぞって移せて、区切りをまたぐたびに SegmentFrequentTick。タップは札の形の波紋、触覚なし | MawaruSegmented（自前。中身は selectable + 横ドラッグ） |
 | スライダー | 細い溝に白い丸いつまみ | 太い溝 16・縦長のつまみ 4×44、押すと細くなる、終点の点 | 形と動きは M3 Expressive（Pixel の明るさと同じ）。色はつまみと入っている側＝ink、残り＝track。段のあるものは段をまたぐたびに SegmentFrequentTick | MawaruSlider（M3 Slider） |
 | 読み込み | 灰色の放射状のくるくる、細い横棒、ボタンの中のくるくる | 伸び縮みする弧、隙間と終点の点のある横棒、波打つ版 | M3 の弧（inkSub、32／小 20）と横棒（ink と track、終点の点なし）。波打つ版は使わない。ボタンは loading でアイコンの位置にくるくる。引っぱって更新は M3 の PullToRefresh（面は raised、弧は ink） | MawaruSpinner / MawaruProgressBar / MawaruButton(loading) / PullToRefreshBox |
 | 空・エラーの状態 | ContentUnavailableView（アイコン・太字の見出し・説明・ボタン） | 標準なし | iOS の形：アイコン 48（線、inkSub）・見出し（titleMedium）・説明（inkSub）・小さい副ボタン1つ。エラーも同じ形で赤は使わない | MawaruEmptyState |
+
+## 5.6 ピッカー（選ぶ部品）
+
+iOS 26 と Material 3 Expressive の公式の画像を並べて決めた（見比べ：https://claude.ai/artifact/LCN8wpiJtoCBs7uaRi5GKt）。器はキットのメニューとシート、中身の操作は Android 標準。
+
+| 部品 | iOS 26 | Material 3 Expressive | まわるの決め | 中身 |
+|---|---|---|---|---|
+| 選ぶ（3〜7個） | ポップアップボタン（値 ⇅、メニューに ✓） | Exposed dropdown（欄の下にメニュー） | 一覧の行（右に「値 ⇅」）か入力欄の形。押すとキットのメニュー（値に重ねて開く・押したまま滑らせて選べる）。今の値の項目の右に ✓。8個以上は長い一覧へ | SelectRow / SelectField / SelectMenu |
+| 長い一覧 | 次の画面の一覧に ✓ | 設定アプリのラジオのダイアログ | 行に「値 ›」→ シートの中にラジオの行。選んだらすぐ閉じる（確定なし）。9個以上は2段のシート、16個以上は上に検索欄 | ListPickerRow / ListPickerSheet |
+| 日付 | Compact のピル → カレンダー | DatePicker（見出し・Cancel/OK） | 行の右に値のピル → シートに M3 の DatePicker（月の横スワイプ・年の一覧・キーボード入力は標準）。見出しと Cancel/OK は外し、シートの × と ✓。選んだ日は文字色の丸、今日は輪。青は使わない | ValuePill / DatePickerSheet |
+| 期間 | 標準なし | DateRangePicker | M3 の DateRangePicker を2段のシートに。ヘッダーの中央に期間、✓ は両方決まってから。帯は fill | DateRangePickerSheet |
+| 時刻 | ホイール | 文字盤＋キーボード入力 | 行の右に値のピル → シートに M3 の TimePicker（文字盤）。下のボタンで数字を打つ形に切り替え | TimePickerSheet |
+| ホイール | Picker（wheel） | 標準なし | 5行、真ん中に fill の角丸の帯（全部の列をまたぐ）。上下の行ほど淡い文字色で小さく（見えている行はすべて文字の比 4.5 以上）。吸い付きは Compose 標準のスナップ、行をまたぐと軽い触覚（SegmentFrequentTick）。時・分は一周できる。読み上げでは列が1つの調整できる値 | MawaruWheels / WheelColumn |
+| ステッパー | Stepper（− ＋ のカプセル） | 標準なし | 値の文字と、つながったボタングループの − ＋（44）。長押しで連続、端で無効。触覚なし | MawaruStepper |
+
+- 切り替え（セグメント）は基本部品の MawaruSegmented を使う
+- 色ピッカーは入れない（iOS にしかなく、使い道がまだない）
 
 ## 6. 動き
 - 位置・大きさ：spatial（減衰 0.9、少し弾む）

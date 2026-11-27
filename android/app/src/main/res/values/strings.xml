@@ -171,4 +171,91 @@
     <string name="language_system">System default</string>
     <string name="language_footer">Fonts switch with the language: Allo for English, Mawaru Sans for Japanese. You can also change this in Android Settings → Apps → まわる UI Kit → Language.</string>
     <string name="language_needs_13">Needs Android 13 or later</string>
+    <string name="search">Search</string>
+    <string name="no_results">No results</string>
+    <string name="select_dates">Select dates</string>
+    <string name="use_dial">Use dial</string>
+    <string name="type_time">Type time</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="decrease">Decrease %1$s</string>
+    <string name="increase">Increase %1$s</string>
+    <string name="pickers">Pickers</string>
+    <string name="pickers_supporting">Choose, long lists, date, time, wheel, stepper</string>
+    <string name="more_section">More</string>
+    <string name="choose_one">Choose one</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_date_modified">Date modified</string>
+    <string name="sort_size">Size</string>
+    <string name="sort_kind">Kind</string>
+    <string name="repeat_never">Never</string>
+    <string name="repeat_daily">Every day</string>
+    <string name="repeat_weekly">Every week</string>
+    <string name="repeat_monthly">Every month</string>
+    <string name="repeat_yearly">Every year</string>
+    <string name="repeat">Repeat</string>
+    <string name="choose_footer">Up to 7 options. Opens the menu over the value, with a check on the current one. Press and slide to pick in one go.</string>
+    <string name="long_lists">Long lists</string>
+    <string name="time_zone">Time zone</string>
+    <string name="long_lists_footer">8 or more options open a sheet. Picking closes it. Long lists get a search field.</string>
+    <string name="date_and_time">Date and time</string>
+    <string name="date">Date</string>
+    <string name="time">Time</string>
+    <string name="trip">Trip</string>
+    <string name="date_footer">Calendar and clock are Android’s own. The sheet’s × and ✓ replace Cancel and OK.</string>
+    <string name="wheel">Wheel</string>
+    <string name="wheel_hours">%1$d h</string>
+    <string name="wheel_minutes">%1$s min</string>
+    <string name="hours">Hours</string>
+    <string name="minutes">Minutes</string>
+    <string name="wheel_footer">Duration: %1$d h %2$s min. Each row you pass gives a light tick.</string>
+    <string name="stepper">Stepper</string>
+    <string name="guests">Guests</string>
+    <string name="guests_label">guests</string>
+    <string name="rooms">Rooms</string>
+    <string name="rooms_label">rooms</string>
+    <string name="stepper_footer">Hold − or + to keep counting. The button turns off at the limit.</string>
+    <string-array name="sample_languages">
+        <item>Arabic</item>
+        <item>Chinese (Simplified)</item>
+        <item>Chinese (Traditional)</item>
+        <item>Danish</item>
+        <item>Dutch</item>
+        <item>English (UK)</item>
+        <item>English (US)</item>
+        <item>Finnish</item>
+        <item>French</item>
+        <item>German</item>
+        <item>Hindi</item>
+        <item>Indonesian</item>
+        <item>Italian</item>
+        <item>Japanese</item>
+        <item>Korean</item>
+        <item>Norwegian</item>
+        <item>Polish</item>
+        <item>Portuguese</item>
+        <item>Spanish</item>
+        <item>Swedish</item>
+        <item>Thai</item>
+        <item>Turkish</item>
+        <item>Vietnamese</item>
+    </string-array>
+    <string-array name="sample_time_zones">
+        <item>Honolulu</item>
+        <item>Los Angeles</item>
+        <item>Denver</item>
+        <item>Chicago</item>
+        <item>New York</item>
+        <item>São Paulo</item>
+        <item>London</item>
+        <item>Paris</item>
+        <item>Cairo</item>
+        <item>Dubai</item>
+        <item>Delhi</item>
+        <item>Bangkok</item>
+        <item>Singapore</item>
+        <item>Tokyo</item>
+        <item>Sydney</item>
+    </string-array>
 </resources>

@@ -171,4 +171,91 @@
     <string name="language_system">システムの言語</string>
     <string name="language_footer">言語に合わせてフォントも切り替わります（英語は Allo、日本語はまわるサンズ）。Android の設定 → アプリ → まわる UI Kit → 言語 からも変えられます。</string>
     <string name="language_needs_13">Android 13 以降で使えます</string>
+    <string name="search">検索</string>
+    <string name="no_results">見つかりません</string>
+    <string name="select_dates">日付を選ぶ</string>
+    <string name="use_dial">文字盤で選ぶ</string>
+    <string name="type_time">時刻を入力</string>
+    <string name="next">次へ</string>
+    <string name="previous">前へ</string>
+    <string name="decrease">%1$s を減らす</string>
+    <string name="increase">%1$s を増やす</string>
+    <string name="pickers">ピッカー</string>
+    <string name="pickers_supporting">選ぶ・長い一覧・日付・時刻・ホイール・ステッパー</string>
+    <string name="more_section">ほかの部品</string>
+    <string name="choose_one">ひとつ選ぶ</string>
+    <string name="sort_by">並べ替え</string>
+    <string name="sort_name">名前</string>
+    <string name="sort_date_modified">変更日</string>
+    <string name="sort_size">サイズ</string>
+    <string name="sort_kind">種類</string>
+    <string name="repeat_never">しない</string>
+    <string name="repeat_daily">毎日</string>
+    <string name="repeat_weekly">毎週</string>
+    <string name="repeat_monthly">毎月</string>
+    <string name="repeat_yearly">毎年</string>
+    <string name="repeat">繰り返し</string>
+    <string name="choose_footer">7個まで。値の上にメニューが開き、今の値にチェックが付きます。押したまま滑らせると一度で選べます。</string>
+    <string name="long_lists">長い一覧</string>
+    <string name="time_zone">タイムゾーン</string>
+    <string name="long_lists_footer">8個以上はシートで開きます。選ぶと閉じます。長い一覧には検索欄が付きます。</string>
+    <string name="date_and_time">日付と時刻</string>
+    <string name="date">日付</string>
+    <string name="time">時刻</string>
+    <string name="trip">旅行</string>
+    <string name="date_footer">カレンダーと時計は Android 標準のまま。キャンセルと OK の代わりに、シートの × と ✓ を使います。</string>
+    <string name="wheel">ホイール</string>
+    <string name="wheel_hours">%1$d 時間</string>
+    <string name="wheel_minutes">%1$s 分</string>
+    <string name="hours">時間</string>
+    <string name="minutes">分</string>
+    <string name="wheel_footer">長さ：%1$d 時間 %2$s 分。1行進むごとに軽く振動します。</string>
+    <string name="stepper">ステッパー</string>
+    <string name="guests">人数</string>
+    <string name="guests_label">人数</string>
+    <string name="rooms">部屋数</string>
+    <string name="rooms_label">部屋数</string>
+    <string name="stepper_footer">− や ＋ を長押しすると続けて数えます。上限・下限でボタンが押せなくなります。</string>
+    <string-array name="sample_languages">
+        <item>アラビア語</item>
+        <item>中国語（簡体字）</item>
+        <item>中国語（繁体字）</item>
+        <item>デンマーク語</item>
+        <item>オランダ語</item>
+        <item>英語（イギリス）</item>
+        <item>英語（アメリカ）</item>
+        <item>フィンランド語</item>
+        <item>フランス語</item>
+        <item>ドイツ語</item>
+        <item>ヒンディー語</item>
+        <item>インドネシア語</item>
+        <item>イタリア語</item>
+        <item>日本語</item>
+        <item>韓国語</item>
+        <item>ノルウェー語</item>
+        <item>ポーランド語</item>
+        <item>ポルトガル語</item>
+        <item>スペイン語</item>
+        <item>スウェーデン語</item>
+        <item>タイ語</item>
+        <item>トルコ語</item>
+        <item>ベトナム語</item>
+    </string-array>
+    <string-array name="sample_time_zones">
+        <item>ホノルル</item>
+        <item>ロサンゼルス</item>
+        <item>デンバー</item>
+        <item>シカゴ</item>
+        <item>ニューヨーク</item>
+        <item>サンパウロ</item>
+        <item>ロンドン</item>
+        <item>パリ</item>
+        <item>カイロ</item>
+        <item>ドバイ</item>
+        <item>デリー</item>
+        <item>バンコク</item>
+        <item>シンガポール</item>
+        <item>東京</item>
+        <item>シドニー</item>
+    </string-array>
 </resources>

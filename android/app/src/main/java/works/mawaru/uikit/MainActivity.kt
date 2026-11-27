@@ -21,11 +21,13 @@ import works.mawaru.uikit.theme.MawaruTheme
 import works.mawaru.uikit.ui.EditorScreen
 import works.mawaru.uikit.ui.HomeScreen
 import works.mawaru.uikit.ui.PageScreen
+import works.mawaru.uikit.ui.PickersScreen
 
 private object Routes {
     const val Home = "home"
     const val Page = "page"
     const val Editor = "editor"
+    const val Pickers = "pickers"
 }
 
 /*
@@ -65,6 +67,7 @@ class MainActivity : ComponentActivity() {
                             HomeScreen(
                                 onOpenPage = { nav.navigate(Routes.Page) },
                                 onOpenEditor = { nav.navigate(Routes.Editor) },
+                                onOpenPickers = { nav.navigate(Routes.Pickers) },
                                 useAllo = useAllo,
                                 onToggleFont = { useAllo = !useAllo },
                             )
@@ -72,6 +75,9 @@ class MainActivity : ComponentActivity() {
                     }
                     composable(Routes.Page) {
                         Box(with(T) { pageSurface() }) { PageScreen(onBack = { nav.popBackStack() }) }
+                    }
+                    composable(Routes.Pickers) {
+                        Box(with(T) { pageSurface() }) { PickersScreen(onBack = { nav.popBackStack() }) }
                     }
                     composable(
                         Routes.Editor,

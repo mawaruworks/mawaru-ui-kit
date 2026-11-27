@@ -63,7 +63,7 @@ import androidx.compose.ui.res.stringResource
 /** Components タブ：基本部品（ボタン・入力欄・切り替え・チップ・バッジ・切り替えタブ・スライダー・読み込み・空の状態・一覧の行）の見本 */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startAt: Int = 0) {
+fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startAt: Int = 0, onOpenPickers: () -> Unit = {}) {
     // startAt / startAtEnd は色の検査（ContrastTest）で途中や下の方を描くため
     val list = rememberLazyListState(initialFirstVisibleItemIndex = if (startAtEnd) 999 else startAt)
     val scope = rememberCoroutineScope()
@@ -289,6 +289,10 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
         item { Gapped { PlainRow(stringResource(R.string.text_size), leading = { RowIcon(MawaruIcons.Typography) }, trailing = { RowValue(sizes[size]) }, shape = groupShape(1, 3), onClick = {}) } }
         item { Gapped { PlainRow(stringResource(R.string.about), supporting = stringResource(R.string.version, "0.1"), leading = { RowIcon(MawaruIcons.Info) }, trailing = { RowValue(null) }, shape = groupShape(2, 3), onClick = {}) } }
         item { SectionFooter(stringResource(R.string.list_rows_footer)) }
+
+        // ---------- ピッカー（別のページ：ui/PickersScreen.kt） ----------
+        item { SectionLabel(stringResource(R.string.more_section)) }
+        item { PlainRow(stringResource(R.string.pickers), supporting = stringResource(R.string.pickers_supporting), trailing = { RowValue(null) }, shape = groupShape(0, 1), onClick = onOpenPickers) }
     }
     }
 }

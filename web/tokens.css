@@ -24,6 +24,7 @@
   --mw-radius-dialog: 28px;
   --mw-radius-menu: 24px;
   --mw-radius-menuItem: 16px;
+  --mw-radius-wheelBand: 12px;
   --mw-radius-toast: 16px;
   --mw-radius-field: 24px;
   --mw-radius-row: 16px;
@@ -54,6 +55,8 @@
   --mw-menu-width: 250px;
   --mw-menu-item-height: 48px;
   --mw-menu-group-gap: 8px;
+  --mw-wheel-row: 40px;
+  --mw-pill: 34px;
   --mw-group-gap: 2px;
   --mw-row-height: 56px;
   --mw-row-height-two-line: 72px;
@@ -77,6 +80,8 @@
   --mw-empty-icon: 48px;
   --mw-spinner: 32px;
   --mw-spinner-small: 20px;
+  --mw-badge-inset: 6px;
+  --mw-badge-drop: 8px;
   --mw-font: "Noto Sans JP", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: 0.48; } }
