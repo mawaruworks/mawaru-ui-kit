@@ -232,11 +232,11 @@ fun MawaruMenu(
             items.forEachIndexed { i, item ->
                 if (item.startsGroup && i > 0) {
                     if (dividers) {
-                        // まとまりの境目に細い区切り線（iOS と同じ：上下に少し隙間、左右は行の文字にそろえて内側から）
+                        // まとまりの境目に細い区切り線（iOS と同じ：上下に 8 ずつ隙間、左右は行の文字にそろえて内側から）
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.xs)
+                                .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.s)
                                 .height(0.5.dp)
                                 .background(Mw.colors.ink.copy(alpha = 0.12f)),
                         )

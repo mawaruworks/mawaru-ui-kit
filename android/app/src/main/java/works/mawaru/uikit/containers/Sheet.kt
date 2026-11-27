@@ -316,7 +316,9 @@ fun <T> MawaruSheet(
                 offset = floating,
             )
         },
-        modifier = if (detents) Modifier else Modifier.padding(start = inset, end = inset, bottom = inset),
+        // 段のあるシートは iOS と同じく一番上までは行かず、ステータスバーの下に少し隙間を残して止まる
+        // （奥へ下がった後ろのページの頭がのぞく）。上に透明な余白を足して、そのぶん見える面を短くする
+        modifier = if (detents) Modifier.padding(top = MawaruTokens.Layout.backdropPeek) else Modifier.padding(start = inset, end = inset, bottom = inset),
         containerColor = Mw.colors.raised,
         contentColor = Mw.colors.ink,
         tonalElevation = 0.dp,
