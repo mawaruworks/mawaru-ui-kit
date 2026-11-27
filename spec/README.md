@@ -88,7 +88,7 @@ Web / Android / iOS で共通の決まり。見た目の値は `tokens/tokens.js
 | チップ | 部品はない（絞り込みはボタンを青く塗る、上に All / Missed の切り替え） | 高さ 32・角 8。選ぶと塗り＋✓、選んでいないと枠線。入力済みの札は右に × | M3 の形と動き（✓ が出る・波紋）で、形はボタンとそろえたカプセル、高さ 32。枠線なし：選んでいない＝灰色の塗り（fill）、選んだ＝文字色の塗り（ink）に ✓。入力済みの札は灰色の塗りに ×。横に並べてはみ出したら横スクロール | MawaruFilterChip / MawaruInputChip（M3 FilterChip / InputChip） |
 | バッジ | アイコンの右上に赤い丸と白い数字 | 点 6・数字入り 16、エラーの赤 | 大きさは M3。置き方は iOS：数字は左端がアイコンの右端から 6 内側・下端がアイコンの上端から 8 下（ほぼ外の右上）、点は右上の角に中心。M3 の BadgedBox は重なりすぎるので使わない。色はアクセントの青（赤は削除だけ）、数字は panel 色。0 なら出さない、100 以上は 99+。読み上げに数を入れる | MawaruBadgedIcon（M3 BadgedBox / Badge） |
 | 切り替えタブ | 灰色の溝に明るい札が乗ってすべる。なぞって移せる | 枠線で区切ったボタンの列、選ぶと塗り＋✓、高さ 40 | 見た目は iOS：溝＝fill、札＝thumb（ライト白・ダーク #5E5E5E）、枠線と ✓ なし。高さ 40・内側 3。札は spatial のバネ。なぞって移せて、区切りをまたぐたびに SegmentFrequentTick。タップは札の形の波紋、触覚なし | MawaruSegmented（自前。中身は selectable + 横ドラッグ） |
-| スライダー | 細い溝に白い丸いつまみ | 太い溝 16・縦長のつまみ 4×44、押すと細くなる、終点の点 | 形と動きは M3 Expressive（Pixel の明るさと同じ）。色はつまみと入っている側＝ink、残り＝track。段のあるものは段をまたぐたびに SegmentFrequentTick | MawaruSlider（M3 Slider） |
+| スライダー | 細い溝に白い丸いつまみ | 太い溝 16・縦長のつまみ 4×44、押すと細くなる、終点の点 | 形と動きは M3 Expressive（Pixel の明るさと同じ）。色はつまみと入っている側＝ink、残り＝track。目盛りの点と終点の点は描かない（段で止まる見た目と触覚で伝える。2026-11-27 Kinari）。段のあるものは段をまたぐたびに SegmentFrequentTick。範囲選択（つまみ2つ）も同じ決め | MawaruSlider / MawaruRangeSlider（M3 Slider / RangeSlider） |
 | 読み込み | 灰色の放射状のくるくる、細い横棒、ボタンの中のくるくる | 伸び縮みする弧、隙間と終点の点のある横棒、波打つ版 | M3 の弧（inkSub、32／小 20）と横棒（ink と track、終点の点なし）。波打つ版は使わない。ボタンは loading でアイコンの位置にくるくる。引っぱって更新は M3 の PullToRefresh（面は raised、弧は ink） | MawaruSpinner / MawaruProgressBar / MawaruButton(loading) / PullToRefreshBox |
 | 空・エラーの状態 | ContentUnavailableView（アイコン・太字の見出し・説明・ボタン） | 標準なし | iOS の形：アイコン 48（線、inkSub）・見出し（titleMedium）・説明（inkSub）・小さい副ボタン1つ。エラーも同じ形で赤は使わない | MawaruEmptyState |
 

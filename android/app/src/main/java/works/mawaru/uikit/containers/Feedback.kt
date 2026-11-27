@@ -11,7 +11,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,16 +38,43 @@ import works.mawaru.uikit.theme.Mw
 /*
  * スライダー・読み込み表示・空の状態。iOS 26 と Material 3 Expressive を見比べて決めた（spec/README.md の「5.5 基本部品」）。
  *   スライダー … 形と動きは M3 Expressive のまま（太い溝・縦長のつまみ・押すと細くなる。Pixel の明るさと同じ）。
- *                色だけ静かに：つまみと入っている側は文字色、残りは灰色の溝。段のあるものは段をまたぐたびに軽い触覚
+ *                色だけ静かに：つまみと入っている側は文字色、残りは灰色の溝。目盛りと終点の点は描かない。
+ *                段のあるものは段をまたぐたびに軽い触覚。範囲選択（つまみ2つ）も同じ決め
  *   読み込み   … M3 の弧のくるくると横棒（波打つ版は使わない）。くるくるは補足の文字色、横棒は文字色と灰色の溝
  *   空の状態   … Android に標準がないので iOS の ContentUnavailableView の形：アイコン 48・太字の見出し・説明・副ボタン1つ。
  *                エラーも同じ形で、赤は使わない（削除ではないので）
  */
 
+/** スライダーの色（つまみと入っている側は文字色、残りは灰色の溝）。点は描かないので点の色は透明 */
+@Composable
+private fun mawaruSliderColors(): SliderColors {
+    val c = Mw.colors
+    return SliderDefaults.colors(
+        thumbColor = c.ink,
+        activeTrackColor = c.ink,
+        inactiveTrackColor = c.track,
+        activeTickColor = Color.Transparent,
+        inactiveTickColor = Color.Transparent,
+        disabledThumbColor = c.inkFaint,
+        disabledActiveTrackColor = c.inkFaint,
+        disabledInactiveTrackColor = c.fill,
+        disabledActiveTickColor = Color.Transparent,
+        disabledInactiveTickColor = Color.Transparent,
+    )
+}
+
+/** 段の番号（0〜steps+1）。段なしなら 0 のまま */
+private fun stepIndex(v: Float, range: ClosedFloatingPointRange<Float>, steps: Int): Int {
+    val span = range.endInclusive - range.start
+    return if (steps <= 0 || span == 0f) 0 else (((v - range.start) / span) * (steps + 1)).roundToInt()
+}
+
 /**
  * スライダー。steps は「両端のあいだの段の数」（M3 と同じ数え方。0 なら段なし）。
+ * 途中の目盛りの点と、終点の点は描かない（Kinari の決め：段で止まる見た目と触覚で伝わる）。
  * 段があるときは段をまたぐたびに SegmentFrequentTick の軽い触覚（Pixel の音量・明るさの段と同じ手応え）。
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MawaruSlider(
     value: Float,
@@ -55,17 +85,15 @@ fun MawaruSlider(
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
 ) {
-    val c = Mw.colors
     val haptics = LocalHapticFeedback.current
-    val span = valueRange.endInclusive - valueRange.start
-    fun stepOf(v: Float) = if (span == 0f) 0 else (((v - valueRange.start) / span) * (steps + 1)).roundToInt()
-    var lastStep by remember { mutableIntStateOf(stepOf(value)) }
+    var lastStep by remember { mutableIntStateOf(stepIndex(value, valueRange, steps)) }
     val currentChange by rememberUpdatedState(onValueChange)
+    val colors = mawaruSliderColors()
     Slider(
         value = value,
         onValueChange = { v ->
             if (steps > 0) {
-                val s = stepOf(v)
+                val s = stepIndex(v, valueRange, steps)
                 if (s != lastStep) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
                     lastStep = s
@@ -78,18 +106,68 @@ fun MawaruSlider(
         valueRange = valueRange,
         steps = steps,
         onValueChangeFinished = onValueChangeFinished,
-        colors = SliderDefaults.colors(
-            thumbColor = c.ink,
-            activeTrackColor = c.ink,
-            inactiveTrackColor = c.track,
-            activeTickColor = c.panel,
-            inactiveTickColor = c.ink,
-            disabledThumbColor = c.inkFaint,
-            disabledActiveTrackColor = c.inkFaint,
-            disabledInactiveTrackColor = c.fill,
-            disabledActiveTickColor = c.fill,
-            disabledInactiveTickColor = c.inkFaint,
-        ),
+        colors = colors,
+        track = { state ->
+            SliderDefaults.Track(
+                sliderState = state,
+                enabled = enabled,
+                colors = colors,
+                drawStopIndicator = null,
+                drawTick = { _, _ -> },
+            )
+        },
+    )
+}
+
+/**
+ * 範囲選択のスライダー（つまみが2つ）。中身は M3 の RangeSlider で、見た目と触覚の決めは MawaruSlider と同じ：
+ * 点は描かない、段があるときはどちらかのつまみが段をまたぐたびに軽い触覚。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MawaruRangeSlider(
+    value: ClosedFloatingPointRange<Float>,
+    onValueChange: (ClosedFloatingPointRange<Float>) -> Unit,
+    modifier: Modifier = Modifier,
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    steps: Int = 0,
+    enabled: Boolean = true,
+    onValueChangeFinished: (() -> Unit)? = null,
+) {
+    val haptics = LocalHapticFeedback.current
+    var lastStart by remember { mutableIntStateOf(stepIndex(value.start, valueRange, steps)) }
+    var lastEnd by remember { mutableIntStateOf(stepIndex(value.endInclusive, valueRange, steps)) }
+    val currentChange by rememberUpdatedState(onValueChange)
+    val colors = mawaruSliderColors()
+    RangeSlider(
+        value = value,
+        onValueChange = { r ->
+            if (steps > 0) {
+                val s = stepIndex(r.start, valueRange, steps)
+                val e = stepIndex(r.endInclusive, valueRange, steps)
+                if (s != lastStart || e != lastEnd) {
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                    lastStart = s
+                    lastEnd = e
+                }
+            }
+            currentChange(r)
+        },
+        modifier = modifier,
+        enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        onValueChangeFinished = onValueChangeFinished,
+        colors = colors,
+        track = { state ->
+            SliderDefaults.Track(
+                rangeSliderState = state,
+                enabled = enabled,
+                colors = colors,
+                drawStopIndicator = null,
+                drawTick = { _, _ -> },
+            )
+        },
     )
 }
 
