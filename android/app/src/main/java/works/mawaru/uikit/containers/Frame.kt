@@ -17,6 +17,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -61,6 +64,9 @@ fun MawaruFrame(
     SideEffect { if (state.heightOffsetLimit != -largePx) state.heightOffsetLimit = -largePx }
     // 0 = 大きいタイトルが出ている、1 = 縮みきった
     val collapsed = { if (title == null) 1f else state.collapsedFraction }
+    // 見えないとき（透明）は文字そのものを置かない（読み上げや文字の検査に、見えない文字が混ざらないように）
+    val showSmall by remember(title) { derivedStateOf { title != null && collapsed() > 0.5f } }
+    val showLarge by remember(title) { derivedStateOf { title != null && collapsed() < 0.6f } }
 
     Column(
         modifier
@@ -76,7 +82,7 @@ fun MawaruFrame(
                 verticalAlignment = Alignment.CenterVertically,
                 content = topBar,
             )
-            if (title != null) {
+            if (title != null && showSmall) {
                 // 縮みきる手前（後半）で、左上のアイコンの横に小さいタイトルが現れる
                 Text(
                     title,
@@ -104,7 +110,7 @@ fun MawaruFrame(
                     .clipToBounds(),
             ) {
                 Box(Modifier.fillMaxWidth().height(L.largeTitleHeight)) {
-                    Text(
+                    if (showLarge) Text(
                         title,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontSize = MawaruTokens.Type.displaySize,
