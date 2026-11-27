@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
@@ -74,8 +75,8 @@ private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
  * 下部のタブ：Claude の Android アプリ（動画の分析）と同じ見た目と動き。
  *
  * 見た目（寸法は tokens.json の layout）
- *   - タブは画面幅いっぱいに均等割りせず、中心の間隔 82dp で中央に寄せて並べる
- *   - 選んでいるタブには 68×43dp の太いピルの印。アイコンは 24dp、選んでいると塗りの形
+ *   - タブの中心は、バーの幅をタブの数 + 1 に等分した境目（4 つなら 1/5・2/5・3/5・4/5）。動画の 412dp 幅では 82dp 間隔
+ *   - 選んでいるタブには 68×44dp の太いピルの印。アイコンは 24dp、選んでいると塗りの形
  *   - 名前は普段は出さない
  * タップ
  *   - 指が触れると印の中に Android 標準の波紋。新しいタブの印は中央から広がり（幅 40%→100%、約 90ms）、
@@ -101,7 +102,6 @@ fun MawaruDock(
     val select by rememberUpdatedState(onSelect)
     val current by rememberUpdatedState(selected)
 
-    val spacingPx = with(density) { L.dockTabSpacing.toPx() }
     val half = with(density) { L.dockIndicatorWidth.toPx() } / 2f
     val indH = with(density) { L.dockIndicatorHeight.toPx() }
     val padPx = with(density) { L.dockPadding.toPx() }
@@ -110,8 +110,9 @@ fun MawaruDock(
     val moveSlopPx = with(density) { 3.dp.toPx() }
 
     var barWidth by remember { mutableFloatStateOf(0f) }
-    // 各タブの中心（このバーの左端からの横位置）。中央寄せで等間隔なので計算で決まる
-    fun center(i: Int): Float = (barWidth - spacingPx * tabs.size) / 2f + spacingPx * (i + 0.5f)
+    // 各タブの中心（このバーの左端からの横位置）。バーの幅をタブの数 + 1 に等分した境目に置く
+    // （4 つなら幅の 1/5・2/5・3/5・4/5。動画の 412dp 幅ではちょうど 82dp 間隔になる）
+    fun center(i: Int): Float = barWidth * (i + 1) / (tabs.size + 1)
     fun nearest(x: Float): Int = tabs.indices.minByOrNull { abs(center(it) - x) } ?: 0
 
     var scrubbing by remember { mutableStateOf(false) }
@@ -242,6 +243,8 @@ fun MawaruDock(
             )
         }
 
+        // タブ1つ分の幅：バーの幅をタブの数 + 1 に等分した幅。中央寄せで並べると、中心が等分の境目に来る
+        val slot = with(density) { (barWidth / (tabs.size + 1)).toDp() }
         Row(
             Modifier
                 .fillMaxWidth()
@@ -255,6 +258,7 @@ fun MawaruDock(
                     selected = i == shown,
                     showIndicator = !overlay,
                     fast = scrubbing,
+                    width = slot,
                     onClick = { select(i) },
                 )
             }
@@ -294,6 +298,7 @@ private fun DockItem(
     selected: Boolean,
     showIndicator: Boolean,
     fast: Boolean,
+    width: Dp,
     onClick: () -> Unit,
 ) {
     val L = MawaruTokens.Layout
@@ -315,7 +320,7 @@ private fun DockItem(
     )
     Box(
         Modifier
-            .width(L.dockTabSpacing)
+            .width(width)
             .height(L.dockIndicatorHeight)
             .selectable(
                 selected = selected,
