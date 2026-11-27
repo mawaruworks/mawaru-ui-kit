@@ -38,6 +38,7 @@ import works.mawaru.uikit.containers.PushDrawer
 import works.mawaru.uikit.containers.rememberSheetNav
 import works.mawaru.uikit.theme.MawaruTheme
 import works.mawaru.uikit.theme.Mw
+import works.mawaru.uikit.ui.ComponentsTab
 import works.mawaru.uikit.ui.EditorScreen
 import works.mawaru.uikit.ui.HomeScreen
 import works.mawaru.uikit.ui.PageScreen
@@ -62,7 +63,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         /** 普通の文字に求める最低限の比。無効な部品の文字は対象外 */
         const val MIN_RATIO = 4.5
 
-        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar")
+        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2")
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}")
@@ -110,6 +111,9 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
                     onSelect = {},
                 )
             }
+            // 基本部品の見本（上半分と、下までスクロールした下半分）
+            "components" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}) }
+            "components2" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAtEnd = true) }
             "snackbar" -> Box(Modifier.fillMaxSize()) {
                 val state = remember { SnackbarHostState() }
                 LaunchedEffect(Unit) { state.showSnackbar("Note deleted", actionLabel = "Undo", duration = SnackbarDuration.Indefinite) }

@@ -6,6 +6,7 @@
   --mw-card: light-dark(#FFFFFF, #393939);
   --mw-raised: light-dark(#FFFFFF, #2A2A2A);
   --mw-fill: light-dark(#E3E3E3, #353535);
+  --mw-track: light-dark(#C7C7C7, #5E5E5E);
   --mw-ink: light-dark(#1F1F1F, #E2E2E2);
   --mw-ink-sub: light-dark(#474747, #C6C6C6);
   --mw-ink-faint: light-dark(#8F8F8F, #8E8E8E);
@@ -62,6 +63,12 @@
   --mw-dock-padding: 8px;
   --mw-backdrop-peek: 12px;
   --mw-large-title-height: 88px;
+  --mw-button-small: 32px;
+  --mw-button-medium: 44px;
+  --mw-button-large: 52px;
+  --mw-field-height: 52px;
+  --mw-button-icon: 20px;
+  --mw-field-border: 2px;
   --mw-font: "Noto Sans JP", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: 0.48; } }

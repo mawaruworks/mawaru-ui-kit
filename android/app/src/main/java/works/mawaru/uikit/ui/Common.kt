@@ -29,6 +29,9 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import works.mawaru.uikit.containers.DockTab
+import works.mawaru.uikit.containers.MawaruCheckbox
+import works.mawaru.uikit.containers.MawaruRadio
+import works.mawaru.uikit.containers.MawaruSwitch
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
@@ -174,4 +177,97 @@ fun PlainRow(
         }
         if (trailing != null) trailing()
     }
+}
+
+/* ---------- 一覧の行の部品（Pixel の設定アプリ＋iOS の「値と ›」） ---------- */
+
+/** まとまりの見出し。設定アプリと同じく、小さめの文字でカードの上に置く */
+@Composable
+fun SectionLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = Mw.colors.inkSub,
+        modifier = Modifier.padding(
+            start = MawaruTokens.Space.l + MawaruTokens.Space.xs,
+            end = MawaruTokens.Space.l,
+            top = MawaruTokens.Space.l,
+            bottom = MawaruTokens.Space.s,
+        ),
+    )
+}
+
+/** まとまりの下の説明（iOS のフッター）。カードの下に小さく置く */
+@Composable
+fun SectionFooter(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = Mw.colors.inkSub,
+        modifier = Modifier.padding(
+            start = MawaruTokens.Space.l + MawaruTokens.Space.xs,
+            end = MawaruTokens.Space.l,
+            top = MawaruTokens.Space.s,
+        ),
+    )
+}
+
+/** 行の左のアイコン（設定アプリと同じく、線のアイコンをそのまま 24 で） */
+@Composable
+fun RowIcon(icon: ImageVector) {
+    Icon(icon, contentDescription = null, tint = Mw.colors.ink, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+}
+
+/** 行の右：今の値と ›（iOS の設定と同じ。押すと次の画面かシートで選び直す） */
+@Composable
+fun RowValue(value: String?, chevron: Boolean = true) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.xs)) {
+        if (value != null) Text(value, style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkSub, maxLines = 1)
+        if (chevron) Icon(MawaruIcons.ChevronRight, contentDescription = null, tint = Mw.colors.inkFaint)
+    }
+}
+
+/** スイッチの行。行のどこを押しても切り替わる（設定アプリと同じ） */
+@Composable
+fun SwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    supporting: String? = null,
+    icon: ImageVector? = null,
+    shape: Shape? = null,
+    enabled: Boolean = true,
+) {
+    PlainRow(
+        title = title,
+        supporting = supporting,
+        leading = icon?.let { { RowIcon(it) } },
+        trailing = { MawaruSwitch(checked = checked, onCheckedChange = null, enabled = enabled) },
+        shape = shape,
+        onClick = { if (enabled) onCheckedChange(!checked) },
+    )
+}
+
+/** 一つ選ぶ行（ラジオ）。行のどこを押しても選べる */
+@Composable
+fun RadioRow(title: String, selected: Boolean, onClick: () -> Unit, supporting: String? = null, shape: Shape? = null) {
+    PlainRow(
+        title = title,
+        supporting = supporting,
+        leading = { MawaruRadio(selected = selected, onClick = null) },
+        shape = shape,
+        onClick = onClick,
+    )
+}
+
+/** いくつでも選べる行（チェック）。行のどこを押しても切り替わる */
+@Composable
+fun CheckRow(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, supporting: String? = null, shape: Shape? = null) {
+    PlainRow(
+        title = title,
+        supporting = supporting,
+        leading = { MawaruCheckbox(checked = checked, onCheckedChange = null) },
+        shape = shape,
+        onClick = { onCheckedChange(!checked) },
+    )
 }
