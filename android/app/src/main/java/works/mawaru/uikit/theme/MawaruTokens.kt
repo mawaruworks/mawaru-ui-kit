@@ -113,9 +113,8 @@ object MawaruTokens {
         val rowHeightTwoLine = 72.dp
         val scrubLabelHeight = 32.dp
         val scrubLabelGap = 13.dp
-        val dockTabSpacing = 82.dp
         val dockIndicatorWidth = 68.dp
-        val dockIndicatorHeight = 43.dp
+        val dockIndicatorHeight = 44.dp
         val dockPadding = 8.dp
         val backdropPeek = 12.dp
     }
