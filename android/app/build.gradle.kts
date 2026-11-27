@@ -18,7 +18,21 @@ android {
         versionName = "0.1.0"
     }
 
+    // 見本アプリ用の固定デバッグ署名。CI がビルドのたびに別の鍵を作ると、
+    // 端末で上書き更新できず毎回アンインストールが必要になるため、鍵をリポジトリに置く（公開用ではない）
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
         }
