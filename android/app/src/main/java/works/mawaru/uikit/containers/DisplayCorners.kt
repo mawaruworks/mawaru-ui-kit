@@ -44,7 +44,7 @@ internal fun List<EdgePoint>.inset(d: Float): List<Offset> = map { Offset(it.x +
  * 画面の下の角の線を返す。
  * 1) Android 14 以上で、メーカーが画面の外形そのもの（DisplayShape）を登録していれば、それ
  * 2) なければ、端末が報告する角の半径（RoundedCorner）と、なめらかさ [CORNER_SMOOTHING] から画面の角の線を作る
- *    （Pixel 9 Pro は 2。Corner check で、52.3dp・60% が実機のガラスの角に均一に沿うことを確かめた）
+ *    （Pixel 9 Pro は 2。調整用の画面（今は削除）で、52.3dp・60% が実機のガラスの角に均一に沿うことを確かめた）
  * どちらも取れなければ null。
  */
 @Composable
