@@ -321,6 +321,9 @@ fun <T> MawaruSheet(
         // 段のあるシートは iOS と同じく一番上までは行かず、ステータスバーの下に少し隙間を残して止まる
         // （奥へ下がった後ろのページの頭がのぞく）。シートが動ける範囲の上端を「ステータスバー＋のぞき分」まで下げる
         modifier = if (detents) Modifier.padding(top = with(density) { topGap.toDp() }) else Modifier.padding(start = inset, end = inset, bottom = inset),
+        // 段のあるシートは上の空きを外側で取っているので、標準がシートの中に足すステータスバー分の余白は入れない
+        // （入れると全画面でつまみの上が大きく空く）。下はナビゲーションバー分を中身の Column で取る
+        contentWindowInsets = if (detents) { { WindowInsets(0) } } else { { BottomSheetDefaults.windowInsets } },
         containerColor = Mw.colors.raised,
         contentColor = Mw.colors.ink,
         tonalElevation = 0.dp,

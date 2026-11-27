@@ -53,7 +53,6 @@ object MawaruTokens {
         val full = 999.dp
         val group = 20.dp
         val groupInner = 4.dp
-        val backdrop = 16.dp
     }
     object Space {
         val xs = 4.dp
