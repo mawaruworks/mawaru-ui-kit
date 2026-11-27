@@ -1,6 +1,9 @@
 package works.mawaru.uikit.containers
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Column
@@ -28,6 +31,12 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -146,22 +155,52 @@ fun MawaruMenu(
     items: List<MenuItem>,
     onSelect: (Int) -> Unit,
     slide: MenuSlide = rememberMenuSlide(),
+    /** true で細い枠線を付ける（初期は付けない。背景と面の色が近い画面で境目をはっきりさせたいとき用） */
+    border: Boolean = false,
 ) {
     require(items.size in 3..7) { "メニューは3〜7項目" }
     val pick by rememberUpdatedState(onSelect)
     SideEffect { slide.select = { i -> pick(i) } }
 
+    // 影：iOS のメニューのように、大きく薄くぼけた影（標準の高さの影は小さく濃いので使わない）。
+    // ぼけが切れないよう、器（標準の DropdownMenu の面）は透明にして、まわりに余白 [ShadowRoom] を取り、
+    // その内側に見える面を描く。余白のぶん位置をずらして、見える面がボタンの端にそろうようにする
+    val shape = RoundedCornerShape(MawaruTokens.Radius.menu)
+    val dark = Mw.colors.raised.luminance() < 0.5f
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        offset = DpOffset(0.dp, MawaruTokens.Space.xs),
-        shape = RoundedCornerShape(MawaruTokens.Radius.menu),
-        containerColor = Mw.colors.raised,
+        // 見える面は、器の上下の余白 8 と Box の余白（32 − 8）の内側にあるので、どちらも 32 ずらす
+        offset = DpOffset(-ShadowRoom, MawaruTokens.Space.xs - ShadowRoom),
+        shape = RectangleShape,
+        containerColor = Color.Transparent,
         tonalElevation = 0.dp,
-        shadowElevation = 2.dp, // 背景を沈めない器なので、ごく薄い影で境目だけ出す
-        modifier = Modifier.width(MawaruTokens.Layout.menuWidth),
+        shadowElevation = 0.dp,
     ) {
-        Column(Modifier.fillMaxWidth().menuScrub(slide)) {
+        Box(
+            Modifier
+                // 余白（影の場所）を押したら閉じる。見た目は外側を押したのと同じ
+                .pointerInput(Unit) { detectTapGestures { onDismiss() } }
+                .padding(horizontal = ShadowRoom, vertical = ShadowRoom - MenuVerticalPadding),
+        ) {
+        Column(
+            Modifier
+                .width(MawaruTokens.Layout.menuWidth)
+                .dropShadow(
+                    shape,
+                    Shadow(
+                        radius = 24.dp,
+                        color = Color.Black,
+                        offset = DpOffset(0.dp, 6.dp),
+                        alpha = if (dark) 0.45f else 0.12f,
+                    ),
+                )
+                .clip(shape)
+                .background(Mw.colors.raised)
+                .then(if (border) Modifier.border(1.dp, Mw.colors.fill, shape) else Modifier)
+                .padding(vertical = MenuVerticalPadding)
+                .menuScrub(slide),
+        ) {
             items.forEachIndexed { i, item ->
                 if (item.startsGroup && i > 0) {
                     // まとまりの境目：色の帯や線は引かず、隙間だけで分ける（iOS 26 のメニューも太い帯はない）
@@ -172,8 +211,15 @@ fun MawaruMenu(
                 })
             }
         }
+        }
     }
 }
+
+/** 影のぼけを切らないために、見える面のまわりに取る透明な余白 */
+private val ShadowRoom = 32.dp
+
+/** 標準の DropdownMenu が中身の上下に入れる余白（Material 3 の値）。見える面の上下の余白も同じにする */
+private val MenuVerticalPadding = 8.dp
 
 /**
  * 開いたメニューの上での「スクラブ」（iOS と同じ）：触れた項目がすぐ明るくなり、
@@ -225,16 +271,18 @@ private fun MenuRow(
 ) {
     val color = if (item.destructive) Mw.colors.danger else Mw.colors.ink
     DisposableEffect(Unit) { onDispose { register(null) } }
-    // 押した時の明るさはメニューの端から端まで（iOS と同じ全幅。内側の余白や角丸の札にしない）。
-    // 触れ方は親の menuScrub が受け持つので、ここは読み上げ用のクリックだけ持つ
+    // 押した時の明るさは、上下の余白に合わせて左右にも 8 空けた角丸の札（iOS 26 と同じ）。
+    // 角丸はメニューと同心円（24 − 8 = 16）。触れ方は親の menuScrub が受け持つので、ここは読み上げ用のクリックだけ持つ
     Row(
         Modifier
+            .padding(horizontal = MawaruTokens.Space.s)
             .fillMaxWidth()
             .onGloballyPositioned { register(it) }
+            .clip(RoundedCornerShape(MawaruTokens.Radius.menuItem))
             .background(if (highlighted) Mw.colors.fill else Mw.colors.raised.copy(alpha = 0f))
             .semantics { role = Role.Button; onClick(label = item.label) { onClick(); true } }
             .heightIn(min = MawaruTokens.Layout.menuItemHeight)
-            .padding(horizontal = MawaruTokens.Space.m + MawaruTokens.Space.s),
+            .padding(horizontal = MawaruTokens.Space.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
             Text(
