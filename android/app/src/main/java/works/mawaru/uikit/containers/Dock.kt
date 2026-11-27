@@ -6,6 +6,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -69,6 +71,10 @@ import kotlin.math.roundToInt
 
 data class DockTab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector, val placeholder: String)
 
+/** スクラブ中に指の下のアイコンが大きくなる割合と、選んだ瞬間につぶれる割合（Claude アプリの動画から） */
+private const val LiftScale = 1.14f
+private const val SquashScale = 0.83f
+
 private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 /**
@@ -85,6 +91,7 @@ private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
  *   - 指の上に黒いラベル（反転色のピル）が出て、指に 1:1 でついていく。文字はタブの中間を越えた瞬間に入れ替わる
  *   - 印は「伸びるピル」になる。進む側の端は指に 1:1、後ろの端はバネで遅れてついてくる（最大 1.6 倍）。
  *     指が止まると元の幅に戻って、近いタブに吸い付く。押し始めたタブには薄い残像が残る
+ *   - 指の下のタブのアイコンは少し大きくなって浮き上がり（1.14 倍、下端を軸に）、離して選んだ瞬間に縦に少しつぶれて戻る
  *   - タブを越えるたびに軽い手応え（SegmentTick）。スクラブに入ったときにも 1 回（GestureThresholdActivate）
  *   - 中身は指を離したときに初めて切り替わる
  * 読み上げでは、各タブが「タブ」として名前つきで読まれる（selectable + Role.Tab）。
@@ -119,6 +126,9 @@ fun MawaruDock(
     var overlay by remember { mutableStateOf(false) } // 自前の伸びる印を描いているあいだ（離したあと吸い付くまで含む）
     var origin by remember { mutableIntStateOf(0) }
     var hovered by remember { mutableIntStateOf(0) }
+    // 指を離して選んだタブ（アイコンが一瞬つぶれて戻る合図に使う）
+    var committed by remember { mutableIntStateOf(-1) }
+    var commitTick by remember { mutableIntStateOf(0) }
     var fingerX by remember { mutableFloatStateOf(0f) }
     val left = remember { Animatable(0f) }
     val right = remember { Animatable(0f) }
@@ -163,6 +173,8 @@ fun MawaruDock(
                                     val to = hovered
                                     scrubbing = false
                                     select(to)
+                                    committed = to
+                                    commitTick++
                                     settle(to) { overlay = false }
                                 }
                                 break
@@ -258,6 +270,8 @@ fun MawaruDock(
                     selected = i == shown,
                     showIndicator = !overlay,
                     fast = scrubbing,
+                    lifted = scrubbing && i == hovered,
+                    squashKey = if (i == committed) commitTick else 0,
                     width = slot,
                     onClick = { select(i) },
                 )
@@ -298,6 +312,8 @@ private fun DockItem(
     selected: Boolean,
     showIndicator: Boolean,
     fast: Boolean,
+    lifted: Boolean,
+    squashKey: Int,
     width: Dp,
     onClick: () -> Unit,
 ) {
@@ -311,6 +327,17 @@ private fun DockItem(
             grow.animateTo(1f, tween(90, easing = EmphasizedDecelerate))
         } else {
             grow.snapTo(0f)
+        }
+    }
+    // スクラブ中、指の下のタブのアイコンだけ少し大きくなって浮き上がる（Claude アプリの動画：約 1.14 倍、下端は動かない）。
+    // 行き過ぎないバネで、上がるのも戻るのも同じなめらかさ
+    val lift by animateFloatAsState(if (lifted) 1f else 0f, MawaruMotion.effectsSlow(), label = "lift")
+    // 指を離して選んだ瞬間、アイコンが縦に少しつぶれて（0.83）すぐ戻る
+    val squash = remember { Animatable(1f) }
+    LaunchedEffect(squashKey) {
+        if (squashKey > 0) {
+            squash.snapTo(SquashScale)
+            squash.animateTo(1f, MawaruMotion.effects())
         }
     }
     val tint by animateColorAsState(
@@ -348,6 +375,19 @@ private fun DockItem(
                 )
             }
         }
-        Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        Icon(
+            if (selected) tab.selectedIcon else tab.icon,
+            contentDescription = null,
+            tint = tint,
+            modifier = Modifier
+                .size(24.dp)
+                .graphicsLayer {
+                    // 下端を軸に大きくするので、上へふわっと浮き上がって見える
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                    val l = 1f + (LiftScale - 1f) * lift
+                    scaleX = l
+                    scaleY = l * squash.value
+                },
+        )
     }
 }
