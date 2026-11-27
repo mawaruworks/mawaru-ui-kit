@@ -101,6 +101,12 @@ import kotlin.math.abs
 import works.mawaru.uikit.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import kotlin.math.sin
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 
 /*
  * ピッカー（選ぶ部品）。iOS 26 と Material 3 Expressive の見比べ（spec/README.md の 5.6）から決めた形。
@@ -260,7 +266,8 @@ fun ValuePill(text: String) {
 
 /**
  * 8個以上から1つ選ぶシート。行を押すと選んで、そのまま閉じる（iOS と同じく確定ボタンなし）。
- * 9個以上は「半分・全画面」の2段のシート、[searchable]（初期は16個以上）なら上に検索欄
+ * ふだんは中身の高さのシート（8行を超えたら中でスクロール）。[searchable]（初期は16個以上）なら上に検索欄を置き、
+ * そのときだけ「半分・全画面」の2段のシート
  */
 @Composable
 fun ListPickerSheet(
@@ -272,29 +279,27 @@ fun ListPickerSheet(
     searchable: Boolean = options.size >= 16,
 ) {
     val nav = rememberSheetNav(Unit)
-    val long = options.size > 8
     var query by remember { mutableStateOf("") }
-    MawaruSheet(nav = nav, title = { title }, onDismiss = onDismiss, detents = long) {
-        val pick: (Int) -> Unit = { i ->
-            onSelect(i)
-            nav.close()
-        }
-        if (!long) {
-            Column {
-                options.forEachIndexed { i, o -> RadioRow(o, i == selected, { pick(i) }) }
+    val pick: (Int) -> Unit = { i ->
+        onSelect(i)
+        nav.close()
+    }
+    // 検索のある長い一覧だけ「半分・全画面」の2段のシート。それ以外は中身の高さのシートで、長ければ中でスクロール
+    MawaruSheet(nav = nav, title = { title }, onDismiss = onDismiss, detents = searchable, halfStep = false) {
+        if (!searchable) {
+            LazyColumn(Modifier.heightIn(max = MawaruTokens.Layout.rowHeight * 8)) {
+                itemsIndexed(options) { i, o -> RadioRow(o, i == selected, { pick(i) }) }
             }
         } else {
             val shown = remember(query, options) {
                 options.withIndex().filter { query.isBlank() || it.value.contains(query.trim(), ignoreCase = true) }
             }
             Column(Modifier.fillMaxSize()) {
-                if (searchable) {
-                    MawaruTextField(
-                        query, { query = it },
-                        placeholder = stringResource(R.string.search),
-                        modifier = Modifier.padding(start = MawaruTokens.Space.l, end = MawaruTokens.Space.l, bottom = MawaruTokens.Space.s),
-                    )
-                }
+                MawaruTextField(
+                    query, { query = it },
+                    placeholder = stringResource(R.string.search),
+                    modifier = Modifier.padding(start = MawaruTokens.Space.l, end = MawaruTokens.Space.l, bottom = MawaruTokens.Space.s),
+                )
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = MawaruTokens.Space.xl)) {
                     itemsIndexed(shown, key = { _, it -> it.index }) { _, o ->
                         RadioRow(o.value, o.index == selected, { pick(o.index) })
@@ -375,6 +380,7 @@ fun DatePickerSheet(
         nav = nav,
         title = { title },
         onDismiss = onDismiss,
+        halfStep = false,
         confirm = { state.selectedDateMillis?.let { ms -> { onConfirm(ms.toPickerDate()) } } },
     ) {
         DatePicker(
@@ -389,7 +395,7 @@ fun DatePickerSheet(
 
 /**
  * 期間（始まりと終わり）を選ぶシート。M3 の DateRangePicker（月が縦に続く）を、
- * 段のあるシート（半分→引き上げて全画面）に入れる。ヘッダーの真ん中に選んでいる期間、✓ は両方決まってから
+ * 決まった高さのシートに入れ、月はその中でスクロールする。ヘッダーの真ん中に選んでいる期間、✓ は両方決まってから
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -417,7 +423,7 @@ fun DateRangePickerSheet(
             }
         },
         onDismiss = onDismiss,
-        detents = true,
+        halfStep = false,
         confirm = {
             val s = state.selectedStartDateMillis
             val e = state.selectedEndDateMillis
@@ -430,7 +436,8 @@ fun DateRangePickerSheet(
             title = null,
             headline = null,
             showModeToggle = false,
-            modifier = Modifier.fillMaxSize(),
+            // 月は中で縦にスクロールする。シートはこの高さで止まる（2か月ほど見える）
+            modifier = Modifier.height(MawaruTokens.Layout.rowHeight * 8),
         )
     }
 }
@@ -476,6 +483,7 @@ fun TimePickerSheet(
         nav = nav,
         title = { title },
         onDismiss = onDismiss,
+        halfStep = false,
         confirm = { { onConfirm(LocalTime.of(state.hour, state.minute)) } },
     ) {
         Column(
@@ -499,19 +507,27 @@ fun TimePickerSheet(
     }
 }
 
-/* ---------- ホイール：iOS の形、Android の吸い付き ---------- */
+/* ---------- ホイール：iOS の円筒、Android の吸い付き ---------- */
 
-private const val WheelVisibleRows = 5
+/** 隣り合う行が円筒の上で何度ずつ離れているか。20° なら真ん中から上下 4 行半で真横（90°）になる */
+private const val WheelStepDegrees = 20f
+/** 枠の高さ（行数）。上下それぞれ 2.75 行ぶんの一覧が回り、円筒の上では約 55° まで回り込んで見える */
+private const val WheelHeightRows = 5.5f
 private const val WheelLoopRepeat = 1000
+private val WheelStepRadians = Math.toRadians(WheelStepDegrees.toDouble()).toFloat()
+
+/** 円筒の半径：1 行ぶんの弧の長さが行の高さになる半径 */
+private val wheelRadius get() = MawaruTokens.Layout.wheelRow / WheelStepRadians
+private val wheelHeight get() = MawaruTokens.Layout.wheelRow * WheelHeightRows
 
 /**
- * ホイールの枠。真ん中の行に fill の角丸の帯を敷き、中に [WheelColumn] を横に並べる（所要時間なら 時間・分）。
- * 帯はすべての列をまたぐ（iOS と同じ）
+ * ホイールの枠。真ん中の行に fill の角丸の帯を敷き、
+ * 中に [WheelColumn] を横に並べる（所要時間なら 時間・分）。帯はすべての列をまたぐ（iOS と同じ）
  */
 @Composable
 fun MawaruWheels(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val rowH = MawaruTokens.Layout.wheelRow
-    Box(modifier.fillMaxWidth().height(rowH * WheelVisibleRows), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().height(wheelHeight).clipToBounds(), contentAlignment = Alignment.Center) {
         Box(
             Modifier
                 .fillMaxWidth()
@@ -523,15 +539,18 @@ fun MawaruWheels(modifier: Modifier = Modifier, content: @Composable RowScope.()
         Row(
             Modifier.fillMaxSize().padding(horizontal = MawaruTokens.Space.l),
             horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
             content = content,
         )
     }
 }
 
 /**
- * ホイールの1列。指で回し、離すと Compose 標準のスナップで真ん中の行に吸い付く。行をまたぐたびに軽い触覚
- * （SegmentFrequentTick、メニューを滑らせるときと同じ）。止まったら [onSelect]。
- * 上下の行ほど淡い文字色で小さく（立体の曲面は描かない。見えている行はすべて読める濃さ）。[loop] で端がつながる（時・分）。
+ * ホイールの1列。iOS の UIPickerView と同じく、行は円筒の表面に貼ってあり、真ん中から離れるほど
+ * 奥へ回り込んで（X 軸で傾き、遠近で縮む）上下の端へ向かって詰まっていく。
+ * 指で回すと指についてきて、はじくと勢いで回り続け、摩擦で止まりながら行に吸い付く（Compose 標準のスナップ）。
+ * 行が真ん中を通るたびに軽い触覚（SegmentFrequentTick）。止まったら [onSelect]。[loop] で端がつながる（時・分）。
+ * 文字は真ん中ほど濃く（ink）、離れるほど補足の文字色（inkSub）。どちらも背景に対して 4.5 以上。
  * 読み上げでは列が1つの「調整できる値」になり、次・前の操作で1つずつ動く（iOS のホイールと同じ扱い）。
  */
 @Composable
@@ -549,22 +568,25 @@ fun RowScope.WheelColumn(
     val count = if (loop) n * WheelLoopRepeat else n
     val base = if (loop) (WheelLoopRepeat / 2) * n else 0
     val state = rememberLazyListState(initialFirstVisibleItemIndex = base + selected)
+    // はじいたあとは標準の減速（摩擦）で回り、最後に行の位置へ吸い付く
     val fling = rememberSnapFlingBehavior(lazyListState = state, snapPosition = SnapPosition.Start)
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
     val rowH = MawaruTokens.Layout.wheelRow
-    val rowPx = with(LocalDensity.current) { rowH.toPx() }
+    val rowPx = with(density) { rowH.toPx() }
+    val radiusPx = with(density) { wheelRadius.toPx() }
     val center by remember { derivedStateOf { state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > rowPx / 2) 1 else 0 } }
     val current by rememberUpdatedState(selected)
     val ink = Mw.colors.ink
     val inkSub = Mw.colors.inkSub
     val nextLabel = stringResource(R.string.next)
     val previousLabel = stringResource(R.string.previous)
-    // その行が真ん中から何行ぶん離れているか（描くときに読むので、回してもその行は作り直さない）
-    val distance: (Int) -> Float = { index -> abs(index - (state.firstVisibleItemIndex + state.firstVisibleItemScrollOffset / rowPx)) }
+    // その行が真ん中から何行ぶん上（−）・下（＋）にあるか。描くときに読むので、回してもその行は作り直さない
+    val rowOffset: (Int) -> Float = { index -> index - (state.firstVisibleItemIndex + state.firstVisibleItemScrollOffset / rowPx) }
     val report by rememberUpdatedState(onSelect)
 
-    // 行をまたぐたびに軽い触覚（指で回しているあいだと、離したあとの勢いの間だけ）
+    // 行が真ん中を通るたびに軽い触覚（指で回しているあいだと、離したあとの勢いの間だけ）
     LaunchedEffect(state) {
         snapshotFlow { center }.drop(1).collect { if (state.isScrollInProgress) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
     }
@@ -592,13 +614,15 @@ fun RowScope.WheelColumn(
             true
         } else false
     }
+    // まっすぐ並べた一覧（スクロール・はじき・吸い付きはこちらが受け持つ）の各行を、
+    // 円筒の上の高さへ置き直して（offset：置く位置ごと動かすので、読み上げや色の検査も実際の位置を見る）傾ける
     LazyColumn(
         state = state,
         flingBehavior = fling,
-        contentPadding = PaddingValues(vertical = rowH * (WheelVisibleRows / 2)),
+        contentPadding = PaddingValues(vertical = (wheelHeight - rowH) / 2),
         modifier = modifier
             .weight(weight)
-            .fillMaxSize()
+            .fillMaxHeight()
             .clearAndSetSemantics {
                 contentDescription = label
                 stateDescription = items[selected]
@@ -615,13 +639,17 @@ fun RowScope.WheelColumn(
                     .height(rowH)
                     // 行ごとの文字は読み上げに出さない（列全体が1つの値として読まれる）
                     .clearAndSetSemantics {}
+                    // 円筒の上の高さへ置き直す（まっすぐ並べた位置との差だけずらす）
+                    .offset {
+                        val d = rowOffset(index)
+                        val theta = (d * WheelStepRadians).coerceIn(-HalfPi, HalfPi)
+                        IntOffset(0, (radiusPx * sin(theta) - d * rowPx).roundToInt())
+                    }
                     .graphicsLayer {
-                        val d = distance(index)
-                        // 見えている5行は消さずに読める濃さのまま。帯の外へ出ていく行（2.5 行より先）だけ薄くする
-                        alpha = (1f - (d - 2f).coerceAtLeast(0f) * 2f).coerceIn(0f, 1f)
-                        val s = 1f - 0.06f * d.coerceAtMost(3f)
-                        scaleX = s
-                        scaleY = s
+                        val theta = (rowOffset(index) * WheelStepRadians).coerceIn(-HalfPi, HalfPi)
+                        // 上の行は上の辺が、下の行は下の辺が奥へ倒れる
+                        rotationX = -Math.toDegrees(theta.toDouble()).toFloat()
+                        cameraDistance = 6f * radiusPx
                     },
                 contentAlignment = when (textAlign) {
                     TextAlign.End, TextAlign.Right -> Alignment.CenterEnd
@@ -629,11 +657,10 @@ fun RowScope.WheelColumn(
                     else -> Alignment.Center
                 },
             ) {
-                // 真ん中から離れるほど文字色（ink）から補足の文字色（inkSub）へ。どちらも背景に対して 4.5 以上
                 BasicText(
                     items[index.mod(n)],
                     style = MaterialTheme.typography.titleMedium.copy(textAlign = textAlign),
-                    color = { lerp(ink, inkSub, distance(index).coerceAtMost(1f)) },
+                    color = { lerp(ink, inkSub, abs(rowOffset(index)).coerceAtMost(1f)) },
                     maxLines = 1,
                 )
             }
@@ -641,10 +668,12 @@ fun RowScope.WheelColumn(
     }
 }
 
+private const val HalfPi = (Math.PI / 2).toFloat()
+
 /* ---------- ステッパー：− 値 ＋ ---------- */
 
 /**
- * 1ずつ増やす・減らす。値の文字と、つながったボタングループ（上部バーのボタンと同じ 44 の丸）の − ＋。
+ * 1ずつ増やす・減らす。− 値 ＋ を、つながったボタングループ（上部バーのボタンと同じ高さ 44）に並べ、値は真ん中。
  * 長押しで連続して動く（0.4 秒後から）。端まで来たらボタンを無効にする。押すと標準の波紋、触覚なし
  */
 @Composable
@@ -657,21 +686,24 @@ fun MawaruStepper(
 ) {
     val v by rememberUpdatedState(value)
     val change by rememberUpdatedState(onValueChange)
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.m)) {
-        Text(
-            value.toString(),
-            style = MaterialTheme.typography.bodyLarge,
-            color = Mw.colors.ink,
-            textAlign = TextAlign.End,
-            modifier = Modifier.widthIn(min = MawaruTokens.Space.xl),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Layout.groupGap)) {
-            RepeatButton(MawaruIcons.Minus, stringResource(R.string.decrease, label).trim(), enabled = value > range.first, shape = groupIconShape(0, 2)) {
-                if (v > range.first) change(v - 1)
-            }
-            RepeatButton(MawaruIcons.Add, stringResource(R.string.increase, label).trim(), enabled = value < range.last, shape = groupIconShape(1, 2)) {
-                if (v < range.last) change(v + 1)
-            }
+    // − 値 ＋ を1つのつながったボタングループに（外側だけ丸く、内側は小さく丸める）。値は真ん中の面に
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Layout.groupGap)) {
+        RepeatButton(MawaruIcons.Minus, stringResource(R.string.decrease, label).trim(), enabled = value > range.first, shape = groupIconShape(0, 3)) {
+            if (v > range.first) change(v - 1)
+        }
+        Box(
+            Modifier
+                .height(MawaruTokens.Layout.iconButton)
+                .widthIn(min = MawaruTokens.Layout.iconButton + MawaruTokens.Space.s)
+                .clip(groupIconShape(1, 3))
+                .background(Mw.colors.fill)
+                .padding(horizontal = MawaruTokens.Space.s),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(value.toString(), style = MaterialTheme.typography.bodyLarge, color = Mw.colors.ink, textAlign = TextAlign.Center)
+        }
+        RepeatButton(MawaruIcons.Add, stringResource(R.string.increase, label).trim(), enabled = value < range.last, shape = groupIconShape(2, 3)) {
+            if (v < range.last) change(v + 1)
         }
     }
 }

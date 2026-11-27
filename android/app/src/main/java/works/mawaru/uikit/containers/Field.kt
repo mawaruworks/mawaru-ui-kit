@@ -14,19 +14,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import works.mawaru.uikit.theme.MawaruIcons
@@ -61,21 +74,7 @@ fun MawaruTextField(
     val c = Mw.colors
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(if (singleLine) MawaruTokens.Radius.field else MawaruTokens.Radius.group)
-    val borderColor = when {
-        error != null -> c.danger
-        focused -> c.ink
-        else -> c.card
-    }
-    Column(modifier.fillMaxWidth()) {
-        if (label != null) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                color = c.inkSub,
-                modifier = Modifier.padding(start = MawaruTokens.Space.l, bottom = MawaruTokens.Space.s),
-            )
-        }
+    FieldColumn(modifier, label, below = error ?: supporting, isError = error != null) {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -90,53 +89,237 @@ fun MawaruTextField(
                 .fillMaxWidth()
                 .semantics { if (error != null) error(error) },
             decorationBox = { inner ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = MawaruTokens.Layout.fieldHeight)
-                        .clip(shape)
-                        .background(c.card)
-                        .border(MawaruTokens.Layout.fieldBorder, borderColor, shape)
-                        .padding(start = MawaruTokens.Space.l, end = MawaruTokens.Space.xs),
-                    verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
-                    horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.xs),
-                ) {
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .padding(vertical = MawaruTokens.Space.m),
-                    ) {
-                        if (value.isEmpty() && placeholder != null) {
-                            Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = c.inkSub)
-                        }
-                        inner()
-                    }
-                    if (focused && value.isNotEmpty() && enabled) {
-                        IconButton(onClick = { onValueChange("") }, modifier = Modifier.size(MawaruTokens.Layout.iconButton)) {
-                            Box(
-                                Modifier
-                                    .size(MawaruTokens.Layout.buttonIcon)
-                                    .clip(CircleShape)
-                                    .background(c.inkFaint),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(MawaruIcons.Close, contentDescription = stringResource(R.string.clear), tint = c.card, modifier = Modifier.size(MawaruTokens.Space.m + MawaruTokens.Space.xs))
-                            }
-                        }
-                    } else {
-                        Box(Modifier.size(MawaruTokens.Space.m))
-                    }
-                }
+                FieldSurface(
+                    singleLine = singleLine,
+                    focused = focused,
+                    isError = error != null,
+                    empty = value.isEmpty(),
+                    placeholder = placeholder,
+                    clear = if (focused && value.isNotEmpty() && enabled) ({ onValueChange("") }) else null,
+                    inner = inner,
+                )
             },
         )
-        val below = error ?: supporting
-        if (below != null) {
-            Text(
-                below,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (error != null) c.danger else c.inkSub,
-                modifier = Modifier.padding(start = MawaruTokens.Space.l, top = MawaruTokens.Space.s),
+    }
+}
+
+/**
+ * 状態（TextFieldState）で持つ版の入力欄。見た目は上と同じで、用途別の欄（FormFields.kt）の土台。
+ * Android の新しい入力欄の仕組みなので、次のものが標準のまま使える：
+ *   - 自動入力（パスワード管理・住所・カード・SMS のコード）… [contentType]
+ *   - 打った文字の制限（[inputTransformation]：数字だけ・文字数まで など）
+ *   - 見た目だけの整形（[outputTransformation]：電話やカード番号の区切り。中身の値には入らない）
+ *   - キーボードの右下のボタン（[onKeyboardAction]。省くと Next で次の欄へ、Done で閉じる）
+ * [validate] を渡すと、欄を一度離れたあと（または [showErrors] のとき）にエラーを出し、
+ * エラーが出たあとは打つたびに確かめ直して、直ったらすぐ消す（M3 のエラーの出し方）。
+ * [secure] でパスワードのように伏せ字にする（打った最後の1文字だけ一瞬見える Android 標準の伏せ方）。
+ */
+@Composable
+fun MawaruTextField(
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    placeholder: String? = null,
+    supporting: String? = null,
+    error: String? = null,
+    validate: ((String) -> String?)? = null,
+    showErrors: Boolean = false,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
+    enabled: Boolean = true,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
+    inputTransformation: InputTransformation? = null,
+    outputTransformation: OutputTransformation? = null,
+    contentType: ContentType? = null,
+    secure: Boolean = false,
+    revealed: Boolean = false,
+    clearable: Boolean = true,
+    leading: (@Composable () -> Unit)? = null,
+    prefix: String? = null,
+    suffix: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    counter: String? = null,
+    below: (@Composable () -> Unit)? = null,
+    interactionSource: MutableInteractionSource? = null,
+) {
+    val c = Mw.colors
+    val interaction = interactionSource ?: remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    // 一度入って、出たか
+    var visited by remember { mutableStateOf(false) }
+    var touched by remember { mutableStateOf(false) }
+    LaunchedEffect(focused) {
+        if (focused) visited = true else if (visited && state.text.isNotEmpty()) touched = true
+    }
+    val shown = error ?: if (validate != null && (touched || showErrors)) validate(state.text.toString()) else null
+    val singleLine = lineLimits == TextFieldLineLimits.SingleLine
+    val textStyle = MaterialTheme.typography.bodyLarge.copy(color = if (enabled) c.ink else c.inkFaint)
+    val semantics = Modifier
+        .fillMaxWidth()
+        .semantics {
+            if (shown != null) error(shown)
+            if (contentType != null) this.contentType = contentType
+        }
+    val decorate: @Composable (@Composable () -> Unit) -> Unit = { inner ->
+        FieldSurface(
+            singleLine = singleLine,
+            focused = focused,
+            isError = shown != null,
+            empty = state.text.isEmpty(),
+            placeholder = placeholder,
+            clear = if (clearable && focused && state.text.isNotEmpty() && enabled) ({ state.clearText() }) else null,
+            leading = leading,
+            prefix = prefix,
+            suffix = suffix,
+            trailing = trailing,
+            inner = inner,
+        )
+    }
+    FieldColumn(modifier, label, below = shown ?: supporting, isError = shown != null, counter = counter, extra = below) {
+        if (secure) {
+            BasicSecureTextField(
+                state = state,
+                modifier = semantics,
+                enabled = enabled,
+                inputTransformation = inputTransformation,
+                textStyle = textStyle,
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = onKeyboardAction,
+                interactionSource = interaction,
+                cursorBrush = SolidColor(c.accent),
+                decorator = { inner -> decorate(inner) },
+                textObfuscationMode = if (revealed) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
             )
+        } else {
+            BasicTextField(
+                state = state,
+                modifier = semantics,
+                enabled = enabled,
+                inputTransformation = inputTransformation,
+                textStyle = textStyle,
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = onKeyboardAction,
+                lineLimits = lineLimits,
+                interactionSource = interaction,
+                cursorBrush = SolidColor(c.accent),
+                outputTransformation = outputTransformation,
+                decorator = { inner -> decorate(inner) },
+            )
+        }
+    }
+}
+
+/** 見出し・欄・下の文字（説明かエラー、右に文字数）を縦に並べる */
+@Composable
+internal fun FieldColumn(
+    modifier: Modifier,
+    label: String?,
+    below: String?,
+    isError: Boolean,
+    counter: String? = null,
+    extra: (@Composable () -> Unit)? = null,
+    field: @Composable () -> Unit,
+) {
+    val c = Mw.colors
+    Column(modifier.fillMaxWidth()) {
+        if (label != null) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+                color = c.inkSub,
+                modifier = Modifier.padding(start = MawaruTokens.Space.l, bottom = MawaruTokens.Space.s),
+            )
+        }
+        field()
+        extra?.invoke()
+        if (below != null || counter != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = MawaruTokens.Space.l, end = MawaruTokens.Space.l, top = MawaruTokens.Space.s),
+                horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.m),
+            ) {
+                Text(
+                    below.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isError) c.danger else c.inkSub,
+                    modifier = Modifier.weight(1f),
+                )
+                if (counter != null) {
+                    Text(counter, style = MaterialTheme.typography.bodyMedium, color = c.inkSub)
+                }
+            }
+        }
+    }
+}
+
+/** 欄の面：カードの色の角丸、選択中は文字色の枠、エラーは赤の枠。左右に飾り、打っている間は × */
+@Composable
+internal fun FieldSurface(
+    singleLine: Boolean,
+    focused: Boolean,
+    isError: Boolean,
+    empty: Boolean,
+    placeholder: String?,
+    clear: (() -> Unit)?,
+    leading: (@Composable () -> Unit)? = null,
+    prefix: String? = null,
+    suffix: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    inner: @Composable () -> Unit,
+) {
+    val c = Mw.colors
+    val shape = RoundedCornerShape(if (singleLine) MawaruTokens.Radius.field else MawaruTokens.Radius.group)
+    val borderColor = when {
+        isError -> c.danger
+        focused -> c.ink
+        else -> c.card
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = MawaruTokens.Layout.fieldHeight)
+            .clip(shape)
+            .background(c.card)
+            .border(MawaruTokens.Layout.fieldBorder, borderColor, shape)
+            .padding(start = if (leading != null) MawaruTokens.Space.m else MawaruTokens.Space.l, end = MawaruTokens.Space.xs),
+        verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.xs),
+    ) {
+        if (leading != null) {
+            Box(Modifier.padding(end = MawaruTokens.Space.xs)) { leading() }
+        }
+        if (prefix != null) {
+            Text(prefix, style = MaterialTheme.typography.bodyLarge, color = c.inkSub)
+        }
+        Box(
+            Modifier
+                .weight(1f)
+                .padding(vertical = MawaruTokens.Space.m),
+        ) {
+            if (empty && placeholder != null) {
+                Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = c.inkSub, maxLines = if (singleLine) 1 else Int.MAX_VALUE)
+            }
+            inner()
+        }
+        if (suffix != null) {
+            Text(suffix, style = MaterialTheme.typography.bodyLarge, color = c.inkSub)
+        }
+        if (clear != null) {
+            IconButton(onClick = clear, modifier = Modifier.size(MawaruTokens.Layout.iconButton)) {
+                Box(
+                    Modifier
+                        .size(MawaruTokens.Layout.buttonIcon)
+                        .clip(CircleShape)
+                        .background(c.inkFaint),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(MawaruIcons.Close, contentDescription = stringResource(R.string.clear), tint = c.card, modifier = Modifier.size(MawaruTokens.Space.m + MawaruTokens.Space.xs))
+                }
+            }
+        }
+        if (trailing != null) {
+            trailing()
+        } else if (clear == null) {
+            Box(Modifier.size(MawaruTokens.Space.m))
         }
     }
 }

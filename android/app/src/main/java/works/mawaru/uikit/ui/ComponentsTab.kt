@@ -53,6 +53,7 @@ import works.mawaru.uikit.containers.MawaruFilterChip
 import works.mawaru.uikit.containers.MawaruInputChip
 import works.mawaru.uikit.containers.MawaruProgressBar
 import works.mawaru.uikit.containers.MawaruSegmented
+import works.mawaru.uikit.containers.MawaruRangeSlider
 import works.mawaru.uikit.containers.MawaruSlider
 import works.mawaru.uikit.containers.MawaruSpinner
 import works.mawaru.uikit.theme.Mw
@@ -63,7 +64,7 @@ import androidx.compose.ui.res.stringResource
 /** Components タブ：基本部品（ボタン・入力欄・切り替え・チップ・バッジ・切り替えタブ・スライダー・読み込み・空の状態・一覧の行）の見本 */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
-fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startAt: Int = 0, onOpenPickers: () -> Unit = {}) {
+fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startAt: Int = 0, onOpenPickers: () -> Unit = {}, onOpenForms: () -> Unit = {}) {
     // startAt / startAtEnd は色の検査（ContrastTest）で途中や下の方を描くため
     val list = rememberLazyListState(initialFirstVisibleItemIndex = if (startAtEnd) 999 else startAt)
     val scope = rememberCoroutineScope()
@@ -88,6 +89,8 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
     var range by rememberSaveable { mutableIntStateOf(0) }
     var brightness by rememberSaveable { mutableFloatStateOf(0.6f) }
     var textSize by rememberSaveable { mutableFloatStateOf(2f) }
+    var priceFrom by rememberSaveable { mutableFloatStateOf(20f) }
+    var priceTo by rememberSaveable { mutableFloatStateOf(80f) }
     var saving by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var showError by rememberSaveable { mutableStateOf(false) }
@@ -224,6 +227,18 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
                     style = MaterialTheme.typography.bodyMedium,
                     color = Mw.colors.inkSub,
                 )
+                MawaruRangeSlider(
+                    priceFrom..priceTo,
+                    { r -> priceFrom = r.start; priceTo = r.endInclusive },
+                    valueRange = 0f..200f,
+                    steps = 19,
+                    modifier = Modifier.padding(top = MawaruTokens.Space.m),
+                )
+                Text(
+                    stringResource(R.string.price_range, priceFrom.roundToInt(), priceTo.roundToInt()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Mw.colors.inkSub,
+                )
             }
         }
         item { SectionFooter(stringResource(R.string.sliders_footer)) }
@@ -292,7 +307,9 @@ fun ComponentsTab(onToast: (String) -> Unit, startAtEnd: Boolean = false, startA
 
         // ---------- ピッカー（別のページ：ui/PickersScreen.kt） ----------
         item { SectionLabel(stringResource(R.string.more_section)) }
-        item { PlainRow(stringResource(R.string.pickers), supporting = stringResource(R.string.pickers_supporting), trailing = { RowValue(null) }, shape = groupShape(0, 1), onClick = onOpenPickers) }
+        item { PlainRow(stringResource(R.string.pickers), supporting = stringResource(R.string.pickers_supporting), trailing = { RowValue(null) }, shape = groupShape(0, 2), onClick = onOpenPickers) }
+        // フォーム（用途別の入力欄、別のページ：ui/FormsScreen.kt）
+        item { Gapped { PlainRow(stringResource(R.string.forms), supporting = stringResource(R.string.forms_supporting), trailing = { RowValue(null) }, shape = groupShape(1, 2), onClick = onOpenForms) } }
     }
     }
 }

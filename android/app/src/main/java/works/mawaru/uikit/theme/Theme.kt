@@ -59,6 +59,14 @@ val LocalMawaruColors = staticCompositionLocalOf<MawaruColors> { error("MawaruTh
 object Mw {
     val colors: MawaruColors
         @Composable get() = LocalMawaruColors.current
+
+    /** 上部バーの小さいタイトル（縮んだページの見出し・シートの見出し・入力画面で共通）。書体は今の書体（Allo かシステム）に合わせる */
+    val barTitle: androidx.compose.ui.text.TextStyle
+        @Composable get() = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(
+            fontSize = MawaruTokens.Type.barTitleSize,
+            lineHeight = MawaruTokens.Type.barTitleLine,
+            fontWeight = androidx.compose.ui.text.font.FontWeight(MawaruTokens.Type.barTitleWeight),
+        )
 }
 
 private fun mawaruColors(dark: Boolean): MawaruColors {
