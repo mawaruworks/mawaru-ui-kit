@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -171,8 +170,8 @@ fun MawaruMenu(
     items: List<MenuItem>,
     onSelect: (Int) -> Unit,
     slide: MenuSlide = rememberMenuSlide(),
-    /** true で細い枠線を付ける（初期は付けない。背景と面の色が近い画面で境目をはっきりさせたいとき用） */
-    border: Boolean = false,
+    /** true でまとまりの境目に細い区切り線を引く（iOS のメニューの区切り線）。false なら隙間だけで分ける */
+    dividers: Boolean = false,
 ) {
     require(items.size in 3..7) { "メニューは3〜7項目" }
     val pick by rememberUpdatedState(onSelect)
@@ -227,15 +226,24 @@ fun MawaruMenu(
                 )
                 .clip(shape)
                 .background(Mw.colors.raised)
-                // 枠線は iOS のメニューのふちと同じ、ごく細く薄い線（文字色の 12%）
-                .then(if (border) Modifier.border(0.5.dp, Mw.colors.ink.copy(alpha = 0.12f), shape) else Modifier)
                 .padding(vertical = MenuVerticalPadding)
                 .menuScrub(slide),
         ) {
             items.forEachIndexed { i, item ->
                 if (item.startsGroup && i > 0) {
-                    // まとまりの境目：色の帯や線は引かず、隙間だけで分ける（iOS 26 のメニューも太い帯はない）
-                    Spacer(Modifier.fillMaxWidth().height(MawaruTokens.Layout.menuGroupGap))
+                    if (dividers) {
+                        // まとまりの境目に細い区切り線（iOS と同じ：上下に少し隙間、左右は行の文字にそろえて内側から）
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.xs)
+                                .height(0.5.dp)
+                                .background(Mw.colors.ink.copy(alpha = 0.12f)),
+                        )
+                    } else {
+                        // 隙間だけで分ける
+                        Spacer(Modifier.fillMaxWidth().height(MawaruTokens.Layout.menuGroupGap))
+                    }
                 }
                 MenuRow(item, highlighted = slide.highlighted == i, onClick = { pick(i) }, register = { c ->
                     if (c == null) slide.rows.remove(i) else slide.rows[i] = c
