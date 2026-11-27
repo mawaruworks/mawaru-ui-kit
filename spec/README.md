@@ -99,13 +99,14 @@ iOS 26 と Material 3 Expressive の公式の画像を並べて決めた（見�
 | 部品 | iOS 26 | Material 3 Expressive | まわるの決め | 中身 |
 |---|---|---|---|---|
 | 選ぶ（3〜7個） | ポップアップボタン（値 ⇅、メニューに ✓） | Exposed dropdown（欄の下にメニュー） | 一覧の行（右に「値 ⇅」）か入力欄の形。押すとキットのメニュー（値に重ねて開く・押したまま滑らせて選べる）。今の値の項目の右に ✓。8個以上は長い一覧へ | SelectRow / SelectField / SelectMenu |
-| 長い一覧 | 次の画面の一覧に ✓ | 設定アプリのラジオのダイアログ | 行に「値 ›」→ シートの中にラジオの行。選んだらすぐ閉じる（確定なし）。9個以上は2段のシート、16個以上は上に検索欄 | ListPickerRow / ListPickerSheet |
+| 長い一覧 | 次の画面の一覧に ✓ | 設定アプリのラジオのダイアログ | 行に「値 ›」→ シートの中にラジオの行。選んだらすぐ閉じる（確定なし）。中身の高さのシート（8行を超えたら中でスクロール）。16個以上は上に検索欄を置き、そのときだけ2段のシート | ListPickerRow / ListPickerSheet |
 | 日付 | Compact のピル → カレンダー | DatePicker（見出し・Cancel/OK） | 行の右に値のピル → シートに M3 の DatePicker（月の横スワイプ・年の一覧・キーボード入力は標準）。見出しと Cancel/OK は外し、シートの × と ✓。選んだ日は文字色の丸、今日は輪。青は使わない | ValuePill / DatePickerSheet |
-| 期間 | 標準なし | DateRangePicker | M3 の DateRangePicker を2段のシートに。ヘッダーの中央に期間、✓ は両方決まってから。帯は fill | DateRangePickerSheet |
+| 期間 | 標準なし | DateRangePicker | M3 の DateRangePicker を決まった高さ（2か月ほど）のシートに入れ、月は中でスクロール。ヘッダーの中央に期間、✓ は両方決まってから。帯は fill | DateRangePickerSheet |
 | 時刻 | ホイール | 文字盤＋キーボード入力 | 行の右に値のピル → シートに M3 の TimePicker（文字盤）。下のボタンで数字を打つ形に切り替え | TimePickerSheet |
-| ホイール | Picker（wheel） | 標準なし | 5行、真ん中に fill の角丸の帯（全部の列をまたぐ）。上下の行ほど淡い文字色で小さく（見えている行はすべて文字の比 4.5 以上）。吸い付きは Compose 標準のスナップ、行をまたぐと軽い触覚（SegmentFrequentTick）。時・分は一周できる。読み上げでは列が1つの調整できる値 | MawaruWheels / WheelColumn |
-| ステッパー | Stepper（− ＋ のカプセル） | 標準なし | 値の文字と、つながったボタングループの − ＋（44）。長押しで連続、端で無効。触覚なし | MawaruStepper |
+| ホイール | Picker（wheel） | 標準なし | iOS と同じ円筒：行は円筒の表面に貼ってあり、真ん中から離れるほど X 軸で奥へ倒れて遠近で縮む（行の間は 20°、上下約 55° まで見える）。真ん中に fill の角丸の帯（全部の列をまたぐ）。文字は真ん中ほど濃く、離れるほど補足の文字色（どれも比 4.5 以上）。はじくと勢いで回り、摩擦で止まりながら行に吸い付く。吸い付きは Compose 標準のスナップ、行をまたぐと軽い触覚（SegmentFrequentTick）。時・分は一周できる。読み上げでは列が1つの調整できる値 | MawaruWheels / WheelColumn |
+| ステッパー | Stepper（− ＋ のカプセル） | 標準なし | − 値 ＋ を1つのつながったボタングループ（高さ 44）に並べ、値は真ん中。長押しで連続、端で無効。触覚なし | MawaruStepper |
 
+- シートの高さ：ピッカーは中身の高さのシート（MawaruSheet の halfStep = false：半分で止まらず、引き伸ばしの段もない）。2段のシートは検索のある長い一覧だけ
 - 切り替え（セグメント）は基本部品の MawaruSegmented を使う
 - 色ピッカーは入れない（iOS にしかなく、使い道がまだない）
 

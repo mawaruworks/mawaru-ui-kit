@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -292,11 +294,15 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
 
     /** 文字の範囲を切り出す（画面の外にはみ出す部分は切り詰める） */
     private fun crop(shot: Bitmap, node: SemanticsNode): Bitmap? {
-        val p = node.layoutInfo.coordinates.positionOnScreen()
-        val x0 = p.x.toInt().coerceIn(0, shot.width)
-        val y0 = p.y.toInt().coerceIn(0, shot.height)
-        val x1 = (p.x + node.size.width).toInt().coerceIn(0, shot.width)
-        val y1 = (p.y + node.size.height).toInt().coerceIn(0, shot.height)
+        // 実際に見えている範囲（親の切り抜きで隠れた部分を除く）。スクロールして上部バーの下に隠れた文字の、
+        // 隠れた側の画素を「文字の下の色」として測ってしまわないため
+        val c = node.layoutInfo.coordinates
+        val shift = c.positionOnScreen() - c.positionInWindow()
+        val b = c.boundsInWindow().translate(shift)
+        val x0 = b.left.toInt().coerceIn(0, shot.width)
+        val y0 = b.top.toInt().coerceIn(0, shot.height)
+        val x1 = b.right.toInt().coerceIn(0, shot.width)
+        val y1 = b.bottom.toInt().coerceIn(0, shot.height)
         if (x1 - x0 < 4 || y1 - y0 < 4) return null
         return Bitmap.createBitmap(shot, x0, y0, x1 - x0, y1 - y0)
     }
