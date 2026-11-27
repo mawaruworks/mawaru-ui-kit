@@ -67,6 +67,7 @@ import works.mawaru.uikit.containers.MawaruUndoHost
 import works.mawaru.uikit.containers.PlatformTransitions
 import works.mawaru.uikit.containers.PushDrawer
 import works.mawaru.uikit.containers.rememberSheetNav
+import works.mawaru.uikit.containers.sheetBottomPadding
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruMotion
 import works.mawaru.uikit.theme.MawaruTokens
@@ -458,7 +459,7 @@ private fun DetentSheet(onDismiss: () -> Unit) {
         onDismiss = onDismiss,
         detents = true,
     ) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MawaruTokens.Space.xl)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = sheetBottomPadding()) {
             items(24) { i ->
                 Box(Modifier.padding(bottom = MawaruTokens.Layout.groupGap)) {
                     PlainRow(

@@ -9,6 +9,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.derivedStateOf
@@ -106,6 +109,14 @@ class SheetNav<T>(root: T) {
         closeRequested = true
     }
 }
+
+/**
+ * 段のあるシート（detents = true）の中身に渡す下の余白：ナビゲーションバーの高さ＋xl。
+ * 一覧の contentPadding に渡すと、一覧はバーの裏まで描かれ、最後の項目までスクロールで届く。
+ */
+@Composable
+fun sheetBottomPadding(): PaddingValues =
+    PaddingValues(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + MawaruTokens.Space.xl)
 
 @Composable
 fun <T> rememberSheetNav(root: T): SheetNav<T> = remember { SheetNav(root) }
@@ -385,7 +396,9 @@ fun <T> MawaruSheet(
             Modifier
                 .then(if (detents) Modifier.fillMaxHeight() else Modifier)
                 .padding(horizontal = sideGap)
-                .navigationBarsPadding(),
+                // 段のあるシートは中身をナビゲーションバー（ジェスチャーの帯）の裏まで広げる。下の余白は一覧が
+                // sheetBottomPadding() で取るので、最後の項目までスクロールで届き、途中で切れて見えない（iOS と同じ）
+                .then(if (detents) Modifier else Modifier.navigationBarsPadding()),
         ) {
             // ---- ヘッダー（固定）：iOS 26 のシートと同じ並べ方 ----
             // 左：丸い × か ‹、中央：タイトル、右：丸い ✓（そのページに確定があるときだけ）
