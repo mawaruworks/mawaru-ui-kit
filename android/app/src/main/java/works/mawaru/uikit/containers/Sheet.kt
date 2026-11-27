@@ -354,7 +354,7 @@ fun <T> MawaruSheet(
                 ) {
                     Crossfade(nav.canPop, animationSpec = MawaruMotion.effects(), label = "sheet-nav-icon") { back ->
                         if (back) {
-                            Icon(MawaruIcons.ChevronLeft, contentDescription = "Back", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+                            Icon(MawaruIcons.ArrowBack, contentDescription = "Back", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
                         } else {
                             Icon(MawaruIcons.Close, contentDescription = "Close", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
                         }
