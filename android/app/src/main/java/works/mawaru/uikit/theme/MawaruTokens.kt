@@ -43,7 +43,8 @@ object MawaruTokens {
         val panel = 24.dp
         val sheet = 28.dp
         val dialog = 28.dp
-        val menu = 16.dp
+        val menu = 24.dp
+        val menuItem = 16.dp
         val toast = 16.dp
         val field = 24.dp
         val row = 16.dp
@@ -97,6 +98,9 @@ object MawaruTokens {
         const val drawerPush = 0.82f
         val dockTabHeight = 56.dp
         val sheetHeaderHeight = 64.dp
+        val menuWidth = 250.dp
+        val menuItemHeight = 48.dp
+        val menuGroupGap = 8.dp
         val groupGap = 2.dp
         val rowHeight = 56.dp
         val rowHeightTwoLine = 72.dp

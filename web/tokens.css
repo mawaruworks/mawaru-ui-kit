@@ -19,7 +19,8 @@
   --mw-radius-panel: 24px;
   --mw-radius-sheet: 28px;
   --mw-radius-dialog: 28px;
-  --mw-radius-menu: 16px;
+  --mw-radius-menu: 24px;
+  --mw-radius-menuItem: 16px;
   --mw-radius-toast: 16px;
   --mw-radius-field: 24px;
   --mw-radius-row: 16px;
@@ -43,6 +44,9 @@
   --mw-drawer-push: 0.82;
   --mw-dock-tab-height: 56px;
   --mw-sheet-header-height: 64px;
+  --mw-menu-width: 250px;
+  --mw-menu-item-height: 48px;
+  --mw-menu-group-gap: 8px;
   --mw-group-gap: 2px;
   --mw-row-height: 56px;
   --mw-row-height-two-line: 72px;

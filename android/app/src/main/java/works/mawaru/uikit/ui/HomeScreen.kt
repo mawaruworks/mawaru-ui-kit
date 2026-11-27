@@ -59,6 +59,9 @@ import works.mawaru.uikit.containers.MawaruDialog
 import works.mawaru.uikit.containers.MawaruDock
 import works.mawaru.uikit.containers.MawaruFrame
 import works.mawaru.uikit.containers.MawaruMenu
+import works.mawaru.uikit.containers.MenuItem
+import works.mawaru.uikit.containers.rememberMenuSlide
+import works.mawaru.uikit.containers.slideToSelect
 import works.mawaru.uikit.containers.MawaruSheet
 import works.mawaru.uikit.containers.MawaruUndoHost
 import works.mawaru.uikit.containers.PushDrawer
@@ -149,16 +152,19 @@ fun HomeScreen(
                                 Spacer(Modifier.weight(1f))
                                 BarIconGroup {
                                 BarIcon(MawaruIcons.Search, "Search", groupIconShape(0, 2)) { searching = true }
-                                Box {
+                                val barSlide = rememberMenuSlide()
+                                // 押して開く・押したまま下へ滑らせて選ぶ（iOS と同じ）
+                                Box(Modifier.slideToSelect(barSlide, openOnMove = true) { barMenu = true }) {
                                     BarIcon(MawaruIcons.MoreVert, "More", groupIconShape(1, 2)) { barMenu = true }
                                     MawaruMenu(
                                         expanded = barMenu,
                                         onDismiss = { barMenu = false },
+                                        slide = barSlide,
                                         items = listOf(
-                                            "Sort",
-                                            "Change view",
-                                            if (useAllo) "Use system font" else "Use Allo font",
-                                            "Settings",
+                                            MenuItem("Sort", MawaruIcons.Sort),
+                                            MenuItem("Change view", MawaruIcons.LayoutGrid),
+                                            MenuItem(if (useAllo) "Use system font" else "Use Allo font", MawaruIcons.Typography),
+                                            MenuItem("Settings", MawaruIcons.Settings, startsGroup = true),
                                         ),
                                         onSelect = { i ->
                                             barMenu = false
@@ -245,13 +251,17 @@ private fun ContainersTab(
     onRowMenuDismiss: () -> Unit,
     onPick: (Int) -> Unit,
 ) {
+    val rowSlide = rememberMenuSlide()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = MawaruTokens.Space.l)) {
         item { PanelHeading("Containers", "When unsure: transform in place → page in sheet → sheet → page") }
         items(entries.size) { i ->
             Box(Modifier.padding(bottom = MawaruTokens.Layout.groupGap)) {
+                // Menu の行だけ：長押しで開き、そのまま滑らせて選べる（タップで開くのも可）
+                val rowModifier = if (i == 6) Modifier.slideToSelect(rowSlide, openOnMove = false) { onPick(6) } else Modifier
                 PlainRow(
                     title = entries[i].name,
                     supporting = entries[i].rule,
+                    modifier = rowModifier,
                     shape = groupShape(i, entries.size),
                     trailing = {
                         Icon(MawaruIcons.ChevronRight, contentDescription = null, tint = Mw.colors.inkFaint)
@@ -262,8 +272,13 @@ private fun ContainersTab(
                     MawaruMenu(
                         expanded = rowMenuOpen,
                         onDismiss = onRowMenuDismiss,
-                        items = listOf("Share", "Duplicate", "Rename", "Delete"),
-                        destructiveIndex = 3,
+                        slide = rowSlide,
+                        items = listOf(
+                            MenuItem("Share", MawaruIcons.Share),
+                            MenuItem("Duplicate", MawaruIcons.Copy),
+                            MenuItem("Rename", MawaruIcons.Pencil),
+                            MenuItem("Delete", MawaruIcons.Trash, destructive = true, startsGroup = true),
+                        ),
                         onSelect = { onRowMenuDismiss() },
                     )
                 }
