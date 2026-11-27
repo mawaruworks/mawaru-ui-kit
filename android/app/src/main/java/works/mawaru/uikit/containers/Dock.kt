@@ -106,6 +106,8 @@ fun MawaruDock(
     val indH = with(density) { L.dockIndicatorHeight.toPx() }
     val padPx = with(density) { L.dockPadding.toPx() }
     val maxStretch = half * 2f * 1.6f
+    val hystPx = with(density) { 8.dp.toPx() }
+    val moveSlopPx = with(density) { 3.dp.toPx() }
 
     var barWidth by remember { mutableFloatStateOf(0f) }
     // 各タブの中心（このバーの左端からの横位置）。中央寄せで等間隔なので計算で決まる
@@ -146,7 +148,7 @@ fun MawaruDock(
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val id = down.id
                     val startX = down.position.x
-                    var lastX = startX
+                    var followX = startX
                     var active = false
                     var finished = false
                     try {
@@ -181,26 +183,27 @@ fun MawaruDock(
                             if (active) {
                                 ch.consume()
                                 fingerX = x
+                                // タブの中間で指が細かく揺れても行ったり来たりしないよう、中間を少し越えてから切り替える
                                 val h = nearest(x)
-                                if (h != hovered) {
+                                if (h != hovered && abs(x - center(h)) + hystPx < abs(x - center(hovered))) {
                                     hovered = h
                                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 }
-                                val dir = x - lastX
-                                lastX = x
+                                // 指がほとんど動いていない（揺れているだけ）なら、印は動かさない
+                                if (abs(x - followX) < moveSlopPx) continue
+                                val dir = x - followX
+                                followX = x
                                 settleJob?.cancel()
                                 trailJob?.cancel()
                                 trailJob = scope.launch {
-                                    // 進む側の端は指に 1:1、後ろの端はバネで追いかける
+                                    // 進む側の端はごく硬いバネでほぼ指どおりに、後ろの端は柔らかいバネで遅れて追いかける
                                     if (dir >= 0f) {
-                                        right.snapTo(x + half)
-                                        if (right.value - left.value > maxStretch) left.snapTo(right.value - maxStretch)
-                                        if (left.value > x - half) left.snapTo(x - half)
+                                        if (x + half - left.value > maxStretch) left.snapTo(x + half - maxStretch)
+                                        launch { right.animateTo(x + half, MawaruMotion.effectsFast()) }
                                         launch { left.animateTo(x - half, MawaruMotion.spatial()) }
                                     } else {
-                                        left.snapTo(x - half)
-                                        if (right.value - left.value > maxStretch) right.snapTo(left.value + maxStretch)
-                                        if (right.value < x + half) right.snapTo(x + half)
+                                        if (right.value - (x - half) > maxStretch) right.snapTo(x - half + maxStretch)
+                                        launch { left.animateTo(x - half, MawaruMotion.effectsFast()) }
                                         launch { right.animateTo(x + half, MawaruMotion.spatial()) }
                                     }
                                     // 指が止まったら、近いタブに吸い付く
