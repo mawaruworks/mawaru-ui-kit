@@ -137,6 +137,8 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         nodes.forEach { node ->
             val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
             if (text.isBlank() || node.size.width < 4 || node.size.height < 4 || isDisabled(node)) return@forEach
+            // 選ばれていないタブの名前は、仕様で隠している（ナビゲーションバーの alwaysShowLabel = false）
+            if (isHiddenTabLabel(node)) return@forEach
             // 画面の外に押し出されている文字（開いたドロワーの奥など）は見えないので対象外
             val p = node.layoutInfo.coordinates.positionOnScreen()
             if (p.x < 0 || p.y < 0 || p.x + node.size.width > shot.width || p.y + node.size.height > shot.height) return@forEach
@@ -170,6 +172,17 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         val node = rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Text, listOf(androidx.compose.ui.text.AnnotatedString("Invisible"))), useUnmergedTree = true).fetchSemanticsNode()
         val r = measure(rule.runOnIdle { crop(shot, node) }!!)
         if (r >= MIN_RATIO) fail("検査が見えない文字を見逃しました（比 %.2f）".format(r))
+    }
+
+    private fun isHiddenTabLabel(node: SemanticsNode): Boolean {
+        var n: SemanticsNode? = node
+        while (n != null) {
+            if (n.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.Tab) {
+                return n.config.getOrNull(SemanticsProperties.Selected) == false
+            }
+            n = n.parent
+        }
+        return false
     }
 
     private fun isDisabled(node: SemanticsNode): Boolean {
