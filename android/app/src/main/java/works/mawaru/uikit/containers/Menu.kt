@@ -227,7 +227,8 @@ fun MawaruMenu(
                 )
                 .clip(shape)
                 .background(Mw.colors.raised)
-                .then(if (border) Modifier.border(1.dp, Mw.colors.fill, shape) else Modifier)
+                // 枠線は iOS のメニューのふちと同じ、ごく細く薄い線（文字色の 12%）
+                .then(if (border) Modifier.border(0.5.dp, Mw.colors.ink.copy(alpha = 0.12f), shape) else Modifier)
                 .padding(vertical = MenuVerticalPadding)
                 .menuScrub(slide),
         ) {
