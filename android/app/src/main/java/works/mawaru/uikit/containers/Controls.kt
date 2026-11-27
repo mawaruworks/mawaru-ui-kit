@@ -12,6 +12,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -46,6 +47,7 @@ enum class ButtonSize(val height: Dp, val padding: Dp) {
 /**
  * ボタン。幅は文字に合わせる。横いっぱいにしたいときは modifier に fillMaxWidth() を渡す。
  * アイコンは文字の左（Android の並び）。
+ * loading = true のあいだはアイコンの位置にくるくるを出し、押しても何もしない（iOS の「処理中のボタン」。色は変えない）。
  */
 @Composable
 fun MawaruButton(
@@ -56,12 +58,17 @@ fun MawaruButton(
     size: ButtonSize = ButtonSize.Medium,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    loading: Boolean = false,
 ) {
     val c = Mw.colors
+    val onClick: () -> Unit = if (loading) ({}) else onClick
     val padding = PaddingValues(horizontal = size.padding)
     val m = modifier.height(size.height)
     val content: @Composable () -> Unit = {
-        if (icon != null) {
+        if (loading) {
+            MawaruSpinner(small = true, color = LocalContentColor.current)
+            Spacer(Modifier.width(MawaruTokens.Space.s))
+        } else if (icon != null) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(MawaruTokens.Layout.buttonIcon))
             Spacer(Modifier.width(MawaruTokens.Space.s))
         }
