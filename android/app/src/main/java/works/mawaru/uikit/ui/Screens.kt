@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -90,9 +89,7 @@ fun EditorScreen(onClose: () -> Unit) {
         topBar = {
             BarIcon(MawaruIcons.Close, "Close", onClick = requestClose)
             BarTitle("New note")
-            TextButton(onClick = onClose, enabled = dirty) {
-                Text("Save", color = if (dirty) Mw.colors.ink else Mw.colors.inkFaint)
-            }
+            BarTextButton("Save", enabled = dirty, onClick = onClose)
         },
     ) {
         Column(

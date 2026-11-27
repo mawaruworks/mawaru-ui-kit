@@ -1,5 +1,9 @@
 package works.mawaru.uikit.ui
 
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +55,31 @@ fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClic
             .size(MawaruTokens.Layout.iconButton), // 見た目 44（押せる範囲は標準どおり 48）
     ) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+    }
+}
+
+/**
+ * 上部バー・ヘッダーの文字のボタン（Save など）。丸いアイコンボタンと同じ塗りの面で囲む。
+ * 高さは丸ボタンと同じ 44、幅は文字に合わせる（左右の余白 16）。部品は M3 標準の FilledTonalButton（押すと標準の波紋）。
+ */
+@Composable
+fun BarTextButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = Mw.colors.fill,
+            contentColor = Mw.colors.ink,
+            disabledContainerColor = Mw.colors.fill,
+            disabledContentColor = Mw.colors.inkFaint,
+        ),
+        contentPadding = PaddingValues(horizontal = MawaruTokens.Space.l),
+        modifier = Modifier
+            .padding(horizontal = MawaruTokens.Space.s)
+            .height(MawaruTokens.Layout.iconButton),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
     }
 }
 
