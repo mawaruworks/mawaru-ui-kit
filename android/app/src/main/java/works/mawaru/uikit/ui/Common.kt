@@ -5,10 +5,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,19 +38,44 @@ val CatalogTabs = listOf(
 
 /** 上部バーのアイコン：設定アプリの戻るボタンと同じ、地の上の灰色の丸（40dp） */
 @Composable
-fun BarIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClick: () -> Unit) {
     IconButton(
         onClick = onClick,
+        shape = shape,
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = Mw.colors.fill,
             contentColor = Mw.colors.inkSub,
         ),
         modifier = Modifier
-            .padding(horizontal = MawaruTokens.Space.s)
+            .padding(horizontal = if (shape == CircleShape) MawaruTokens.Space.s else 0.dp)
             .size(40.dp),
     ) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(MawaruTokens.Space.l + MawaruTokens.Space.xs))
     }
+}
+
+/**
+ * 並んだアイコンボタン：Material 3 Expressive の「つながったボタングループ」。
+ * 丸を2つ離して置くのではなく、2 の隙間でくっつけ、外側の角だけ丸く・内側は小さく丸める。
+ * 中では [BarIcon] に [groupIconShape] を渡して並べる。
+ */
+@Composable
+fun BarIconGroup(content: @Composable RowScope.() -> Unit) {
+    Row(
+        Modifier.padding(horizontal = MawaruTokens.Space.s),
+        horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Layout.groupGap),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+/** つながったボタングループの、index 番目のボタンの形（左右の外側だけ丸い） */
+fun groupIconShape(index: Int, count: Int): Shape {
+    val outer = 20.dp
+    val inner = MawaruTokens.Radius.groupInner
+    val start = if (index == 0) outer else inner
+    val end = if (index == count - 1) outer else inner
+    return RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
 }
 
 /** タブのトップ画面の見出し（パネルの中に置く。大きすぎない） */

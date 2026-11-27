@@ -147,9 +147,10 @@ fun HomeScreen(
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 BarIcon(MawaruIcons.Menu, "Menu") { drawerOpen = true }
                                 Spacer(Modifier.weight(1f))
-                                BarIcon(MawaruIcons.Search, "Search") { searching = true }
+                                BarIconGroup {
+                                BarIcon(MawaruIcons.Search, "Search", groupIconShape(0, 2)) { searching = true }
                                 Box {
-                                    BarIcon(MawaruIcons.MoreVert, "More") { barMenu = true }
+                                    BarIcon(MawaruIcons.MoreVert, "More", groupIconShape(1, 2)) { barMenu = true }
                                     MawaruMenu(
                                         expanded = barMenu,
                                         onDismiss = { barMenu = false },
@@ -164,6 +165,7 @@ fun HomeScreen(
                                             if (i == 2) onToggleFont()
                                         },
                                     )
+                                }
                                 }
                             }
                         }
