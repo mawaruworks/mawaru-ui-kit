@@ -12,9 +12,10 @@ public enum MawaruTokens {
         public static let inkSub = SwiftUI.Color(light: (0.278, 0.278, 0.278), dark: (0.776, 0.776, 0.776))
         public static let inkFaint = SwiftUI.Color(light: (0.561, 0.561, 0.561), dark: (0.557, 0.557, 0.557))
         public static let accent = SwiftUI.Color(light: (0.184, 0.357, 0.918), dark: (0.490, 0.608, 1.000))
-        public static let danger = SwiftUI.Color(light: (0.847, 0.271, 0.180), dark: (1.000, 0.478, 0.384))
+        public static let danger = SwiftUI.Color(light: (0.753, 0.224, 0.169), dark: (1.000, 0.478, 0.384))
         public static let inverse = SwiftUI.Color(light: (0.188, 0.188, 0.188), dark: (0.886, 0.886, 0.886))
         public static let onInverse = SwiftUI.Color(light: (0.949, 0.949, 0.949), dark: (0.188, 0.188, 0.188))
+        public static let inverseAccent = SwiftUI.Color(light: (0.659, 0.753, 1.000), dark: (0.145, 0.286, 0.788))
     }
     public static let scrimOpacityLight: Double = 0.16
     public static let scrimOpacityDark: Double = 0.48

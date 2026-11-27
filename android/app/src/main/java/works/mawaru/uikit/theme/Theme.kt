@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -44,6 +45,7 @@ data class MawaruColors(
     val danger: Color,
     val inverse: Color,
     val onInverse: Color,
+    val inverseAccent: Color,
     val scrim: Color,
 )
 
@@ -60,13 +62,13 @@ private fun mawaruColors(dark: Boolean): MawaruColors {
     return if (p != null) MawaruColors(
         frame = p.frame, panel = p.panel, card = p.card, raised = p.raised, fill = p.fill,
         ink = p.ink, inkSub = p.inkSub, inkFaint = p.inkFaint,
-        accent = p.accent, danger = p.danger, inverse = p.inverse, onInverse = p.onInverse,
+        accent = p.accent, danger = p.danger, inverse = p.inverse, onInverse = p.onInverse, inverseAccent = p.inverseAccent,
         scrim = MawaruTokens.scrim.copy(alpha = MawaruTokens.scrimOpacityDark),
     ) else MawaruTokens.Light.let { l ->
         MawaruColors(
             frame = l.frame, panel = l.panel, card = l.card, raised = l.raised, fill = l.fill,
             ink = l.ink, inkSub = l.inkSub, inkFaint = l.inkFaint,
-            accent = l.accent, danger = l.danger, inverse = l.inverse, onInverse = l.onInverse,
+            accent = l.accent, danger = l.danger, inverse = l.inverse, onInverse = l.onInverse, inverseAccent = l.inverseAccent,
             scrim = MawaruTokens.scrim.copy(alpha = MawaruTokens.scrimOpacityLight),
         )
     }
@@ -91,7 +93,7 @@ private fun materialScheme(c: MawaruColors, dark: Boolean) =
         surfaceContainerHigh = c.raised,
         surfaceContainerHighest = c.fill,
         inverseSurface = c.inverse, inverseOnSurface = c.onInverse,
-        inversePrimary = c.accent,
+        inversePrimary = c.inverseAccent,
         outline = c.inkFaint, outlineVariant = c.fill,
         scrim = MawaruTokens.scrim,
     )
@@ -154,8 +156,10 @@ fun MawaruTheme(
             colorScheme = materialScheme(colors, darkTheme),
             typography = if (useAllo) AlloTypography else DefaultTypography,
             shapes = MawaruShapes,
-            content = content,
-        )
+        ) {
+            // 色を指定しない文字も、黒固定ではなくテーマの文字色（ダークなら明るい色）にする
+            CompositionLocalProvider(LocalContentColor provides colors.ink, content = content)
+        }
     }
 }
 

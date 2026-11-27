@@ -25,8 +25,9 @@ const surfaces = ["frame", "panel", "card", "raised", "fill"];
 const rules = [
   ...surfaces.flatMap((s) => [["ink", s, 4.5], ["inkSub", s, 4.5]]),
   ...["frame", "panel", "card", "raised"].map((s) => ["accent", s, 3]),
-  ...["frame", "panel", "card", "raised"].map((s) => ["danger", s, 3]),
+  ...["frame", "panel", "card", "raised"].map((s) => ["danger", s, 4.5]), // 「削除」など文字で使う
   ["onInverse", "inverse", 4.5],
+  ["inverseAccent", "inverse", 4.5],
   ["panel", "ink", 4.5], // 主ボタン（黒地に白）
 ];
 

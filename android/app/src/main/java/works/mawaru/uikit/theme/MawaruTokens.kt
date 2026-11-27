@@ -16,9 +16,10 @@ object MawaruTokens {
         val inkSub = Color(0xFF474747)
         val inkFaint = Color(0xFF8F8F8F)
         val accent = Color(0xFF2F5BEA)
-        val danger = Color(0xFFD8452E)
+        val danger = Color(0xFFC0392B)
         val inverse = Color(0xFF303030)
         val onInverse = Color(0xFFF2F2F2)
+        val inverseAccent = Color(0xFFA8C0FF)
     }
     object Dark {
         val frame = Color(0xFF1F1F1F)
@@ -33,6 +34,7 @@ object MawaruTokens {
         val danger = Color(0xFFFF7A62)
         val inverse = Color(0xFFE2E2E2)
         val onInverse = Color(0xFF303030)
+        val inverseAccent = Color(0xFF2549C9)
     }
     val scrim = Color(0xFF111111)
     const val scrimOpacityLight = 0.16f

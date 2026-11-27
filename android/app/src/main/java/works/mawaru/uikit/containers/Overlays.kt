@@ -89,7 +89,7 @@ fun MawaruUndoHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
             shape = RoundedCornerShape(MawaruTokens.Radius.toast),
             containerColor = Mw.colors.inverse,
             contentColor = Mw.colors.onInverse,
-            actionColor = Mw.colors.accent,
+            actionColor = Mw.colors.inverseAccent,
             modifier = Modifier.padding(horizontal = MawaruTokens.Space.l),
         )
     }

@@ -136,6 +136,9 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         nodes.forEach { node ->
             val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
             if (text.isBlank() || node.size.width < 4 || node.size.height < 4 || isDisabled(node)) return@forEach
+            // 画面の外に押し出されている文字（開いたドロワーの奥など）は見えないので対象外
+            val p = node.layoutInfo.coordinates.positionOnScreen()
+            if (p.x < 0 || p.y < 0 || p.x + node.size.width > shot.width || p.y + node.size.height > shot.height) return@forEach
             val crop = rule.runOnIdle { crop(shot, node) } ?: return@forEach
             val r = measure(crop)
             checked++
@@ -145,6 +148,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         println("contrast $name: ${checked} 個の文字を検査、最小 %.2f".format(worst))
         // 1つも調べられなかったら、検査が働いていないので失敗にする
         if (checked == 0) fail("$name: 文字を1つも検査できませんでした")
+        problems.forEach { println("  NG $name $it") }
         if (problems.isNotEmpty()) {
             fail("$name: 文字と背景のコントラストが ${MIN_RATIO} 未満です\n" + problems.joinToString("\n"))
         }
