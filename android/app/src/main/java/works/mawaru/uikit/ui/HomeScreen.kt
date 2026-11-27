@@ -90,10 +90,10 @@ private val entries = listOf(
 private data class Section(val label: String, val ids: List<Int>)
 
 private val sections = listOf(
-    Section("In place", listOf(4, 6)),        // Search, Menu
-    Section("Sheets", listOf(8, 2, 1)),       // Half & full, Page in sheet, Full-screen
-    Section("Pages", listOf(0, 3)),           // Page, Drawer
-    Section("Feedback", listOf(7, 5)),        // Undo bar, Dialog
+    Section("Stay on this screen", listOf(4, 6)),        // Search, Menu
+    Section("Rise from the bottom", listOf(8, 2, 1)),       // Half & full, Page in sheet, Full-screen
+    Section("Come in from the side", listOf(0, 3)),           // Page, Drawer
+    Section("Confirm or undo", listOf(7, 5)),        // Undo bar, Dialog
 )
 
 private sealed interface ExportPage {

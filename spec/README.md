@@ -30,7 +30,7 @@ Web / Android / iOS で共通の決まり。見た目の値は `tokens/tokens.js
 ```
 - 上部バーは frame の上に置く。タイトルは左寄せ
 - 見出しの基本の動き（Pixel の設定アプリと同じ「縮む見出し」）：MawaruFrame に title を渡すと、いちばん上ではアイコンの段の下に大きいタイトル（28/36・高さ 88 の段）。上へスクロールすると段が指に合わせて縮みながら薄くなり、縮みきる手前で左上のアイコンの横に小さいタイトルが出る。いちばん上まで戻すと大きいタイトルが戻る。縮み方・離したあとの吸い付き・はじいたときの勢いは Material 3 標準の exitUntilCollapsedScrollBehavior のまま。タブのトップ・ページは title を使う。入力中心の画面（フルスクリーンシート）と検索中は使わず、小さいタイトルだけ
-- Containers タブの並び：軽いものから重いものへ、まとまりごとに小見出しを付ける。In place（Search・Menu）→ Sheets（Half & full・Page in sheet・Full-screen）→ Pages（Page・Drawer）→ Feedback（Undo bar・Dialog）
+- Containers タブの並び：軽いものから重いものへ、まとまりごとに小見出しを付ける。Stay on this screen（Search・Menu）→ Rise from the bottom（Half & full・Page in sheet・Full-screen）→ Come in from the side（Page・Drawer）→ Confirm or undo（Undo bar・Dialog）。小見出しは部品の種類ではなく「どう出てくるか」で書く
 - 見出しは太字：画面の見出し（上部バー・タブのトップ・ダイアログ・シート・小見出し）は 600、一画面に一つの大見出しは 700。本文と一覧の行は普通の太さ（400）
 - 目立つ表示（display）は1画面に1つまで
 
