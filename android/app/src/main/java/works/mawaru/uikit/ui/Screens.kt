@@ -35,7 +35,7 @@ import works.mawaru.uikit.theme.Mw
 fun PageScreen(onBack: () -> Unit) {
     MawaruFrame(
         topBar = {
-            BarIcon(MawaruIcons.ArrowBack, "Back", onBack)
+            BarIcon(MawaruIcons.ArrowBack, "Back", onClick = onBack)
             BarTitle("Page")
         },
     ) {
@@ -88,7 +88,7 @@ fun EditorScreen(onClose: () -> Unit) {
 
     MawaruFrame(
         topBar = {
-            BarIcon(MawaruIcons.Close, "Close", requestClose)
+            BarIcon(MawaruIcons.Close, "Close", onClick = requestClose)
             BarTitle("New note")
             TextButton(onClick = onClose, enabled = dirty) {
                 Text("Save", color = if (dirty) Mw.colors.ink else Mw.colors.inkFaint)

@@ -286,7 +286,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        BarIcon(MawaruIcons.ArrowBack, "Back", onBack)
+        BarIcon(MawaruIcons.ArrowBack, "Back", onClick = onBack)
         Row(
             Modifier
                 .weight(1f)
