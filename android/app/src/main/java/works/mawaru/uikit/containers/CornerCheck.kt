@@ -49,6 +49,7 @@ fun CornerCheck(onClose: () -> Unit) {
     val reportedDp = with(density) { reported.toDp().value }
     var radius by remember { mutableFloatStateOf(if (reportedDp > 0f) reportedDp else 50f) }
     var smoothing by remember { mutableFloatStateOf(CORNER_SMOOTHING) }
+    val display = rememberDisplayCorners()
     val gap = 3.dp
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -64,6 +65,16 @@ fun CornerCheck(onClose: () -> Unit) {
             smoothCorner(path, l, b, r, rotation = 2, smoothing = smoothing)
             path.close()
             drawPath(path, Color.White, style = Stroke(width = 1.5.dp.toPx()))
+            // 端末が登録している本当の画面の外形（あれば赤）。少し内側にずらして、ふちに沿って見えるようにする
+            display?.let { d ->
+                val inner = Path()
+                for (c in listOf(d.bottomLeft, d.bottomRight)) {
+                    val pts = c.inset(e)
+                    pts.firstOrNull()?.let { inner.moveTo(it.x, it.y) }
+                    pts.drop(1).forEach { inner.lineTo(it.x, it.y) }
+                }
+                drawPath(inner, Color(0xFFFF5A4F), style = Stroke(width = 1.5.dp.toPx()))
+            }
         }
         Column(
             Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 40.dp),
@@ -75,6 +86,10 @@ fun CornerCheck(onClose: () -> Unit) {
             )
             Text(
                 "Device reports ${"%.1f".format(reportedDp)} dp ($reported px)",
+                color = Color(0xFFAAAAAA), fontSize = 14.sp,
+            )
+            Text(
+                if (display != null) "Red: the screen outline the device registers" else "This device registers no screen outline",
                 color = Color(0xFFAAAAAA), fontSize = 14.sp,
             )
             Text("Radius ${"%.1f".format(radius)} dp", color = Color.White, fontSize = 18.sp)

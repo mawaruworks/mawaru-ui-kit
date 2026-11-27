@@ -141,6 +141,12 @@ private data class SheetShape(
     val top: Float,
     val bottomLeft: Float,
     val bottomRight: Float,
+    /** 端末の本当の画面の外形。あれば下の角はこれを内側へ [offset] ずらした線（本当の同心）で描く */
+    val display: DisplayCorners? = null,
+    /** この形の左端・下端が、画面の左端・下端からどれだけ内側にあるか（シートを止めた位置で） */
+    val pad: Float = 0f,
+    /** 画面の角からシートの角までの距離（浮かせた余白） */
+    val offset: Float = 0f,
 ) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val l = inset
@@ -153,8 +159,17 @@ private data class SheetShape(
         path.arcTo(Rect(l, t, l + 2 * top, t + 2 * top), 180f, 90f, false)
         path.lineTo(r - top, t)
         path.arcTo(Rect(r - 2 * top, t, r, t + 2 * top), 270f, 90f, false)
-        smoothCorner(path, r, b, bottomRight, rotation = 1) // 右下
-        smoothCorner(path, l, b, bottomLeft, rotation = 2) // 左下
+        if (display != null) {
+            // 画面の外形の角を、そのまま内側へずらした線でなぞる（形がどんな曲線でも同心になる）
+            val dx = pad
+            val dy = display.height - pad - size.height
+            fun trace(points: List<Offset>) = points.forEach { path.lineTo(it.x - dx, it.y - dy) }
+            trace(display.bottomRight.inset(offset)) // 右下
+            trace(display.bottomLeft.inset(offset)) // 左下
+        } else {
+            smoothCorner(path, r, b, bottomRight, rotation = 1) // 右下
+            smoothCorner(path, l, b, bottomLeft, rotation = 2) // 左下
+        }
         path.close()
         return Outline.Generic(path)
     }
@@ -252,6 +267,8 @@ fun <T> MawaruSheet(
     // iOS のように画面の端から少し浮かせる。下の角は端末ごとの画面の角と同心円、上の角はキットのシートの丸さ
     val inset = MawaruTokens.Layout.sheetInset
     val (bottomLeft, bottomRight) = deviceBottomCorners(inset, fallback = MawaruTokens.Radius.sheet)
+    // 画面の外形そのもの（取れる端末だけ）。取れれば下の角はこちらで描く
+    val display = rememberDisplayCorners()
     // 段のあるシート：今どれだけ全画面に近いか（0＝半分、1＝全画面）。シートの位置（標準の SheetState）から出す
     val density = LocalDensity.current
     val windowHeight = LocalWindowInfo.current.containerSize.height.toFloat()
@@ -283,6 +300,9 @@ fun <T> MawaruSheet(
                 top = MawaruTokens.Radius.sheet.toPx(),
                 bottomLeft = (bottomLeft + inset).toPx() - floating,
                 bottomRight = (bottomRight + inset).toPx() - floating,
+                display = display,
+                pad = if (detents) 0f else inset.toPx(),
+                offset = floating,
             )
         },
         modifier = if (detents) Modifier else Modifier.padding(start = inset, end = inset, bottom = inset),
