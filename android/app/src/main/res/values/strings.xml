@@ -543,7 +543,7 @@
     <string name="archive">Archive</string>
     <string name="archived">Archived</string>
     <string name="swipe_reset">Bring them back</string>
-    <string name="swipe_footer">Slide left to delete, or right to archive. Past a third of the way, you feel a tick, delete turns red and the label sticks to the row: let go to do it, or slide back to cancel. A quick flick works too. Undo from the bar at the bottom.</string>
+    <string name="swipe_footer">Slide left to delete, or right to archive. The card slides as one piece and a round button appears in the gap. Past a third of the way you feel a tick and delete turns red: let go to do it, or slide back to cancel. A quick flick works too. Undo from the bar at the bottom.</string>
     <string name="avatars">Avatars</string>
     <string name="avatars_row">Initials or a photo in a circle</string>
     <string name="avatars_sizes">Sizes</string>

@@ -8,7 +8,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -20,10 +25,8 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,7 +36,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -63,9 +65,9 @@ private const val CommitFraction = 0.35f
  * 行のスワイプ操作。iOS 26 のメール と Android の Gmail を見比べて決めた（spec/README.md の「5.5 基本部品」）。
  *   追従   … M3 の SwipeToDismissBox：行が指にそのまま付いてくる。速くはじいても実行（M3 標準）
  *   境目   … 行の幅の 35%。越えた瞬間に GestureThresholdActivate の触覚、戻すと軽い SegmentFrequentTick
- *   見た目 … 境目の手前は灰色の面に、端から 24 の所でアイコンと操作名がだんだん濃くなる（Gmail）。
- *            越えると、削除は面が赤に変わり、アイコンと操作名が行の端に吸い付いて一緒に動く（iOS のメールの「最後まで引く」）。
- *            戻すと元の場所へバネで戻る。赤は削除だけ、アーカイブなどは灰色のまま
+ *   見た目 … 面は敷かない（地の色のまま）。カードは角の丸い1枚のカードになって動き、空いたところのまん中に丸いボタン（44）が出る。
+ *            手前は灰色の丸に文字色のアイコンで、出るにつれて濃く大きく。越えると削除だけ丸が赤く塗られ、少しふくらむ。
+ *            2行の行では丸の下に小さく操作名。赤は削除だけ、アーカイブなどは灰色の丸のまま
  *   実行   … 離すと行が外へ流れ、続けて行の高さが縮んで詰まる（下の行が上がってくる）。縮み終わってから操作を呼ぶ
  * 消したあとは呼び出し側で取り消しバー（MawaruUndoHost）を出す。読み上げでは行の「操作」から同じことができる。
  */
@@ -125,7 +127,7 @@ fun MawaruSwipeRow(
     ) {
         SwipeToDismissBox(
             state = state,
-            modifier = Modifier.clip(shape).semantics { customActions = actions },
+            modifier = Modifier.semantics { customActions = actions },
             enableDismissFromStartToEnd = startAction != null,
             enableDismissFromEndToStart = endAction != null,
             backgroundContent = {
@@ -138,12 +140,18 @@ fun MawaruSwipeRow(
                 if (action != null) SwipeBackground(action, fromEnd = dir == SwipeToDismissBoxValue.EndToStart, rtl = rtl, state = state)
             },
         ) {
-            content()
+            // 動いている間は、カードの4つの角をまとまりの外側と同じ丸さにする（離れた1枚のカードに見せる）
+            val moving = state.dismissDirection != SwipeToDismissBoxValue.Settled
+            Box(Modifier.clip(if (moving) RoundedCornerShape(MawaruTokens.Radius.group) else shape)) { content() }
         }
     }
 }
 
-/** 行の後ろの面。境目の手前は灰色に薄いアイコン、越えると（削除は赤に）色が変わり、アイコンが行の端に付いて動く */
+/**
+ * 行の後ろ：面は敷かず（地の色のまま）、カードが空けたところのまん中に丸いボタン（44）を出す。
+ * 手前は灰色の丸に文字色のアイコンで、出るにつれて濃く大きく。境目を越えると、削除は丸が赤く塗られ、少しふくらむ。
+ * 行の高さに余裕があれば（2行の行）、丸の下に小さく操作名
+ */
 @Composable
 private fun SwipeBackground(
     action: SwipeAction,
@@ -153,42 +161,40 @@ private fun SwipeBackground(
 ) {
     val c = Mw.colors
     val density = LocalDensity.current
-    val inset = with(density) { MawaruTokens.Space.xl.toPx() }
     val armed = state.targetValue != SwipeToDismissBoxValue.Settled
-    // 0 = 境目の手前（端に置いたまま）、1 = 越えた（行の端に吸い付く）。バネで行き来する
-    val stick by animateFloatAsState(if (armed) 1f else 0f, MawaruMotion.spatial(), label = "swipeStick")
-    val tint by animateFloatAsState(if (armed) 1f else 0f, MawaruMotion.effects(), label = "swipeTint")
-    var contentWidth by remember { mutableIntStateOf(0) }
-
-    val bg = if (action.destructive) lerp(c.track, c.danger, tint) else c.track
+    val pop by animateFloatAsState(if (armed) 1f else 0f, MawaruMotion.spatialFast(), label = "swipePop")
+    val tint by animateFloatAsState(if (armed) 1f else 0f, MawaruMotion.effectsFast(), label = "swipeTint")
+    val circle = if (action.destructive) lerp(c.track, c.danger, tint) else c.track
     val fg = if (action.destructive) lerp(c.ink, c.panel, tint) else c.ink
-    Box(
-        Modifier.fillMaxSize().background(bg),
-        contentAlignment = if (fromEnd) Alignment.CenterEnd else Alignment.CenterStart,
-    ) {
-        Row(
+    val button = with(density) { MawaruTokens.Layout.iconButton.toPx() }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val roomy = maxHeight >= MawaruTokens.Layout.rowHeightTwoLine - MawaruTokens.Space.xs
+        Column(
             Modifier
-                .onSizeChanged { contentWidth = it.width }
+                .align(if (fromEnd) Alignment.CenterEnd else Alignment.CenterStart)
                 .graphicsLayer {
                     val revealed = abs(state.requireOffset())
-                    // 端から inset の所に置く。越えたら、行の端から inset 離れた所までずらして一緒に動かす
-                    val follow = max(0f, revealed - inset * 2 - contentWidth)
-                    val along = inset + stick * follow
-                    // 終わり側から出るときは内側（始まりの方向）へ、始まり側からは終わりの方向へずらす。右から左の言語では逆
+                    // 空いたところのまん中に置く（空きがボタンより狭いうちは、端にそろえて少しずつ出す）
+                    val shift = max(0f, (revealed - size.width) / 2f)
                     val toward = if (fromEnd != rtl) -1f else 1f
-                    translationX = toward * along
-                    // 出始めはだんだん濃く・大きく（Gmail）。越えたら少しふくらむ
-                    val appear = (revealed / (inset * 2 + contentWidth).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                    alpha = 0.35f + 0.65f * appear
-                    val s = 0.8f + 0.15f * appear + 0.05f * stick
-                    scaleX = s
-                    scaleY = s
-                },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s),
+                    translationX = toward * shift
+                    val appear = (revealed / (button * 1.6f)).coerceIn(0f, 1f)
+                    alpha = appear
+                    val sc = 0.6f + 0.4f * appear + 0.1f * pop
+                    scaleX = sc
+                    scaleY = sc
+                }
+                .padding(horizontal = MawaruTokens.Space.s),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Icon(action.icon, contentDescription = null, tint = fg, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
-            Text(action.label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1)
+            Box(
+                Modifier.size(MawaruTokens.Layout.iconButton).clip(CircleShape).background(circle),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(action.icon, contentDescription = null, tint = fg, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+            }
+            if (roomy) Text(action.label, style = MaterialTheme.typography.labelSmall, color = c.inkSub, maxLines = 1)
         }
     }
 }
