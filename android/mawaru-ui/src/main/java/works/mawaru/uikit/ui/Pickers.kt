@@ -97,7 +97,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
-import works.mawaru.uikit.R
+import works.mawaru.ui.R
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import works.mawaru.uikit.theme.MawaruMotion

@@ -168,14 +168,6 @@
     <string name="language_footer">Fonts switch with the language: Allo for English, Mawaru Sans for Japanese. You can also change this in Android Settings → Apps → まわる UI Kit → Language.</string>
     <string name="language_needs_13">Needs Android 13 or later</string>
     <string name="search">Search</string>
-    <string name="no_results">No results</string>
-    <string name="select_dates">Select dates</string>
-    <string name="use_dial">Use dial</string>
-    <string name="type_time">Type time</string>
-    <string name="next">Next</string>
-    <string name="previous">Previous</string>
-    <string name="decrease">Decrease %1$s</string>
-    <string name="increase">Increase %1$s</string>
     <string name="pickers">Pickers</string>
     <string name="pickers_supporting">Choose, long lists, date, time, wheel, stepper</string>
     <string name="more_section">More</string>

@@ -168,14 +168,6 @@
     <string name="language_footer">言語に合わせてフォントも切り替わります（英語は Allo、日本語はまわるサンズ）。Android の設定 → アプリ → まわる UI Kit → 言語 からも変えられます。</string>
     <string name="language_needs_13">Android 13 以降で使えます</string>
     <string name="search">検索</string>
-    <string name="no_results">見つかりません</string>
-    <string name="select_dates">日付を選ぶ</string>
-    <string name="use_dial">文字盤で選ぶ</string>
-    <string name="type_time">時刻を入力</string>
-    <string name="next">次へ</string>
-    <string name="previous">前へ</string>
-    <string name="decrease">%1$s を減らす</string>
-    <string name="increase">%1$s を増やす</string>
     <string name="pickers">ピッカー</string>
     <string name="pickers_supporting">選ぶ・長い一覧・日付・時刻・ホイール・ステッパー</string>
     <string name="more_section">ほかの部品</string>

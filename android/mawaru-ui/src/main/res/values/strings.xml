@@ -77,4 +77,12 @@
     <string name="strength_weak">Weak</string>
     <string name="website">Website</string>
     <string name="write_something_ellipsis">Write something…</string>
+    <string name="decrease">Decrease %1$s</string>
+    <string name="increase">Increase %1$s</string>
+    <string name="next">Next</string>
+    <string name="no_results">No results</string>
+    <string name="previous">Previous</string>
+    <string name="select_dates">Select dates</string>
+    <string name="type_time">Type time</string>
+    <string name="use_dial">Use dial</string>
 </resources>

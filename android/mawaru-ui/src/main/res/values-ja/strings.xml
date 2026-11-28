@@ -77,4 +77,12 @@
     <string name="strength_weak">弱い</string>
     <string name="website">ウェブサイト</string>
     <string name="write_something_ellipsis">メモを入力…</string>
+    <string name="decrease">%1$s を減らす</string>
+    <string name="increase">%1$s を増やす</string>
+    <string name="next">次へ</string>
+    <string name="no_results">見つかりません</string>
+    <string name="previous">前へ</string>
+    <string name="select_dates">日付を選ぶ</string>
+    <string name="type_time">時刻を入力</string>
+    <string name="use_dial">文字盤で選ぶ</string>
 </resources>

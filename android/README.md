@@ -17,7 +17,7 @@ containers/Dock.kt      入力欄＋タブの下部ドック、状態の札、�
 containers/Overlays.kt  ダイアログ・メニュー・取り消し札
 app/.../ui/             見本アプリの画面
 ```
-`theme/` と `containers/` は `mawaru-ui/src/main/java/works/mawaru/uikit/` の下にあります。
+`theme/`・`containers/`・`ui/Common.kt`（一覧の行・上部バーのボタン）・`ui/Pickers.kt`（選ぶ部品）は `mawaru-ui/src/main/java/works/mawaru/uikit/` の下にあります。
 
 ## ほかのアプリから使う
 キットのリポジトリを git submodule として入れ、`settings.gradle.kts` にライブラリだけを足します（Nook の native/ がこの形）。
