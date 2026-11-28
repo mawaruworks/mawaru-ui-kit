@@ -58,6 +58,9 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import works.mawaru.uikit.containers.MawaruDialog
+import works.mawaru.uikit.containers.SheetAction
+import works.mawaru.uikit.containers.MawaruActionSheet
+import works.mawaru.uikit.containers.MawaruInputDialog
 import works.mawaru.uikit.containers.MawaruFrame
 import works.mawaru.uikit.containers.MawaruMenu
 import works.mawaru.uikit.containers.MenuItem
@@ -93,6 +96,8 @@ private val entries: List<Entry>
         Entry(stringResource(R.string.entry_menu), stringResource(R.string.entry_menu_rule)),
         Entry(stringResource(R.string.entry_undo), stringResource(R.string.entry_undo_rule)),
         Entry(stringResource(R.string.entry_detent), stringResource(R.string.entry_detent_rule)),
+        Entry(stringResource(R.string.entry_input_dialog), stringResource(R.string.entry_input_dialog_rule)),
+        Entry(stringResource(R.string.entry_action_sheet), stringResource(R.string.entry_action_sheet_rule)),
     )
 
 /** Containers タブの並び：軽いもの（その場で変わる）から重いもの（画面ごと移る）へ。数字は entries の番号 */
@@ -103,7 +108,7 @@ private val sections: List<Section>
         Section(stringResource(R.string.section_in_place), listOf(4, 6)),     // Search, Menu
         Section(stringResource(R.string.section_from_bottom), listOf(8, 2, 1)), // Resizable, Steps, Full-screen editor
         Section(stringResource(R.string.section_from_side), listOf(0, 3)),    // Next page, Drawer
-        Section(stringResource(R.string.section_confirm), listOf(7, 5)),      // Undo bar, Confirm dialog
+        Section(stringResource(R.string.section_confirm), listOf(5, 9, 10, 7)), // Confirm dialog, Input dialog, Action choices, Undo bar
     )
 
 private sealed interface ExportPage {
@@ -155,6 +160,8 @@ fun HomeScreen(
     var sheetOpen by remember { mutableStateOf(false) }
     var detentSheetOpen by remember { mutableStateOf(false) }
     var dialogOpen by remember { mutableStateOf(false) }
+    var inputDialogOpen by remember { mutableStateOf(false) }
+    var actionSheetOpen by remember { mutableStateOf(false) }
     var barMenu by remember { mutableStateOf(false) }
     var rowMenu by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
@@ -184,6 +191,8 @@ fun HomeScreen(
                 if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar(res.getString(R.string.restored))
             }
             8 -> detentSheetOpen = true
+            9 -> inputDialogOpen = true
+            10 -> actionSheetOpen = true
         }
     }
 
@@ -338,6 +347,33 @@ fun HomeScreen(
                 scope.launch { snackbar.showSnackbar(res.getString(R.string.deleted)) }
             },
             onDismiss = { dialogOpen = false },
+        )
+    }
+    if (inputDialogOpen) {
+        var name by remember { mutableStateOf(res.getString(R.string.sample_note_name)) }
+        MawaruInputDialog(
+            title = stringResource(R.string.rename_note_title),
+            value = name,
+            onValueChange = { name = it },
+            confirmLabel = stringResource(R.string.rename),
+            onConfirm = {
+                inputDialogOpen = false
+                scope.launch { snackbar.showSnackbar(res.getString(R.string.renamed)) }
+            },
+            onDismiss = { inputDialogOpen = false },
+        )
+    }
+    if (actionSheetOpen) {
+        // 選んだらその操作をして閉じる。見本なので、結果はバーで知らせるだけ（取り消しなし）
+        val done: (Int) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(res.getString(msg)) } }
+        MawaruActionSheet(
+            title = stringResource(R.string.sample_note_name),
+            actions = listOf(
+                SheetAction(stringResource(R.string.share), MawaruIcons.Share) { done(R.string.shared) },
+                SheetAction(stringResource(R.string.duplicate), MawaruIcons.Copy) { done(R.string.duplicated) },
+                SheetAction(stringResource(R.string.delete), MawaruIcons.Trash, destructive = true) { done(R.string.deleted) },
+            ),
+            onDismiss = { actionSheetOpen = false },
         )
     }
 }

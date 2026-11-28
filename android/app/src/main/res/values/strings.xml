@@ -37,7 +37,7 @@
     <string name="entry_menu">Menu</string>
     <string name="entry_menu_rule">Pick from 3–7 items in place. No dimmed background</string>
     <string name="entry_undo">Undo bar</string>
-    <string name="entry_undo_rule">Shows right after a delete, with “Undo”</string>
+    <string name="entry_undo_rule">Tells you right after an action. “Undo” is optional</string>
     <string name="entry_detent">Resizable sheet</string>
     <string name="entry_detent_rule">Opens at half height. Drag up for full screen, where it meets the edges</string>
     <string name="section_in_place">Stay on this screen</string>
@@ -577,4 +577,13 @@
     <string name="nav_hide_sidebar">Hide sidebar</string>
     <string name="pane_resize">Resize the list</string>
     <string name="motion_stage_hint">Tap a speed below to play it here</string>
+    <string name="entry_input_dialog">Input dialog</string>
+    <string name="entry_input_dialog_rule">Type one line and decide, like renaming. Two buttons</string>
+    <string name="entry_action_sheet">Action choices</string>
+    <string name="entry_action_sheet_rule">Pick one of a few actions from below. Delete is red</string>
+    <string name="sample_note_name">Shopping list</string>
+    <string name="rename_note_title">Rename note</string>
+    <string name="renamed">Renamed</string>
+    <string name="shared">Shared</string>
+    <string name="duplicated">Duplicated</string>
 </resources>

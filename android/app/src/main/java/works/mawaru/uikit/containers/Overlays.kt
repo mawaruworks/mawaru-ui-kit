@@ -1,5 +1,17 @@
 package works.mawaru.uikit.containers
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -46,31 +58,100 @@ fun MawaruDialog(
     dismissLabel: String = stringResource(R.string.cancel),
     destructive: Boolean = false,
 ) {
+    DialogFrame(
+        title = title,
+        body = body,
+        onDismiss = onDismiss,
+        buttons = { DialogButtons(confirmLabel, onConfirm, onDismiss, dismissLabel, destructive) },
+    )
+}
+
+/**
+ * 入力付きダイアログ：名前の変更など、1行だけ入力して決めるとき。開くと入力欄にすぐ文字が打てる。
+ * 空のあいだは確定できない。ボタンは確認ダイアログと同じ横並び
+ */
+@Composable
+fun MawaruInputDialog(
+    title: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    body: String? = null,
+    placeholder: String? = null,
+    dismissLabel: String = stringResource(R.string.cancel),
+) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    DialogFrame(
+        title = title,
+        body = body,
+        onDismiss = onDismiss,
+        extra = {
+            MawaruTextField(
+                value = value,
+                onValueChange = onValueChange,
+                placeholder = placeholder,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        },
+        buttons = { DialogButtons(confirmLabel, onConfirm, onDismiss, dismissLabel, destructive = false, enabled = value.isNotBlank()) },
+    )
+}
+
+/** 確認系ダイアログのボタン：左＝キャンセル（灰色）、右＝実行（削除は赤い塗り）。M3 標準の Button / FilledTonalButton */
+@Composable
+private fun DialogButtons(
+    confirmLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    dismissLabel: String,
+    destructive: Boolean,
+    enabled: Boolean = true,
+) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s),
+    ) {
+        FilledTonalButton(
+            onClick = onDismiss,
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = Mw.colors.fill, contentColor = Mw.colors.ink),
+            modifier = Modifier.weight(1f).heightIn(min = MawaruTokens.Layout.dialogButtonHeight),
+        ) { Text(dismissLabel, maxLines = 2) }
+        // 削除は赤い塗り（灰色の面に赤い文字だとライトで文字のコントラストが足りないため）
+        Button(
+            onClick = onConfirm,
+            enabled = enabled,
+            colors = if (destructive) {
+                ButtonDefaults.buttonColors(containerColor = Mw.colors.danger, contentColor = Mw.colors.panel)
+            } else {
+                ButtonDefaults.buttonColors()
+            },
+            modifier = Modifier.weight(1f).heightIn(min = MawaruTokens.Layout.dialogButtonHeight),
+        ) { Text(confirmLabel, maxLines = 2) }
+    }
+}
+
+/** ダイアログの台：見出し・本文・（入力欄など）・ボタン。ブックの姿勢では折れ目をまたがない位置に出す */
+@Composable
+private fun DialogFrame(
+    title: String,
+    body: String?,
+    onDismiss: () -> Unit,
+    extra: (@Composable () -> Unit)? = null,
+    buttons: @Composable () -> Unit,
+) {
     // ブック（縦に半開き）では、折れ目をまたがないよう右半分の中央に出す（spec 8）。
     // 標準の AlertDialog は窓の真ん中に固定されるので、ブックのときだけ窓いっぱいの台に同じ見た目のカードを置く
     val book = LocalMawaruWindow.current.book
-    val buttons: @Composable () -> Unit = {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s),
-        ) {
-            FilledTonalButton(
-                onClick = onDismiss,
-                colors = ButtonDefaults.filledTonalButtonColors(containerColor = Mw.colors.fill, contentColor = Mw.colors.ink),
-                modifier = Modifier.weight(1f).heightIn(min = MawaruTokens.Layout.dialogButtonHeight),
-            ) { Text(dismissLabel, maxLines = 2) }
-            if (destructive) {
-                // 削除は赤い塗り（灰色の面に赤い文字だとライトで文字のコントラストが足りないため）
-                Button(
-                    onClick = onConfirm,
-                    colors = ButtonDefaults.buttonColors(containerColor = Mw.colors.danger, contentColor = Mw.colors.panel),
-                    modifier = Modifier.weight(1f).heightIn(min = MawaruTokens.Layout.dialogButtonHeight),
-                ) { Text(confirmLabel, maxLines = 2) }
-            } else {
-                Button(
-                    onClick = onConfirm,
-                    modifier = Modifier.weight(1f).heightIn(min = MawaruTokens.Layout.dialogButtonHeight),
-                ) { Text(confirmLabel, maxLines = 2) }
+    val text: @Composable () -> Unit = {
+        Column {
+            if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub)
+            if (extra != null) {
+                if (body != null) Spacer(Modifier.height(16.dp))
+                extra()
             }
         }
     }
@@ -96,7 +177,7 @@ fun MawaruDialog(
                     Column(Modifier.padding(24.dp)) {
                         Text(title, style = MaterialTheme.typography.titleLarge, color = Mw.colors.ink)
                         Spacer(Modifier.height(16.dp))
-                        Text(body, style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub)
+                        text()
                         Spacer(Modifier.height(24.dp))
                         buttons()
                     }
@@ -111,13 +192,56 @@ fun MawaruDialog(
         containerColor = Mw.colors.raised,
         tonalElevation = 0.dp,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-        text = { Text(body, style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub) },
-        // iOS 寄り：ボタンは横に半分ずつ並べた塗りのボタン（左＝キャンセル、右＝実行）。部品は M3 標準の Button / FilledTonalButton
+        text = if (body != null || extra != null) text else null,
+        // iOS 寄り：ボタンは横に半分ずつ並べた塗りのボタン（左＝キャンセル、右＝実行）
         confirmButton = buttons,
     )
 }
 
-/** 取り消し札：削除の直後に「元に戻す」付きで出る。アクションだけ青 */
+/** 下から出る選択肢の1行。destructive は赤い文字（削除など） */
+data class SheetAction(
+    val label: String,
+    val icon: ImageVector? = null,
+    val destructive: Boolean = false,
+    val onClick: () -> Unit,
+)
+
+/**
+ * 下から出る選択肢：「共有・複製・削除」など、いくつかの操作から1つ選ぶ（iOS のアクションシート、Android のボトムシートの一覧）。
+ * キットの中身の高さのシートに行を並べる。選ぶと、その操作をしてから閉じる。やめるときは × か、外を触るか、下へ引く
+ */
+@Composable
+fun MawaruActionSheet(
+    actions: List<SheetAction>,
+    onDismiss: () -> Unit,
+    title: String = "",
+) {
+    val nav = rememberSheetNav(Unit)
+    MawaruSheet(nav = nav, title = { title }, onDismiss = onDismiss, halfStep = false) {
+        actions.forEach { a ->
+            val color = if (a.destructive) Mw.colors.danger else Mw.colors.ink
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = MawaruTokens.Space.s)
+                    .clip(RoundedCornerShape(MawaruTokens.Radius.menuItem))
+                    .clickable(role = Role.Button) {
+                        a.onClick()
+                        nav.close()
+                    }
+                    .heightIn(min = MawaruTokens.Layout.rowHeight)
+                    .padding(horizontal = MawaruTokens.Space.m),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.m),
+            ) {
+                if (a.icon != null) Icon(a.icon, contentDescription = null, tint = color, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+                Text(a.label, style = MaterialTheme.typography.bodyLarge, color = color)
+            }
+        }
+    }
+}
+
+/** 取り消しバー：操作のすぐあとに下に出て知らせる。「元に戻す」は付けても付けなくてもよい（付けると青い文字）。自動で消える */
 @Composable
 fun MawaruUndoHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
     SnackbarHost(state, modifier) { data ->
