@@ -175,14 +175,11 @@ fun MawaruMenu(
 ) {
     require(items.size in 3..7) { "メニューは3〜7項目" }
     val pick by rememberUpdatedState(onSelect)
-    SideEffect { slide.select = { i -> pick(i) } }
 
     // 影：iOS のメニューのように、大きく薄くぼけた影。ぼけが切れないよう、まわりに透明な余白 [ShadowRoom] を取る。
     // 出す位置：iOS 26 と同じく、ボタンに重ねてボタンの角から出す（ボタンの上端・画面の中央に近い側の端にそろえる）。
     // 標準の DropdownMenu は「ボタンの下」にしか置けないので、器は Popup（外タップ・戻るで閉じる）にして、
     // 出入りは標準の DropdownMenu と同じ「その角から少し縮んだ所＋透明」からの拡大で描く
-    val shape = RoundedCornerShape(MawaruTokens.Radius.menu)
-    val dark = Mw.colors.raised.luminance() < 0.5f
     val visible = remember { MutableTransitionState(false) }
     visible.targetState = expanded
     if (!visible.currentState && !visible.targetState) return
@@ -218,44 +215,7 @@ fun MawaruMenu(
                 .pointerInput(Unit) { detectTapGestures { onDismiss() } }
                 .padding(ShadowRoom),
         ) {
-        Column(
-            Modifier
-                .width(MawaruTokens.Layout.menuWidth)
-                .dropShadow(
-                    shape,
-                    Shadow(
-                        radius = 24.dp,
-                        color = Color.Black,
-                        offset = DpOffset(0.dp, 6.dp),
-                        alpha = if (dark) 0.45f else 0.12f,
-                    ),
-                )
-                .clip(shape)
-                .background(Mw.colors.raised)
-                .padding(vertical = MenuVerticalPadding)
-                .menuScrub(slide),
-        ) {
-            items.forEachIndexed { i, item ->
-                if (item.startsGroup && i > 0) {
-                    if (dividers) {
-                        // まとまりの境目に細い区切り線（iOS と同じ：上下に 8 ずつ隙間、左右は行の文字にそろえて内側から）
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.s)
-                                .height(0.5.dp)
-                                .background(Mw.colors.ink.copy(alpha = 0.12f)),
-                        )
-                    } else {
-                        // 隙間だけで分ける
-                        Spacer(Modifier.fillMaxWidth().height(MawaruTokens.Layout.menuGroupGap))
-                    }
-                }
-                MenuRow(item, highlighted = slide.highlighted == i, onClick = { pick(i) }, register = { c ->
-                    if (c == null) slide.rows.remove(i) else slide.rows[i] = c
-                })
-            }
-        }
+        MawaruMenuPanel(items = items, onSelect = { i -> pick(i) }, slide = slide, dividers = dividers)
         }
         }
     }
@@ -388,5 +348,64 @@ private fun MenuRow(
             if (item.icon != null) {
                 Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
             }
+    }
+}
+
+/**
+ * メニューの見える面だけ（影・角丸・行）。[MawaruMenu] の中身と同じもの。
+ * ふつうは [MawaruMenu] を使う。長押しした物を持ち上げて下に出すなど、出す位置を使う側で決めたいときだけ、これを直接置く。
+ * [footer] は最後の行のあとに置く自由な行（例：2回押して消す削除）。行の左右の余白は使う側でそろえる
+ */
+@Composable
+fun MawaruMenuPanel(
+    items: List<MenuItem>,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    slide: MenuSlide = rememberMenuSlide(),
+    dividers: Boolean = false,
+    footer: (@Composable () -> Unit)? = null,
+) {
+    val select by rememberUpdatedState(onSelect)
+    SideEffect { slide.select = { i -> select(i) } }
+    val shape = RoundedCornerShape(MawaruTokens.Radius.menu)
+    val dark = Mw.colors.raised.luminance() < 0.5f
+    Column(
+        modifier
+            .width(MawaruTokens.Layout.menuWidth)
+            .dropShadow(
+                shape,
+                Shadow(
+                    radius = 24.dp,
+                    color = Color.Black,
+                    offset = DpOffset(0.dp, 6.dp),
+                    alpha = if (dark) 0.45f else 0.12f,
+                ),
+            )
+            .clip(shape)
+            .background(Mw.colors.raised)
+            .padding(vertical = MenuVerticalPadding)
+            .menuScrub(slide),
+    ) {
+        items.forEachIndexed { i, item ->
+            if (item.startsGroup && i > 0) {
+                if (dividers) {
+                    // まとまりの境目に細い区切り線（iOS と同じ：上下に 8 ずつ隙間、左右は行の文字にそろえて内側から）
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.s)
+                            .height(0.5.dp)
+                            .background(Mw.colors.ink.copy(alpha = 0.12f)),
+                    )
+                } else {
+                    // 隙間だけで分ける
+                    Spacer(Modifier.fillMaxWidth().height(MawaruTokens.Layout.menuGroupGap))
+                }
+            }
+            MenuRow(item, highlighted = slide.highlighted == i, onClick = { select(i) }, register = { c ->
+                if (c == null) slide.rows.remove(i) else slide.rows[i] = c
+            })
+        }
+        footer?.invoke()
     }
 }

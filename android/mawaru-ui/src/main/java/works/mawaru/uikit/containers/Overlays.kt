@@ -51,7 +51,8 @@ import androidx.compose.ui.res.stringResource
 @Composable
 fun MawaruDialog(
     title: String,
-    body: String,
+    /** null なら見出しだけ（「このメモを削除しますか？」のように、ひとことで足りるとき） */
+    body: String?,
     confirmLabel: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
