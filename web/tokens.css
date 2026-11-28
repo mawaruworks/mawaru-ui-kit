@@ -54,6 +54,7 @@
   --mw-icon-button-icon: 24px;
   --mw-dialog-button-height: 48px;
   --mw-menu-width: 250px;
+  --mw-menu-min-width: 160px;
   --mw-menu-item-height: 48px;
   --mw-menu-group-gap: 8px;
   --mw-wheel-row: 36px;

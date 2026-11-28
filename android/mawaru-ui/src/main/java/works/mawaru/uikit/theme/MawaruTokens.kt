@@ -113,6 +113,7 @@ object MawaruTokens {
         val iconButtonIcon = 24.dp
         val dialogButtonHeight = 48.dp
         val menuWidth = 250.dp
+        val menuMinWidth = 160.dp
         val menuItemHeight = 48.dp
         val menuGroupGap = 8.dp
         val wheelRow = 36.dp
