@@ -623,7 +623,7 @@
     <string name="avatars_row">丸に頭文字か写真</string>
     <string name="avatars_sizes">大きさ</string>
     <string name="avatars_people">人の一覧</string>
-    <string name="avatars_footer">灰色の丸に、頭文字を2文字まで。空白のない名前は最初の1文字です。写真があれば丸く切り抜いて入れます。</string>
+    <string name="avatars_footer">灰色の丸に頭文字を2文字まで。空白のない名前と、28 より小さい丸では1文字です。名前がなければ人のアイコン。文字とアイコンは丸の大きさに合わせるので、どの大きさでも同じ見え方になり、端末の文字の大きさの設定では大きくなりません。写真があれば丸く切り抜いて入れます。</string>
     <string name="skeleton">骨組み</string>
     <string name="skeleton_row">読み込み中の形</string>
     <string name="skeleton_reload">もう一度読み込む</string>
@@ -636,4 +636,5 @@
         <item>金曜にお昼どう？</item>
     </string-array>
     <string name="skeleton_sample">文字や写真が届くまで形が場所を取っておくので、ページががたつきません。</string>
+    <string name="avatars_unknown">まだ登録していない人</string>
 </resources>
