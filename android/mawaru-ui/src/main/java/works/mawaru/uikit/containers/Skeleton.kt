@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import works.mawaru.uikit.R
+import works.mawaru.ui.R
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 

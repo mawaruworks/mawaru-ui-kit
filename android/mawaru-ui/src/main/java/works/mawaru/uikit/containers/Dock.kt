@@ -70,7 +70,17 @@ import works.mawaru.uikit.theme.Mw
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-data class DockTab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector, val placeholder: String)
+/**
+ * 下のタブ1つ分。[content] を渡すと、アイコンの代わりにそれを 24dp の枠に描く（利用者のアバター画像など）。
+ * 引数の selected は選んでいるかどうか。浮き上がり・つぶれる動きはアイコンと同じようにかかる
+ */
+data class DockTab(
+    val label: String,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+    val placeholder: String = "",
+    val content: (@Composable (selected: Boolean) -> Unit)? = null,
+)
 
 /** スクラブ中に指の下のアイコンが大きくなる割合と、選んだ瞬間につぶれる割合（Claude アプリの動画から） */
 private const val LiftScale = 1.14f
@@ -416,19 +426,25 @@ private fun DockItem(
                 )
             }
         }
-        Icon(
-            if (selected) tab.selectedIcon else tab.icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier
-                .size(24.dp)
-                .graphicsLayer {
-                    // 下端を軸に大きくするので、上へふわっと浮き上がって見える
-                    transformOrigin = TransformOrigin(0.5f, 1f)
-                    val l = 1f + (LiftScale - 1f) * lift
-                    scaleX = l
-                    scaleY = l * squash.value
-                },
-        )
+        val iconModifier = Modifier
+            .size(24.dp)
+            .graphicsLayer {
+                // 下端を軸に大きくするので、上へふわっと浮き上がって見える
+                transformOrigin = TransformOrigin(0.5f, 1f)
+                val l = 1f + (LiftScale - 1f) * lift
+                scaleX = l
+                scaleY = l * squash.value
+            }
+        val custom = tab.content
+        if (custom != null) {
+            Box(iconModifier, contentAlignment = Alignment.Center) { custom(selected) }
+        } else {
+            Icon(
+                if (selected) tab.selectedIcon else tab.icon,
+                contentDescription = null,
+                tint = tint,
+                modifier = iconModifier,
+            )
+        }
     }
 }

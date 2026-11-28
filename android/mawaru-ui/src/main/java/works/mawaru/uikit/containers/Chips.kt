@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
-import works.mawaru.uikit.R
+import works.mawaru.ui.R
 import androidx.compose.ui.res.stringResource
 
 /*

@@ -21,7 +21,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
-import works.mawaru.uikit.R
+import works.mawaru.ui.R
 import androidx.compose.ui.unit.sp
 import works.mawaru.uikit.theme.MawaruTokens.Spring as S
 
@@ -136,6 +136,16 @@ private val MawaruSansFamily = FontFamily(
     Font(R.font.mawaru_maru_sans_bold, FontWeight.Bold),
 )
 
+/**
+ * キットのフォントを、Typography を通さずに使うアプリのための入り口（自前の TextStyle を組む画面など）。
+ * sans：まわるサンズ（和文は源柔ゴシック、英数字は Allo の丸み 100）。features はかなと約物の詰め
+ */
+object MawaruFonts {
+    val sans: FontFamily get() = MawaruSansFamily
+    val allo: FontFamily get() = AlloFamily
+    const val sansFeatures = "palt"
+}
+
 private fun baseStyle(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: Int, family: FontFamily, features: String?) =
     TextStyle(fontSize = size, lineHeight = line, fontWeight = FontWeight(weight), letterSpacing = 0.sp, fontFamily = family, fontFeatureSettings = features)
 
@@ -173,14 +183,18 @@ private val MawaruShapes = with(MawaruTokens.Radius) {
     )
 }
 
-/** useAllo：キットのフォントを使う（英語は Allo、日本語はまわるサンズ）。false なら端末の標準フォント */
+/**
+ * useAllo：キットのフォントを使う（英語は Allo、日本語はまわるサンズ）。false なら端末の標準フォント
+ * customize：キットを使うアプリが色の一部を差し替える口（例：アクセントを利用者の色にする）。何もしなければキットの色のまま
+ */
 @Composable
 fun MawaruTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     useAllo: Boolean = false,
+    customize: MawaruColors.() -> MawaruColors = { this },
     content: @Composable () -> Unit,
 ) {
-    val colors = mawaruColors(darkTheme)
+    val colors = mawaruColors(darkTheme).customize()
     // 表示の言語が日本語なら、Allo（英数字だけ）の代わりにまわるサンズを使う
     val japanese = LocalConfiguration.current.locales[0].language == "ja"
     val typography = when {

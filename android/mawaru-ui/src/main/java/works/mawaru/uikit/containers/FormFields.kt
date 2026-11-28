@@ -67,7 +67,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Currency
 import java.util.Locale
-import works.mawaru.uikit.R
+import works.mawaru.ui.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.annotation.StringRes
