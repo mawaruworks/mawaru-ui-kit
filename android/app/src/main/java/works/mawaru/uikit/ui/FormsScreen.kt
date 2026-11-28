@@ -275,7 +275,7 @@ fun SignUpScreen(onBack: () -> Unit, showErrorsAtStart: Boolean = false) {
 
     val rules = rememberFormRules()
     val valid = listOf(
-        FormRules.required(first.text.toString(), "x"),
+        rules.required(first.text.toString(), "x"),
         rules.required(last.text.toString(), "x"),
         rules.email(email.text.toString()),
         rules.newPassword(password.text.toString()),
@@ -398,7 +398,7 @@ fun CheckoutScreen(onBack: () -> Unit, showErrorsAtStart: Boolean = false) {
 
     val rules = rememberFormRules()
     val valid = listOf(
-        FormRules.email(email.text.toString()),
+        rules.email(email.text.toString()),
         rules.required(name.text.toString(), "x"),
         rules.required(street.text.toString(), "x"),
         rules.required(city.text.toString(), "x"),
