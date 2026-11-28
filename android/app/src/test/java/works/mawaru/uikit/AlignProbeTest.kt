@@ -16,13 +16,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.activity.ComponentActivity
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -42,7 +43,7 @@ import java.util.Locale
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w412dp-h915dp-xxhdpi")
 class AlignProbeTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val center = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
 
@@ -76,7 +77,13 @@ class AlignProbeTest {
         }
         rule.waitForIdle()
         for (i in names.indices) for (v in listOf("d", "c")) {
-            val bmp = rule.onNodeWithTag("$v$i").captureToImage().asAndroidBitmap()
+            val node = rule.onNodeWithTag("$v$i").fetchSemanticsNode()
+            val full = rule.runOnIdle {
+                val root = rule.activity.window.decorView.findViewById<android.view.View>(android.R.id.content)
+                Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { root.draw(Canvas(it)) }
+            }
+            val pos = node.positionInRoot
+            val bmp = Bitmap.createBitmap(full, pos.x.toInt(), pos.y.toInt(), node.size.width, node.size.height)
             fun rows(x0: Int, x1: Int): List<Pair<Int, Int>> = (0 until bmp.height).map { y ->
                 y to (x0 until minOf(x1, bmp.width)).count { x -> (bmp.getPixel(x, y) and 0xff) > 128 }
             }.filter { it.second > 0 }
