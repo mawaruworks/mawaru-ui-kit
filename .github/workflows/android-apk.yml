@@ -61,8 +61,7 @@ jobs:
           cd app/build/contrast || exit 0
           for f in tablet-*-dark.png fold-*-dark.png landscape-*-dark.png flipcover-*-dark.png tabletop-*-dark.png; do
             [ -f "$f" ] || continue
-            convert "$f" -resize 40% -quality 60 /tmp/s.jpg
-            echo "IMGBEGIN $f"; base64 -w0 /tmp/s.jpg; echo; echo "IMGEND"
+            echo "IMGBEGIN $f"; base64 -w0 "$f"; echo; echo "IMGEND"
           done
       # スマホから直接ダウンロードできるよう、Releases の「android-latest」に最新APKを置く
       - name: Publish to release
