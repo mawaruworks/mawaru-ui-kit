@@ -9,6 +9,13 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import android.content.res.Configuration
+import java.util.Locale
+import works.mawaru.uikit.ui.SettingsSheet
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -76,11 +83,13 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         /** 普通の文字に求める最低限の比。無効な部品の文字は対象外 */
         const val MIN_RATIO = 4.5
 
-        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors")
+        // 日本語（まわるサンズ）でも同じ画面を描いて調べる。長くなりがちな文言で崩れていないかも PNG で見る
+        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "components3", "components4", "pickers", "pickers2", "settings").map { "$it-ja" }
+        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors", "settings")
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}")
-        fun params(): List<Array<Any>> = scenes.flatMap { s -> listOf(arrayOf<Any>(s, false), arrayOf<Any>(s, true)) }
+        fun params(): List<Array<Any>> = (scenes + japaneseScenes).flatMap { s -> listOf(arrayOf<Any>(s, false), arrayOf<Any>(s, true)) }
     }
 
     @get:Rule
@@ -96,7 +105,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
 
     @Composable
     private fun Scene() {
-        when (scene) {
+        when (scene.removeSuffix("-ja")) {
             "home" -> HomeScreen(onOpenPage = {}, onOpenEditor = {})
             "page" -> PageScreen(onBack = {})
             "editor" -> EditorScreen(onClose = {})
@@ -130,6 +139,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             // 第2弾：チップ・バッジ・切り替えタブ・スライダー（3）と、読み込み・空の状態（4）
             "components3" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAt = 17) }
             "components4" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAt = 28) }
+            "settings" -> SettingsSheet(onDismiss = {})
             // ピッカー（ページの上半分・下半分と、開いたシート）
             "pickers" -> PickersScreen(onBack = {})
             "pickers2" -> PickersScreen(onBack = {}, startAtEnd = true)
@@ -163,8 +173,24 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
 
     @Test
     fun textHasEnoughContrast() {
+        // 日付の書き方（ui/Pickers.kt）は端末の言語を見るので、日本語の画面ではそちらも日本語にする
+        val defaultLocale = Locale.getDefault()
+        if (scene.endsWith("-ja")) Locale.setDefault(Locale.JAPANESE)
+        try { checkScene() } finally { Locale.setDefault(defaultLocale) }
+    }
+
+    private fun checkScene() {
         rule.setContent {
-            MawaruTheme(darkTheme = dark) { Scene() }
+            if (scene.endsWith("-ja")) {
+                // 表示の言語だけ日本語にする（文言は values-ja、フォントはまわるサンズになる）
+                val cfg = Configuration(LocalConfiguration.current).apply { setLocale(Locale.JAPANESE) }
+                val ctx = LocalContext.current.createConfigurationContext(cfg)
+                CompositionLocalProvider(LocalConfiguration provides cfg, LocalResources provides ctx.resources) {
+                    MawaruTheme(darkTheme = dark, useAllo = true) { Scene() }
+                }
+            } else {
+                MawaruTheme(darkTheme = dark) { Scene() }
+            }
         }
         rule.waitForIdle()
 
@@ -304,6 +330,9 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         val x1 = b.right.toInt().coerceIn(0, shot.width)
         val y1 = b.bottom.toInt().coerceIn(0, shot.height)
         if (x1 - x0 < 4 || y1 - y0 < 4) return null
+        // 半分以上隠れた文字は対象外。残った細い帯が行の上の余白だけだと、背景しか写らず比が 1 になってしまう
+        // （日本語は行の上下の余白が英語と違うので、スクロールで切れる位置によって起きる）
+        if ((y1 - y0) < node.size.height / 2 || (x1 - x0) < node.size.width / 2) return null
         return Bitmap.createBitmap(shot, x0, y0, x1 - x0, y1 - y0)
     }
 }

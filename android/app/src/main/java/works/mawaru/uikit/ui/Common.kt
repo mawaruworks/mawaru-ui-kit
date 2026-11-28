@@ -35,13 +35,16 @@ import works.mawaru.uikit.containers.MawaruSwitch
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
+import works.mawaru.uikit.R
+import androidx.compose.ui.res.stringResource
 
-val CatalogTabs = listOf(
-    DockTab("Containers", MawaruIcons.Layers, MawaruIcons.LayersFilled, "Search containers"),
-    DockTab("Structure", MawaruIcons.Dashboard, MawaruIcons.DashboardFilled, "Note on structure"),
-    DockTab("Motion", MawaruIcons.Animation, MawaruIcons.AnimationFilled, "Note on motion"),
-    DockTab("Components", MawaruIcons.Widgets, MawaruIcons.WidgetsFilled, "Note on components"),
-)
+val CatalogTabs: List<DockTab>
+    @Composable get() = listOf(
+        DockTab(stringResource(R.string.tab_containers), MawaruIcons.Layers, MawaruIcons.LayersFilled, stringResource(R.string.tab_containers_hint)),
+        DockTab(stringResource(R.string.tab_structure), MawaruIcons.Dashboard, MawaruIcons.DashboardFilled, stringResource(R.string.tab_structure_hint)),
+        DockTab(stringResource(R.string.tab_motion), MawaruIcons.Animation, MawaruIcons.AnimationFilled, stringResource(R.string.tab_motion_hint)),
+        DockTab(stringResource(R.string.tab_components), MawaruIcons.Widgets, MawaruIcons.WidgetsFilled, stringResource(R.string.tab_components_hint)),
+    )
 
 /** 上部バーのアイコン：設定アプリの戻るボタンと同じ、地の上の灰色の丸（40dp） */
 @Composable

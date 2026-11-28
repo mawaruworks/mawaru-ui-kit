@@ -45,6 +45,8 @@ import androidx.compose.ui.semantics.semantics
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
+import works.mawaru.uikit.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * 入力欄。iOS 26 と Material 3 を見比べたいいとこ取り（spec/README.md の「基本部品」）。
@@ -310,7 +312,7 @@ internal fun FieldSurface(
                         .background(c.inkFaint),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(MawaruIcons.Close, contentDescription = "Clear", tint = c.card, modifier = Modifier.size(MawaruTokens.Space.m + MawaruTokens.Space.xs))
+                    Icon(MawaruIcons.Close, contentDescription = stringResource(R.string.clear), tint = c.card, modifier = Modifier.size(MawaruTokens.Space.m + MawaruTokens.Space.xs))
                 }
             }
         }

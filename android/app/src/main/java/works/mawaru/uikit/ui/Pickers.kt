@@ -97,6 +97,9 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
+import works.mawaru.uikit.R
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import works.mawaru.uikit.theme.MawaruMotion
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.requiredHeight
@@ -119,10 +122,17 @@ import kotlin.math.roundToInt
  *   ステッパー  … − と ＋ のつながったボタングループ。長押しで連続
  */
 
-private val UiLocale: Locale = Locale.ENGLISH
-private val DateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", UiLocale)
-private val ShortDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d", UiLocale)
-private val TimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", UiLocale)
+// 表示の言語（アプリごとの言語を切り替えると Locale.getDefault() も変わる）に合わせた書き方
+private val japanese get() = Locale.getDefault().language == "ja"
+private val EnDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.ENGLISH)
+private val EnShortDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH)
+private val EnTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH)
+private val JaDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy年M月d日", Locale.JAPANESE)
+private val JaShortDateFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("M月d日", Locale.JAPANESE)
+private val JaTimeFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm", Locale.JAPANESE)
+private val DateFormat get() = if (japanese) JaDateFormat else EnDateFormat
+private val ShortDateFormat get() = if (japanese) JaShortDateFormat else EnShortDateFormat
+private val TimeFormat get() = if (japanese) JaTimeFormat else EnTimeFormat
 
 /** M3 の日付ピッカーが使う「UTC のその日の 0 時」のミリ秒 */
 fun LocalDate.toPickerMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
@@ -291,7 +301,7 @@ fun ListPickerSheet(
             Column(Modifier.fillMaxSize()) {
                 MawaruTextField(
                     query, { query = it },
-                    placeholder = "Search",
+                    placeholder = stringResource(R.string.search),
                     modifier = Modifier.padding(start = MawaruTokens.Space.l, end = MawaruTokens.Space.l, bottom = MawaruTokens.Space.s),
                 )
                 LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = MawaruTokens.Space.xl)) {
@@ -301,7 +311,7 @@ fun ListPickerSheet(
                     if (shown.isEmpty()) {
                         item {
                             Text(
-                                "No results",
+                                stringResource(R.string.no_results),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = Mw.colors.inkSub,
                                 textAlign = TextAlign.Center,
@@ -399,6 +409,7 @@ fun DateRangePickerSheet(
     onConfirm: (LocalDate, LocalDate) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val res = LocalResources.current
     val nav = rememberSheetNav(Unit)
     val state = rememberDateRangePickerState(
         initialSelectedStartDateMillis = start?.toPickerMillis(),
@@ -412,7 +423,7 @@ fun DateRangePickerSheet(
             when {
                 s != null && e != null -> formatRange(s, e)
                 s != null -> "${s.formatted()} – …"
-                else -> "Select dates"
+                else -> res.getString(R.string.select_dates)
             }
         },
         onDismiss = onDismiss,
@@ -490,7 +501,7 @@ fun TimePickerSheet(
                 TimePicker(state = state, colors = pickerTimeColors())
             }
             MawaruButton(
-                if (typing) "Use dial" else "Type time",
+                if (typing) stringResource(R.string.use_dial) else stringResource(R.string.type_time),
                 onClick = { typing = !typing },
                 kind = ButtonKind.Secondary,
                 size = ButtonSize.Small,
@@ -589,6 +600,8 @@ fun RowScope.WheelColumn(
     val current by rememberUpdatedState(selected)
     val ink = Mw.colors.ink
     val inkSub = Mw.colors.inkSub
+    val nextLabel = stringResource(R.string.next)
+    val previousLabel = stringResource(R.string.previous)
     // その行が真ん中から何行ぶん上（−）・下（＋）にあるか。描くときに読むので、回してもその行は作り直さない
     val rowOffset: (Int) -> Float = { index -> index - (state.firstVisibleItemIndex + state.firstVisibleItemScrollOffset / rowPx) }
     val report by rememberUpdatedState(onSelect)
@@ -634,8 +647,8 @@ fun RowScope.WheelColumn(
                 contentDescription = label
                 stateDescription = items[selected]
                 customActions = listOf(
-                    CustomAccessibilityAction("Next") { step(1) },
-                    CustomAccessibilityAction("Previous") { step(-1) },
+                    CustomAccessibilityAction(nextLabel) { step(1) },
+                    CustomAccessibilityAction(previousLabel) { step(-1) },
                 )
             },
     ) {
@@ -696,7 +709,7 @@ fun MawaruStepper(
     val change by rememberUpdatedState(onValueChange)
     // − 値 ＋ を1つのつながったボタングループに（外側だけ丸く、内側は小さく丸める）。値は真ん中の面に
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Layout.groupGap)) {
-        RepeatButton(MawaruIcons.Minus, "Decrease $label".trim(), enabled = value > range.first, shape = groupIconShape(0, 3)) {
+        RepeatButton(MawaruIcons.Minus, stringResource(R.string.decrease, label).trim(), enabled = value > range.first, shape = groupIconShape(0, 3)) {
             if (v > range.first) change(v - 1)
         }
         Box(
@@ -710,7 +723,7 @@ fun MawaruStepper(
         ) {
             Text(value.toString(), style = MaterialTheme.typography.bodyLarge, color = Mw.colors.ink, textAlign = TextAlign.Center)
         }
-        RepeatButton(MawaruIcons.Add, "Increase $label".trim(), enabled = value < range.last, shape = groupIconShape(2, 3)) {
+        RepeatButton(MawaruIcons.Add, stringResource(R.string.increase, label).trim(), enabled = value < range.last, shape = groupIconShape(2, 3)) {
             if (v < range.last) change(v + 1)
         }
     }

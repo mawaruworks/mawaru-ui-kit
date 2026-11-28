@@ -80,6 +80,8 @@ import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruMotion
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
+import works.mawaru.uikit.R
+import androidx.compose.ui.res.stringResource
 
 /**
  * シートの中の「ページ」の積み重ね。シートの上にシートを重ねる代わりに、これで一段深く進む。
@@ -426,9 +428,9 @@ fun <T> MawaruSheet(
                 ) {
                     Crossfade(nav.canPop, animationSpec = MawaruMotion.effects(), label = "sheet-nav-icon") { back ->
                         if (back) {
-                            Icon(MawaruIcons.ArrowBack, contentDescription = "Back", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+                            Icon(MawaruIcons.ArrowBack, contentDescription = stringResource(R.string.back), modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
                         } else {
-                            Icon(MawaruIcons.Close, contentDescription = "Close", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+                            Icon(MawaruIcons.Close, contentDescription = stringResource(R.string.close), modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
                         }
                     }
                 }
@@ -470,7 +472,7 @@ fun <T> MawaruSheet(
                         container = Mw.colors.ink,
                         content = Mw.colors.panel,
                     ) {
-                        Icon(MawaruIcons.Check, contentDescription = "Done", modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+                        Icon(MawaruIcons.Check, contentDescription = stringResource(R.string.done), modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
                     }
                 }
             }

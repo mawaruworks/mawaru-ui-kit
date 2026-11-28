@@ -44,6 +44,10 @@ android {
     buildFeatures {
         compose = true
     }
+    // アプリごとの言語（Android 13+ の 設定 → アプリ → 言語）に、values-ja などから選べる言語の一覧を自動で出す
+    androidResources {
+        generateLocaleConfig = true
+    }
     // 画面を描いて色を調べる検査（Robolectric）で、リソースとフォントを読めるようにする
     testOptions {
         unitTests.isIncludeAndroidResources = true

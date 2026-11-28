@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
+import works.mawaru.uikit.R
+import androidx.compose.ui.res.stringResource
 
 /*
  * チップとバッジ。iOS 26 と Material 3 Expressive を見比べて決めた（spec/README.md の「5.5 基本部品」）。
@@ -84,13 +86,14 @@ fun MawaruInputChip(
     icon: ImageVector? = null,
 ) {
     val c = Mw.colors
+    val removeLabel = stringResource(R.string.chip_remove, label)
     InputChip(
         selected = false,
         onClick = onRemove,
         label = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
         modifier = modifier
             .height(MawaruTokens.Layout.chipHeight)
-            .semantics { contentDescription = "Remove $label" },
+            .semantics { contentDescription = removeLabel },
         leadingIcon = icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(MawaruTokens.Layout.chipIcon)) } },
         trailingIcon = { Icon(MawaruIcons.Close, contentDescription = null, modifier = Modifier.size(MawaruTokens.Layout.chipIcon)) },
         shape = CircleShape,
@@ -120,6 +123,11 @@ fun MawaruBadgedIcon(
     modifier: Modifier = Modifier,
 ) {
     val c = Mw.colors
+    val description = when {
+        count == null -> stringResource(R.string.badge_new, label)
+        count > 0 -> stringResource(R.string.badge_count, label, count)
+        else -> label
+    }
     val show = count == null || count > 0
     val dot = count == null
     Layout(
@@ -132,11 +140,7 @@ fun MawaruBadgedIcon(
             }
         },
         modifier = modifier.semantics(mergeDescendants = true) {
-            contentDescription = when {
-                count == null -> "$label, new"
-                count > 0 -> "$label, $count new"
-                else -> label
-            }
+            contentDescription = description
         },
     ) { measurables, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)

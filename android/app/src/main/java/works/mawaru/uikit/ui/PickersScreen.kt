@@ -29,19 +29,18 @@ import works.mawaru.uikit.theme.Mw
 import works.mawaru.uikit.theme.World
 import java.time.LocalDate
 import java.time.LocalTime
+import works.mawaru.uikit.R
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.stringResource
 
 /** 見本アプリで開いているシート */
 enum class PickerSheet { Language, TimeZone, Date, Time, Range }
 
-val SampleLanguages = listOf(
-    "Arabic", "Chinese (Simplified)", "Chinese (Traditional)", "Danish", "Dutch", "English (UK)", "English (US)",
-    "Finnish", "French", "German", "Hindi", "Indonesian", "Italian", "Japanese", "Korean", "Norwegian",
-    "Polish", "Portuguese", "Spanish", "Swedish", "Thai", "Turkish", "Vietnamese",
-)
-val SampleTimeZones = listOf(
-    "Honolulu", "Los Angeles", "Denver", "Chicago", "New York", "São Paulo", "London", "Paris",
-    "Cairo", "Dubai", "Delhi", "Bangkok", "Singapore", "Tokyo", "Sydney",
-)
+// 見本の一覧（res/values*/strings.xml の string-array。日本語では日本語の名前になる）
+val SampleLanguages: List<String>
+    @Composable get() = stringArrayResource(R.array.sample_languages).toList()
+val SampleTimeZones: List<String>
+    @Composable get() = stringArrayResource(R.array.sample_time_zones).toList()
 
 /** Pickers のページ：選ぶ部品の見本（Components タブの最後の行から開く） */
 @Composable
@@ -63,40 +62,40 @@ fun PickersScreen(onBack: () -> Unit, startAtEnd: Boolean = false, initialSheet:
     val gutter = Modifier.padding(horizontal = MawaruTokens.Space.l)
 
     MawaruFrame(
-        title = "Pickers",
-        topBar = { BarIcon(MawaruIcons.ArrowBack, "Back", onClick = onBack) },
+        title = stringResource(R.string.pickers),
+        topBar = { BarIcon(MawaruIcons.ArrowBack, stringResource(R.string.back), onClick = onBack) },
     ) {
         LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = MawaruTokens.Space.xxxl)) {
             // ---------- 選ぶ（3〜7個） ----------
-            item { SectionLabel("Choose one") }
+            item { SectionLabel(stringResource(R.string.choose_one)) }
             item {
-                SelectRow("Sort by", listOf("Name", "Date modified", "Size", "Kind"), sort, { sort = it }, icon = MawaruIcons.Sort, shape = groupShape(0, 1))
+                SelectRow(stringResource(R.string.sort_by), listOf(stringResource(R.string.sort_name), stringResource(R.string.sort_date_modified), stringResource(R.string.sort_size), stringResource(R.string.sort_kind)), sort, { sort = it }, icon = MawaruIcons.Sort, shape = groupShape(0, 1))
             }
             item {
                 Column(gutter.padding(top = MawaruTokens.Space.l)) {
-                    SelectField(listOf("Never", "Every day", "Every week", "Every month", "Every year"), repeat, { repeat = it }, label = "Repeat")
+                    SelectField(listOf(stringResource(R.string.repeat_never), stringResource(R.string.repeat_daily), stringResource(R.string.repeat_weekly), stringResource(R.string.repeat_monthly), stringResource(R.string.repeat_yearly)), repeat, { repeat = it }, label = stringResource(R.string.repeat))
                 }
             }
-            item { SectionFooter("Up to 7 options. Opens the menu over the value, with a check on the current one. Press and slide to pick in one go.") }
+            item { SectionFooter(stringResource(R.string.choose_footer)) }
 
             // ---------- 長い一覧 ----------
-            item { SectionLabel("Long lists") }
-            item { ListPickerRow("Language", SampleLanguages[language], { sheet = PickerSheet.Language }, icon = MawaruIcons.Language, shape = groupShape(0, 2)) }
-            item { GapItem { ListPickerRow("Time zone", SampleTimeZones[zone], { sheet = PickerSheet.TimeZone }, icon = MawaruIcons.World, shape = groupShape(1, 2)) } }
-            item { SectionFooter("8 or more options open a sheet. Picking closes it. Long lists get a search field.") }
+            item { SectionLabel(stringResource(R.string.long_lists)) }
+            item { ListPickerRow(stringResource(R.string.language), SampleLanguages[language], { sheet = PickerSheet.Language }, icon = MawaruIcons.Language, shape = groupShape(0, 2)) }
+            item { GapItem { ListPickerRow(stringResource(R.string.time_zone), SampleTimeZones[zone], { sheet = PickerSheet.TimeZone }, icon = MawaruIcons.World, shape = groupShape(1, 2)) } }
+            item { SectionFooter(stringResource(R.string.long_lists_footer)) }
 
             // ---------- 日付と時刻 ----------
-            item { SectionLabel("Date and time") }
+            item { SectionLabel(stringResource(R.string.date_and_time)) }
             item {
-                PlainRow("Date", leading = { RowIcon(MawaruIcons.Calendar) }, trailing = { ValuePill(date.formatted()) }, shape = groupShape(0, 3), onClick = { sheet = PickerSheet.Date })
+                PlainRow(stringResource(R.string.date), leading = { RowIcon(MawaruIcons.Calendar) }, trailing = { ValuePill(date.formatted()) }, shape = groupShape(0, 3), onClick = { sheet = PickerSheet.Date })
             }
             item {
-                GapItem { PlainRow("Time", leading = { RowIcon(MawaruIcons.Clock) }, trailing = { ValuePill(time.formatted()) }, shape = groupShape(1, 3), onClick = { sheet = PickerSheet.Time }) }
+                GapItem { PlainRow(stringResource(R.string.time), leading = { RowIcon(MawaruIcons.Clock) }, trailing = { ValuePill(time.formatted()) }, shape = groupShape(1, 3), onClick = { sheet = PickerSheet.Time }) }
             }
             item {
                 GapItem {
                     PlainRow(
-                        "Trip",
+                        stringResource(R.string.trip),
                         supporting = formatRange(rangeStart, rangeEnd),
                         leading = { RowIcon(MawaruIcons.Calendar) },
                         trailing = { RowValue(null) },
@@ -105,10 +104,10 @@ fun PickersScreen(onBack: () -> Unit, startAtEnd: Boolean = false, initialSheet:
                     )
                 }
             }
-            item { SectionFooter("Calendar and clock are Android’s own. The sheet’s × and ✓ replace Cancel and OK.") }
+            item { SectionFooter(stringResource(R.string.date_footer)) }
 
             // ---------- ホイール ----------
-            item { SectionLabel("Wheel") }
+            item { SectionLabel(stringResource(R.string.wheel)) }
             item {
                 Box(
                     gutter
@@ -118,26 +117,26 @@ fun PickersScreen(onBack: () -> Unit, startAtEnd: Boolean = false, initialSheet:
                         .padding(vertical = MawaruTokens.Space.s),
                 ) {
                     MawaruWheels {
-                        WheelColumn((0..23).map { "$it h" }, hours, { hours = it }, label = "Hours", loop = true, textAlign = TextAlign.End)
-                        WheelColumn((0..59).map { "${twoDigits(it)} min" }, minutes, { minutes = it }, label = "Minutes", loop = true, textAlign = TextAlign.Start)
+                        WheelColumn((0..23).map { stringResource(R.string.wheel_hours, it) }, hours, { hours = it }, label = stringResource(R.string.hours), loop = true, textAlign = TextAlign.End)
+                        WheelColumn((0..59).map { stringResource(R.string.wheel_minutes, twoDigits(it)) }, minutes, { minutes = it }, label = stringResource(R.string.minutes), loop = true, textAlign = TextAlign.Start)
                     }
                 }
             }
-            item { SectionFooter("Duration: ${hours} h ${twoDigits(minutes)} min. Each row you pass gives a light tick.") }
+            item { SectionFooter(stringResource(R.string.wheel_footer, hours, twoDigits(minutes))) }
 
             // ---------- ステッパー ----------
-            item { SectionLabel("Stepper") }
-            item { PlainRow("Guests", trailing = { MawaruStepper(guests, { guests = it }, 1..12, label = "guests") }, shape = groupShape(0, 2), onClick = {}) }
-            item { GapItem { PlainRow("Rooms", trailing = { MawaruStepper(rooms, { rooms = it }, 1..5, label = "rooms") }, shape = groupShape(1, 2), onClick = {}) } }
-            item { SectionFooter("Hold − or + to keep counting. The button turns off at the limit.") }
+            item { SectionLabel(stringResource(R.string.stepper)) }
+            item { PlainRow(stringResource(R.string.guests), trailing = { MawaruStepper(guests, { guests = it }, 1..12, label = stringResource(R.string.guests_label)) }, shape = groupShape(0, 2), onClick = {}) }
+            item { GapItem { PlainRow(stringResource(R.string.rooms), trailing = { MawaruStepper(rooms, { rooms = it }, 1..5, label = stringResource(R.string.rooms_label)) }, shape = groupShape(1, 2), onClick = {}) } }
+            item { SectionFooter(stringResource(R.string.stepper_footer)) }
         }
     }
 
     when (sheet) {
-        PickerSheet.Language -> ListPickerSheet("Language", SampleLanguages, language, { language = it }, onDismiss = { sheet = null })
-        PickerSheet.TimeZone -> ListPickerSheet("Time zone", SampleTimeZones, zone, { zone = it }, onDismiss = { sheet = null }, searchable = false)
-        PickerSheet.Date -> DatePickerSheet("Date", date, { date = it }, onDismiss = { sheet = null })
-        PickerSheet.Time -> TimePickerSheet("Time", time, { time = it }, onDismiss = { sheet = null })
+        PickerSheet.Language -> ListPickerSheet(stringResource(R.string.language), SampleLanguages, language, { language = it }, onDismiss = { sheet = null })
+        PickerSheet.TimeZone -> ListPickerSheet(stringResource(R.string.time_zone), SampleTimeZones, zone, { zone = it }, onDismiss = { sheet = null }, searchable = false)
+        PickerSheet.Date -> DatePickerSheet(stringResource(R.string.date), date, { date = it }, onDismiss = { sheet = null })
+        PickerSheet.Time -> TimePickerSheet(stringResource(R.string.time), time, { time = it }, onDismiss = { sheet = null })
         PickerSheet.Range -> DateRangePickerSheet(rangeStart, rangeEnd, { s, e -> rangeStart = s; rangeEnd = e }, onDismiss = { sheet = null })
         null -> Unit
     }
