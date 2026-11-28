@@ -64,11 +64,11 @@ fun MawaruSwipeRow(
     val end by rememberUpdatedState(endAction)
     val start by rememberUpdatedState(startAction)
 
-    // 境目を越えた／戻した瞬間に触覚
+    // 境目を越えた瞬間に GestureThresholdActivate、戻したら軽い SegmentFrequentTick（Compose には Deactivate がない）
     LaunchedEffect(state) {
         snapshotFlow { state.targetValue }.drop(1).collect { v ->
             haptics.performHapticFeedback(
-                if (v == SwipeToDismissBoxValue.Settled) HapticFeedbackType.GestureThresholdDeactivate
+                if (v == SwipeToDismissBoxValue.Settled) HapticFeedbackType.SegmentFrequentTick
                 else HapticFeedbackType.GestureThresholdActivate,
             )
         }
