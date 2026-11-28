@@ -1,6 +1,15 @@
 package works.mawaru.uikit.ui
 
 import works.mawaru.uikit.containers.MawaruFab
+import works.mawaru.uikit.containers.MawaruFabMenu
+import works.mawaru.uikit.containers.FabAction
+import works.mawaru.uikit.containers.MawaruTabs
+import works.mawaru.uikit.containers.MawaruSwipeRow
+import works.mawaru.uikit.containers.SwipeAction
+import works.mawaru.uikit.containers.MawaruAvatar
+import works.mawaru.uikit.containers.AvatarSize
+import works.mawaru.uikit.containers.MawaruSkeletonRow
+import works.mawaru.uikit.containers.MawaruSkeletonText
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -31,6 +40,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -88,6 +101,14 @@ fun ComponentPage(key: String, onBack: () -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val toast: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
+    val undoLabel = stringResource(R.string.undo)
+    // 取り消せる知らせ：前の知らせは消して出し直す。「元に戻す」が押されたら restore を呼ぶ
+    val undoable: (String, () -> Unit) -> Unit = { msg, restore ->
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            if (snackbar.showSnackbar(msg, actionLabel = undoLabel) == SnackbarResult.ActionPerformed) restore()
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         MawaruFrame(
@@ -98,6 +119,10 @@ fun ComponentPage(key: String, onBack: () -> Unit) {
                 LoadingPage(toast)
             } else if (key == "fab") {
                 FabPage()
+            } else if (key == "fab-menu") {
+                FabMenuPage(toast)
+            } else if (key == "tabs") {
+                TabsPage()
             } else {
                 DemoColumn {
                     when (key) {
@@ -111,6 +136,10 @@ fun ComponentPage(key: String, onBack: () -> Unit) {
                         "sliders" -> SlidersDemo()
                         "text-fields" -> TextFieldsDemo()
                         "list-rows" -> ListRowsDemo()
+                        "swipe-rows" -> SwipeRowsDemo(undoable)
+                        "avatars" -> AvatarsDemo()
+                        "skeleton" -> SkeletonDemo()
+                        "tooltips" -> TooltipsDemo()
                         "badges" -> BadgesDemo()
                         "empty" -> EmptyStatesDemo(toast)
                     }
@@ -481,4 +510,167 @@ private fun EmptyStatesDemo(onToast: (String) -> Unit) {
         }
     }
     SectionFooter(stringResource(R.string.empty_footer))
+}
+
+/* ---------- 第3弾：ヒント表示・FAB メニュー・タブ・行のスワイプ・アイコン丸・骨組み ---------- */
+
+@Composable
+private fun TooltipsDemo() {
+    SectionLabel(stringResource(R.string.tooltips_hint))
+    Row(Modifier.padding(horizontal = MawaruTokens.Space.s), verticalAlignment = Alignment.CenterVertically) {
+        BarIcon(MawaruIcons.Share, stringResource(R.string.share)) {}
+        BarIcon(MawaruIcons.Pencil, stringResource(R.string.rename)) {}
+        BarIcon(MawaruIcons.Trash, stringResource(R.string.delete)) {}
+        BarIcon(MawaruIcons.MoreVert, stringResource(R.string.more)) {}
+    }
+    SectionFooter(stringResource(R.string.tooltips_footer))
+}
+
+/** 見本の人たち（名前は訳さない。日本語の名前は1文字の頭文字の見本） */
+private val People = listOf("Aiko Kato", "Ren Mori", "Mika", "Sora Ito", "倉本 きなり")
+
+/** FAB のメニュー：一覧の上に FAB を浮かべ、押すと「作る」操作が4つ出る */
+@Composable
+private fun FabMenuPage(onToast: (String) -> Unit) {
+    val res = LocalResources.current
+    val list = rememberLazyListState()
+    val expanded by remember { derivedStateOf { list.firstVisibleItemIndex == 0 || list.lastScrolledBackward } }
+    val made: (Int) -> Unit = { id -> onToast(res.getString(R.string.fab_made, res.getString(id))) }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = MawaruTokens.Space.xxxl * 2)) {
+            item { SectionFooter(stringResource(R.string.fab_menu_footer)) }
+            item { SectionLabel(stringResource(R.string.fab_notes)) }
+            items(16) { i ->
+                Box(Modifier.padding(bottom = MawaruTokens.Layout.groupGap)) {
+                    PlainRow(title = stringResource(R.string.fab_note, 16 - i), leading = { RowIcon(MawaruIcons.Pencil) }, shape = groupShape(i, 16), onClick = {})
+                }
+            }
+        }
+        MawaruFabMenu(
+            MawaruIcons.Add,
+            stringResource(R.string.fab_create),
+            expanded = expanded,
+            actions = listOf(
+                FabAction(stringResource(R.string.fab_document), MawaruIcons.FileText) { made(R.string.fab_document) },
+                FabAction(stringResource(R.string.fab_camera), MawaruIcons.Camera) { made(R.string.fab_camera) },
+                FabAction(stringResource(R.string.fab_photo), MawaruIcons.Photo) { made(R.string.fab_photo) },
+                FabAction(stringResource(R.string.fab_new_note), MawaruIcons.Pencil) { made(R.string.fab_new_note) },
+            ),
+        )
+    }
+}
+
+/** 上のタブ：概要・履歴・ファイルの3枚を、横にスワイプして切り替える */
+@Composable
+private fun TabsPage() {
+    val titles = listOf(stringResource(R.string.tab_overview), stringResource(R.string.tab_activity), stringResource(R.string.tab_files))
+    val pager = rememberPagerState { titles.size }
+    val previews = stringArrayResource(R.array.swipe_previews)
+    MawaruTabs(titles, pager, Modifier.fillMaxSize()) { page ->
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = MawaruTokens.Space.xxxl)) {
+            when (page) {
+                0 -> {
+                    SectionLabel(titles[0])
+                    PlainRow(stringResource(R.string.language), leading = { RowIcon(MawaruIcons.Language) }, trailing = { RowValue(stringResource(R.string.language_name)) }, shape = groupShape(0, 2), onClick = {})
+                    Gapped { PlainRow(stringResource(R.string.about), supporting = stringResource(R.string.version, "0.1"), leading = { RowIcon(MawaruIcons.Info) }, trailing = { RowValue(null) }, shape = groupShape(1, 2), onClick = {}) }
+                    SectionFooter(stringResource(R.string.tabs_footer))
+                }
+                1 -> {
+                    SectionLabel(titles[1])
+                    People.forEachIndexed { i, p ->
+                        Gapped(i > 0) { PlainRow(p, supporting = previews[i], leading = { MawaruAvatar(p) }, shape = groupShape(i, People.size), onClick = {}) }
+                    }
+                }
+                else -> {
+                    SectionLabel(titles[2])
+                    val files = listOf(MawaruIcons.FileText to "Plan.pdf", MawaruIcons.Photo to "Beach.jpg", MawaruIcons.FileText to "Notes.txt")
+                    files.forEachIndexed { i, (icon, name) ->
+                        Gapped(i > 0) { PlainRow(name, leading = { RowIcon(icon) }, shape = groupShape(i, files.size), onClick = {}) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 行のスワイプ：左へ＝削除、右へ＝アーカイブ。消したら下のバーから元に戻せる */
+@Composable
+private fun SwipeRowsDemo(undoable: (String, () -> Unit) -> Unit) {
+    val res = LocalResources.current
+    val previews = stringArrayResource(R.array.swipe_previews)
+    // 残っている人の番号（並びは元の順）
+    var shown by rememberSaveable { mutableStateOf(People.indices.toList()) }
+    SectionLabel(stringResource(R.string.swipe_inbox))
+    shown.forEachIndexed { pos, i ->
+        val shape = groupShape(pos, shown.size)
+        val remove: (Int) -> Unit = { msg ->
+            shown = shown - i
+            undoable(res.getString(msg)) { shown = (shown + i).sorted() }
+        }
+        androidx.compose.runtime.key(i) {
+            Gapped(pos > 0) {
+                MawaruSwipeRow(
+                    shape = shape,
+                    modifier = gutter,
+                    endAction = SwipeAction(stringResource(R.string.delete), MawaruIcons.Trash, destructive = true) { remove(R.string.deleted) },
+                    startAction = SwipeAction(stringResource(R.string.archive), MawaruIcons.Archive) { remove(R.string.archived) },
+                ) {
+                    PlainRow(People[i], supporting = previews[i], leading = { MawaruAvatar(People[i]) }, shape = shape, inset = false, onClick = {})
+                }
+            }
+        }
+    }
+    if (shown.isEmpty()) {
+        Row(gutter) { MawaruButton(stringResource(R.string.swipe_reset), onClick = { shown = People.indices.toList() }, kind = ButtonKind.Secondary, size = ButtonSize.Small) }
+    }
+    SectionFooter(stringResource(R.string.swipe_footer))
+}
+
+@Composable
+private fun AvatarsDemo() {
+    SectionLabel(stringResource(R.string.avatars_sizes))
+    Row(gutter, horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.l), verticalAlignment = Alignment.CenterVertically) {
+        MawaruAvatar(People[0], size = AvatarSize.Small)
+        MawaruAvatar(People[0], size = AvatarSize.Medium)
+        MawaruAvatar(People[0], size = AvatarSize.Large)
+        MawaruAvatar(People[4], size = AvatarSize.Large)
+    }
+    SectionLabel(stringResource(R.string.avatars_people))
+    People.forEachIndexed { i, p ->
+        Gapped(i > 0) { PlainRow(p, leading = { MawaruAvatar(p) }, shape = groupShape(i, People.size), onClick = {}) }
+    }
+    SectionFooter(stringResource(R.string.avatars_footer))
+}
+
+/** 骨組み：開いてすぐと「もう一度読み込む」のあと、1.5 秒だけ骨組みを見せてから中身に替える */
+@Composable
+private fun SkeletonDemo() {
+    val previews = stringArrayResource(R.array.swipe_previews)
+    var round by remember { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
+    LaunchedEffect(round) { loading = true; delay(1500); loading = false }
+    SectionLabel(stringResource(R.string.swipe_inbox))
+    repeat(3) { i ->
+        Gapped(i > 0) {
+            if (loading) {
+                MawaruSkeletonRow(gutter, shape = groupShape(i, 3))
+            } else {
+                PlainRow(People[i], supporting = previews[i], leading = { MawaruAvatar(People[i]) }, shape = groupShape(i, 3), onClick = {})
+            }
+        }
+    }
+    SectionLabel(stringResource(R.string.about))
+    Surface(color = Mw.colors.card, shape = RoundedCornerShape(MawaruTokens.Radius.group), modifier = gutter.fillMaxWidth()) {
+        Box(Modifier.padding(MawaruTokens.Space.l)) {
+            if (loading) {
+                MawaruSkeletonText(3)
+            } else {
+                Text(stringResource(R.string.skeleton_sample), style = MaterialTheme.typography.bodyMedium, color = Mw.colors.ink)
+            }
+        }
+    }
+    Row(gutter.padding(top = MawaruTokens.Space.l)) {
+        MawaruButton(stringResource(R.string.skeleton_reload), onClick = { round++ }, kind = ButtonKind.Secondary, size = ButtonSize.Small, icon = MawaruIcons.Refresh, enabled = !loading)
+    }
+    SectionFooter(stringResource(R.string.skeleton_footer))
 }

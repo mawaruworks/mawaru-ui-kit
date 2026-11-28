@@ -593,4 +593,47 @@
     <string name="fab_notes">メモ</string>
     <string name="fab_new_note">新しいメモ</string>
     <string name="fab_note">メモ %1$d</string>
+    <string name="loading_now">読み込み中</string>
+    <string name="tooltips">ヒント表示</string>
+    <string name="tooltips_row">長押しで名前の札</string>
+    <string name="tooltips_hint">ボタンを長押ししてみてください</string>
+    <string name="tooltips_footer">アイコンだけのボタンは、長押しすると名前が出ます。戻るも含めて、上部バーの丸いボタンにはすべて付いています。</string>
+    <string name="fab_menu">浮かぶボタンのメニュー</string>
+    <string name="fab_menu_row">1つのボタンから操作をいくつか</string>
+    <string name="fab_menu_footer">ボタンを押すと操作が出ます。押したまま上へ滑らせ、選びたいところで離しても選べます。外を押すか戻るで閉じます。</string>
+    <string name="fab_create">作成</string>
+    <string name="fab_photo">写真</string>
+    <string name="fab_camera">カメラ</string>
+    <string name="fab_document">書類</string>
+    <string name="fab_made">%1$sを追加しました</string>
+    <string name="tabs">タブ</string>
+    <string name="tabs_row">別々の中身を切り替える</string>
+    <string name="tab_overview">概要</string>
+    <string name="tab_activity">履歴</string>
+    <string name="tab_files">ファイル</string>
+    <string name="tabs_footer">中身を横にスワイプするか、タブを押して切り替えます。1つの一覧の絞り込みには、切り替えタブを使います。</string>
+    <string name="swipe_rows">行のスワイプ</string>
+    <string name="swipe_rows_row">ずらして削除・アーカイブ</string>
+    <string name="swipe_inbox">受信トレイ</string>
+    <string name="archive">アーカイブ</string>
+    <string name="archived">アーカイブしました</string>
+    <string name="swipe_reset">元に戻す</string>
+    <string name="swipe_footer">左へずらすと削除、右へずらすとアーカイブ。離せば実行される所まで来ると、軽い手応えがあります。下のバーから元に戻せます。</string>
+    <string name="avatars">アイコン丸</string>
+    <string name="avatars_row">丸に頭文字か写真</string>
+    <string name="avatars_sizes">大きさ</string>
+    <string name="avatars_people">人の一覧</string>
+    <string name="avatars_footer">灰色の丸に、頭文字を2文字まで。空白のない名前は最初の1文字です。写真があれば丸く切り抜いて入れます。</string>
+    <string name="skeleton">骨組み</string>
+    <string name="skeleton_row">読み込み中の形</string>
+    <string name="skeleton_reload">もう一度読み込む</string>
+    <string name="skeleton_footer">本物と同じ大きさの灰色の形が、ゆっくり明滅します。光は流れません。アニメーションを切っていると止まります。</string>
+    <string-array name="swipe_previews">
+        <item>3時に会いましょう</item>
+        <item>写真ができました</item>
+        <item>打ち合わせをずらせますか？</item>
+        <item>今日はありがとう</item>
+        <item>金曜にお昼どう？</item>
+    </string-array>
+    <string name="skeleton_sample">文字や写真が届くまで形が場所を取っておくので、ページががたつきません。</string>
 </resources>
