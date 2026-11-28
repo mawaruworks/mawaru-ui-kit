@@ -7,7 +7,7 @@ import works.mawaru.uikit.containers.MawaruTabs
 import works.mawaru.uikit.containers.MawaruSwipeRow
 import works.mawaru.uikit.containers.SwipeAction
 import works.mawaru.uikit.containers.MawaruAvatar
-import works.mawaru.uikit.containers.AvatarSize
+import works.mawaru.uikit.containers.AvatarSizes
 import works.mawaru.uikit.containers.MawaruSkeletonRow
 import works.mawaru.uikit.containers.MawaruSkeletonText
 import androidx.compose.runtime.derivedStateOf
@@ -628,17 +628,23 @@ private fun SwipeRowsDemo(undoable: (String, () -> Unit) -> Unit) {
 
 @Composable
 private fun AvatarsDemo() {
+    // どの大きさでも同じ見え方になるかを並べて見る：24（1文字になる）・32・40・56・80
+    val sizes = listOf(24.dp, AvatarSizes.Small, AvatarSizes.Medium, AvatarSizes.Large, 80.dp)
     SectionLabel(stringResource(R.string.avatars_sizes))
-    Row(gutter, horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.l), verticalAlignment = Alignment.CenterVertically) {
-        MawaruAvatar(People[0], size = AvatarSize.Small)
-        MawaruAvatar(People[0], size = AvatarSize.Medium)
-        MawaruAvatar(People[0], size = AvatarSize.Large)
-        MawaruAvatar(People[4], size = AvatarSize.Large)
+    listOf<String?>(People[0], People[2], People[4], null).forEach { who ->
+        Row(
+            gutter.padding(bottom = MawaruTokens.Space.m),
+            horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.l),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            sizes.forEach { MawaruAvatar(who, size = it) }
+        }
     }
     SectionLabel(stringResource(R.string.avatars_people))
     People.forEachIndexed { i, p ->
-        Gapped(i > 0) { PlainRow(p, leading = { MawaruAvatar(p) }, shape = groupShape(i, People.size), onClick = {}) }
+        Gapped(i > 0) { PlainRow(p, leading = { MawaruAvatar(p) }, shape = groupShape(i, People.size + 1), onClick = {}) }
     }
+    Gapped { PlainRow(stringResource(R.string.avatars_unknown), leading = { MawaruAvatar(null) }, shape = groupShape(People.size, People.size + 1), onClick = {}) }
     SectionFooter(stringResource(R.string.avatars_footer))
 }
 
