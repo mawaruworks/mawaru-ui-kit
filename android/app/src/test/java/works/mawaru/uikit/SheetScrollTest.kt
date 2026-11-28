@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -65,5 +66,52 @@ class SheetScrollTest {
             report("swipe${k + 1}")
         }
         assertTrue("一覧がスクロールしていません（first=${list.firstVisibleItemIndex}）", list.firstVisibleItemIndex > 0)
+        // 指で弾く（実機の速いスワイプ）：下へ戻す→上へ進める
+        repeat(2) { k ->
+            rule.onNodeWithTag("list").performTouchInput { swipeDown(startY = top + 200f, endY = top + 900f, durationMillis = 80) }
+            rule.mainClock.advanceTimeBy(2000)
+            rule.waitForIdle()
+            report("flingDown${k + 1}")
+        }
+        repeat(2) { k ->
+            rule.onNodeWithTag("list").performTouchInput { swipeUp(startY = top + 1500f, endY = top + 800f, durationMillis = 80) }
+            rule.mainClock.advanceTimeBy(2000)
+            rule.waitForIdle()
+            report("flingUp${k + 1}")
+        }
+    }
+
+    @Test
+    fun flingFromHalfThenScroll() {
+        val list = LazyListState()
+        rule.setContent {
+            MawaruTheme {
+                ProvideMawaruWindow {
+                    MawaruSheet(nav = rememberSheetNav(Unit), title = { "Places" }, onDismiss = {}, detents = true) {
+                        LazyColumn(Modifier.fillMaxSize().testTag("list"), state = list, contentPadding = sheetBottomPadding()) {
+                            items((0 until 40).toList()) { i -> Text("Row $i", Modifier.fillMaxWidth().height(72.dp)) }
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        fun report(step: String) {
+            val n = rule.onNodeWithTag("list").fetchSemanticsNode()
+            println("sheet-fling $step: list bounds=${n.boundsInRoot} first=${list.firstVisibleItemIndex}/${list.firstVisibleItemScrollOffset}")
+        }
+        report("open")
+        // 半分から短く速く弾いて全画面へ、そのあと短い上スワイプ（画面の中だけ）を何度か
+        rule.onNodeWithTag("list").performTouchInput { swipeUp(startY = top + 600f, endY = top + 100f, durationMillis = 80) }
+        rule.mainClock.advanceTimeBy(2000)
+        rule.waitForIdle()
+        report("fling1")
+        repeat(3) { k ->
+            rule.onNodeWithTag("list").performTouchInput { swipeUp(startY = top + 1800f, endY = top + 600f, durationMillis = 300) }
+            rule.mainClock.advanceTimeBy(2000)
+            rule.waitForIdle()
+            report("drag${k + 1}")
+        }
+        assertTrue("弾いたあと一覧がスクロールしていません（first=${list.firstVisibleItemIndex}）", list.firstVisibleItemIndex > 0)
     }
 }
