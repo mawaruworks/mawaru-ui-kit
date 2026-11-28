@@ -3,6 +3,8 @@ package works.mawaru.uikit
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.or
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -39,8 +41,15 @@ class AppSheetScrollTest {
     fun resizableSheetScrollsInApp() {
         rule.waitForIdle()
         if (rule.onAllNodesWithText("Resizable sheet").fetchSemanticsNodes().isEmpty()) {
-            rule.onAllNodesWithText("Containers", useUnmergedTree = true).fetchSemanticsNodes().let { println("app-sheet tabs found=${it.size}") }
-            rule.onAllNodesWithText("Containers", useUnmergedTree = true)[0].performClick()
+            val tab = hasText("Containers") or hasContentDescription("Containers")
+            val found = rule.onAllNodes(tab, useUnmergedTree = true).fetchSemanticsNodes()
+            println("app-sheet tabs found=${found.size}")
+            if (found.isEmpty()) {
+                val all = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text) or SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription), useUnmergedTree = true).fetchSemanticsNodes()
+                println("app-sheet screen: " + all.joinToString(" | ") { (it.config.getOrNull(SemanticsProperties.Text)?.joinToString { t -> t.text } ?: "") + "/" + (it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString() ?: "") })
+            }
+            rule.onAllNodes(tab, useUnmergedTree = true)[0].performClick()
+            rule.mainClock.advanceTimeBy(1000)
             rule.waitForIdle()
         }
         runCatching { rule.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText("Resizable sheet")) }
