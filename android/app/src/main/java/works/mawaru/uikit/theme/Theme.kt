@@ -125,18 +125,16 @@ private fun alloFont(weight: Int) = Font(
 private val AlloFamily = FontFamily(listOf(400, 500, 600, 700).map(::alloFont))
 
 /*
- * 日本語のとき：まわるサンズ（Mawaru Kaku Sans、mawaruworks/mawaru-sans、SIL OFL 1.1）。
- * 和文は Noto Sans JP、英数字は Allo（丸み 0）に差し替え済み。アプリを軽くするため、
- * 可変フォントを太さ 400〜700 と JIS 第1・第2水準の漢字＋かな・記号・欧文に絞って同梱している。
+ * 日本語のとき：まわるサンズ（まる。Mawaru Maru Sans、mawaruworks/mawaru-sans、SIL OFL 1.1）。
+ * 和文は源柔ゴシック、英数字は Allo（丸み 100）に差し替え済み。まるは太さごとに別のファイルなので、
+ * 使う Regular（400）・Medium（500）・Bold（700）だけを、JIS 第1・第2水準の漢字＋かな・記号・欧文に絞って同梱している。
+ * 600 を頼んだ文字は、いちばん近い Bold で描かれる（Compose の太さの選び方）。
  */
-@OptIn(ExperimentalTextApi::class)
-private fun mawaruSansFont(weight: Int) = Font(
-    R.font.mawaru_kaku_sans,
-    weight = FontWeight(weight),
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
+private val MawaruSansFamily = FontFamily(
+    Font(R.font.mawaru_maru_sans_regular, FontWeight.Normal),
+    Font(R.font.mawaru_maru_sans_medium, FontWeight.Medium),
+    Font(R.font.mawaru_maru_sans_bold, FontWeight.Bold),
 )
-
-private val MawaruSansFamily = FontFamily(listOf(400, 500, 600, 700).map(::mawaruSansFont))
 
 private fun baseStyle(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: Int, family: FontFamily, features: String?) =
     TextStyle(fontSize = size, lineHeight = line, fontWeight = FontWeight(weight), letterSpacing = 0.sp, fontFamily = family, fontFeatureSettings = features)
