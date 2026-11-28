@@ -83,6 +83,23 @@
   --mw-spinner-small: 20px;
   --mw-badge-inset: 6px;
   --mw-badge-drop: 8px;
+  --mw-rail-width: 96px;
+  --mw-rail-item-pitch: 64px;
+  --mw-sidebar-width: 280px;
+  --mw-list-pane-width: 360px;
+  --mw-list-pane-min: 280px;
+  --mw-detail-pane-min: 320px;
+  --mw-pane-handle-width: 24px;
+  --mw-sheet-max-width: 640px;
+  --mw-form-sheet-margin: 48px;
+  --mw-undo-max-width: 560px;
+  --mw-feed-max-width: 640px;
+  --mw-bp-medium: 600px;
+  --mw-bp-two-pane: 720px;
+  --mw-bp-expanded: 840px;
+  --mw-bp-large: 1200px;
+  --mw-bp-extra-large: 1600px;
+  --mw-bp-low-height: 480px;
   --mw-font: "Noto Sans JP", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: 0.48; } }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -101,6 +102,18 @@ fun MawaruDock(
     tabs: List<DockTab>,
     selected: Int,
     onSelect: (Int) -> Unit,
+) = MawaruTabStrip(tabs, selected, onSelect, vertical = false)
+
+/**
+ * ドックとレールで共通のタブの列。[vertical] = true でレール（縦に並べ、縦になぞって選ぶ。名前の札は指の右に出す）。
+ * レールではタブを上から [MawaruTokens.Layout.railItemPitch] 間隔で並べる。
+ */
+@Composable
+internal fun MawaruTabStrip(
+    tabs: List<DockTab>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    vertical: Boolean,
 ) {
     val L = MawaruTokens.Layout
     val density = LocalDensity.current
@@ -109,9 +122,11 @@ fun MawaruDock(
     val select by rememberUpdatedState(onSelect)
     val current by rememberUpdatedState(selected)
 
-    val half = with(density) { L.dockIndicatorWidth.toPx() } / 2f
-    val indH = with(density) { L.dockIndicatorHeight.toPx() }
-    val padPx = with(density) { L.dockPadding.toPx() }
+    // 進む向き（ドックは横、レールは縦）の印の半分の長さ
+    val half = with(density) { (if (vertical) L.dockIndicatorHeight else L.dockIndicatorWidth).toPx() } / 2f
+    // 印の、進む向きと直角の位置（ドックは上からの余白、レールは左右の中央）
+    val padPx = with(density) { (if (vertical) (L.railWidth - L.dockIndicatorWidth) / 2 else L.dockPadding).toPx() }
+    val pitchPx = with(density) { L.railItemPitch.toPx() }
     val maxStretch = half * 2f * 1.6f
     val hystPx = with(density) { 8.dp.toPx() }
     val moveSlopPx = with(density) { 3.dp.toPx() }
@@ -119,7 +134,9 @@ fun MawaruDock(
     var barWidth by remember { mutableFloatStateOf(0f) }
     // 各タブの中心（このバーの左端からの横位置）。バーの幅をタブの数 + 1 に等分した境目に置く
     // （4 つなら幅の 1/5・2/5・3/5・4/5。動画の 412dp 幅ではちょうど 82dp 間隔になる）
-    fun center(i: Int): Float = barWidth * (i + 1) / (tabs.size + 1)
+    fun center(i: Int): Float = if (vertical) pitchPx * i + pitchPx / 2f else barWidth * (i + 1) / (tabs.size + 1)
+    fun IntOffset.Companion.along(main: Float, cross: Float) =
+        if (vertical) IntOffset(cross.roundToInt(), main.roundToInt()) else IntOffset(main.roundToInt(), cross.roundToInt())
     fun nearest(x: Float): Int = tabs.indices.minByOrNull { abs(center(it) - x) } ?: 0
 
     var scrubbing by remember { mutableStateOf(false) }
@@ -152,15 +169,18 @@ fun MawaruDock(
 
     Box(
         Modifier
-            .fillMaxWidth()
-            .height(L.dockIndicatorHeight + L.dockPadding * 2)
-            .onSizeChanged { barWidth = it.width.toFloat() }
+            .then(
+                if (vertical) Modifier.width(L.railWidth).height(L.railItemPitch * tabs.size)
+                else Modifier.fillMaxWidth().height(L.dockIndicatorHeight + L.dockPadding * 2),
+            )
+            .onSizeChanged { barWidth = (if (vertical) it.height else it.width).toFloat() }
             .pointerInput(tabs.size) {
                 awaitEachGesture {
                     // 子（各タブ）より先に指の動きを見る。横に動いたらスクラブとして横取りし、タップは取り消す
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val id = down.id
-                    val startX = down.position.x
+                    fun along(p: androidx.compose.ui.geometry.Offset) = if (vertical) p.y else p.x
+                    val startX = along(down.position)
                     var followX = startX
                     var active = false
                     var finished = false
@@ -185,8 +205,8 @@ fun MawaruDock(
                                 }
                                 break
                             }
-                            val x = ch.position.x.coerceIn(center(0), center(tabs.lastIndex))
-                            if (!active && abs(ch.position.x - startX) > viewConfiguration.touchSlop) {
+                            val x = along(ch.position).coerceIn(center(0), center(tabs.lastIndex))
+                            if (!active && abs(along(ch.position) - startX) > viewConfiguration.touchSlop) {
                                 active = true
                                 origin = nearest(startX)
                                 hovered = origin
@@ -247,7 +267,7 @@ fun MawaruDock(
         if (scrubbing && hovered != origin) {
             Box(
                 Modifier
-                    .offset { IntOffset((center(origin) - half).roundToInt(), padPx.roundToInt()) }
+                    .offset { IntOffset.along(center(origin) - half, padPx) }
                     .size(L.dockIndicatorWidth, L.dockIndicatorHeight)
                     .background(pill.copy(alpha = 0.45f), CircleShape),
             )
@@ -256,46 +276,62 @@ fun MawaruDock(
         if (overlay) {
             Box(
                 Modifier
-                    .offset { IntOffset(left.value.roundToInt(), padPx.roundToInt()) }
-                    .size(with(density) { (right.value - left.value).coerceAtLeast(0f).toDp() }, L.dockIndicatorHeight)
+                    .offset { IntOffset.along(left.value, padPx) }
+                    .then(
+                        with(density) {
+                            val len = (right.value - left.value).coerceAtLeast(0f).toDp()
+                            if (vertical) Modifier.size(L.dockIndicatorWidth, len) else Modifier.size(len, L.dockIndicatorHeight)
+                        },
+                    )
                     .background(pill, CircleShape),
             )
         }
 
         // タブ1つ分の幅：バーの幅をタブの数 + 1 に等分した幅。中央寄せで並べると、中心が等分の境目に来る
         val slot = with(density) { (barWidth / (tabs.size + 1)).toDp() }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(vertical = L.dockPadding)
-                .selectableGroup(),
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            tabs.forEachIndexed { i, tab ->
-                DockItem(
-                    tab = tab,
-                    selected = i == shown,
-                    showIndicator = !overlay,
-                    fast = scrubbing,
-                    lifted = (pressing || scrubbing) && i == hovered,
-                    squashKey = if (i == committed) commitTick else 0,
-                    width = slot,
-                    onClick = { select(i) },
-                )
-            }
+        val item: @Composable (Int, DockTab) -> Unit = { i, tab ->
+            DockItem(
+                tab = tab,
+                selected = i == shown,
+                showIndicator = !overlay,
+                fast = scrubbing,
+                lifted = (pressing || scrubbing) && i == hovered,
+                squashKey = if (i == committed) commitTick else 0,
+                size = if (vertical) Modifier.width(L.railWidth).height(L.railItemPitch) else Modifier.width(slot).height(L.dockIndicatorHeight),
+                onClick = { select(i) },
+            )
+        }
+        if (vertical) {
+            Column(Modifier.selectableGroup()) { tabs.forEachIndexed { i, tab -> item(i, tab) } }
+        } else {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = L.dockPadding)
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.Center,
+            ) { tabs.forEachIndexed { i, tab -> item(i, tab) } }
         }
 
         // 指の上に出る名前のラベル（見た目は M3 のプレーンツールチップと同じ：反転色の小さなピル）
         var labelWidth by remember { mutableFloatStateOf(0f) }
+        // ドックは指の上（下端を軸に広がる）、レールは印の右（左端を軸に広がる）
+        val labelOrigin = if (vertical) TransformOrigin(0f, 0.5f) else TransformOrigin(0.5f, 1f)
         AnimatedVisibility(
             visible = pressing || scrubbing,
-            enter = scaleIn(MawaruMotion.spatialFast(), initialScale = 0.5f, transformOrigin = TransformOrigin(0.5f, 1f)) +
+            enter = scaleIn(MawaruMotion.spatialFast(), initialScale = 0.5f, transformOrigin = labelOrigin) +
                 fadeIn(MawaruMotion.effectsFast()),
-            exit = scaleOut(tween(33), targetScale = 0.8f, transformOrigin = TransformOrigin(0.5f, 1f)) + fadeOut(tween(33)),
+            exit = scaleOut(tween(33), targetScale = 0.8f, transformOrigin = labelOrigin) + fadeOut(tween(33)),
             modifier = Modifier.offset {
-                val x = (fingerX - labelWidth / 2f).coerceIn(0f, (barWidth - labelWidth).coerceAtLeast(0f))
-                val y = padPx - L.scrubLabelGap.toPx() - L.scrubLabelHeight.toPx()
-                IntOffset(x.roundToInt(), y.roundToInt())
+                if (vertical) {
+                    val x = padPx + L.dockIndicatorWidth.toPx() + L.scrubLabelGap.toPx()
+                    val y = fingerX - L.scrubLabelHeight.toPx() / 2f
+                    IntOffset(x.roundToInt(), y.roundToInt())
+                } else {
+                    val x = (fingerX - labelWidth / 2f).coerceIn(0f, (barWidth - labelWidth).coerceAtLeast(0f))
+                    val y = padPx - L.scrubLabelGap.toPx() - L.scrubLabelHeight.toPx()
+                    IntOffset(x.roundToInt(), y.roundToInt())
+                }
             },
         ) {
             Box(
@@ -321,7 +357,7 @@ private fun DockItem(
     fast: Boolean,
     lifted: Boolean,
     squashKey: Int,
-    width: Dp,
+    size: Modifier,
     onClick: () -> Unit,
 ) {
     val L = MawaruTokens.Layout
@@ -353,9 +389,7 @@ private fun DockItem(
         label = "tint",
     )
     Box(
-        Modifier
-            .width(width)
-            .height(L.dockIndicatorHeight)
+        size
             .selectable(
                 selected = selected,
                 onClick = onClick,

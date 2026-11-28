@@ -44,6 +44,8 @@ import works.mawaru.uikit.containers.MenuItem
 import works.mawaru.uikit.containers.MawaruSheet
 import works.mawaru.uikit.containers.MawaruUndoHost
 import works.mawaru.uikit.containers.PushDrawer
+import works.mawaru.uikit.containers.Hinge
+import works.mawaru.uikit.containers.ProvideMawaruWindow
 import works.mawaru.uikit.containers.rememberSheetNav
 import works.mawaru.uikit.theme.MawaruTheme
 import works.mawaru.uikit.theme.Mw
@@ -81,7 +83,13 @@ import kotlin.math.pow
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w412dp-h915dp-xxhdpi")
-class ContrastTest(private val scene: String, private val dark: Boolean) {
+open class ContrastTest(private val scene: String, private val dark: Boolean) {
+
+    /** 画面の大きさごとの検査（AdaptiveContrastTest.kt）で、保存する PNG の名前の頭に付ける */
+    protected open val sizeTag: String = ""
+
+    /** 折れ目のある端末を作るとき（テーブルトップ・ブック）に渡す折れ目。null なら折れ目なし */
+    protected open val hinge: Hinge? = null
 
     companion object {
         /** 普通の文字に求める最低限の比。無効な部品の文字は対象外 */
@@ -194,15 +202,15 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
                 val cfg = Configuration(LocalConfiguration.current).apply { setLocale(Locale.JAPANESE) }
                 val ctx = LocalContext.current.createConfigurationContext(cfg)
                 CompositionLocalProvider(LocalConfiguration provides cfg, LocalResources provides ctx.resources) {
-                    MawaruTheme(darkTheme = dark, useAllo = true) { Scene() }
+                    MawaruTheme(darkTheme = dark, useAllo = true) { ProvideMawaruWindow(hinge, fakeHinge = true) { Scene() } }
                 }
             } else {
-                MawaruTheme(darkTheme = dark) { Scene() }
+                MawaruTheme(darkTheme = dark) { ProvideMawaruWindow(hinge, fakeHinge = true) { Scene() } }
             }
         }
         rule.waitForIdle()
 
-        val name = "$scene-${if (dark) "dark" else "light"}"
+        val name = "$sizeTag$scene-${if (dark) "dark" else "light"}"
         val shot = rule.runOnIdle { screenshot() }
         save(shot, name)
 
@@ -223,7 +231,11 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             val r = measure(crop)
             checked++
             worst = min(worst, r)
-            if (r < MIN_RATIO) problems += "「$text」 %.2f".format(r)
+            if (r < MIN_RATIO) {
+                problems += "「$text」 %.2f at %s".format(r, node.layoutInfo.coordinates.positionOnScreen().toString())
+                // 足りなかった文字の切り抜きも残す（どこを測ったかを見て直すため）
+                save(crop, "ng-$name-${problems.size}")
+            }
         }
         println("contrast $name: ${checked} 個の文字を検査、最小 %.2f".format(worst))
         // 1つも調べられなかったら、検査が働いていないので失敗にする
@@ -279,8 +291,17 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         bmp.getPixels(px, 0, w, 0, 0, w, h)
         val bg = px.toList().groupingBy { it or 0xFF000000.toInt() }.eachCount().maxByOrNull { it.value }!!.key
         val lb = lum(bg)
+        // 文字の部品が横に広い（行いっぱい）と、文字の画素が 0.5% に届かず薄く測れてしまう。
+        // 下の色と違う画素の入っている範囲（文字そのものの箱）に絞ってから測る
+        var x0 = w; var y0 = h; var x1 = -1; var y1 = -1
+        for (y in 0 until h) for (x in 0 until w) {
+            if (contrast(lb, lum(px[y * w + x] or 0xFF000000.toInt())) > 1.1) {
+                if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
+            }
+        }
+        val area = if (x1 < 0) px.toList() else (y0..y1).flatMap { y -> (x0..x1).map { x -> px[y * w + x] } }
         // 1 画素だけの外れ値を避けるため、差の大きい方から 0.5% の位置の値を使う
-        val ratios = px.map { contrast(lb, lum(it or 0xFF000000.toInt())) }.sortedDescending()
+        val ratios = area.map { contrast(lb, lum(it or 0xFF000000.toInt())) }.sortedDescending()
         return ratios[(ratios.size * 0.005).toInt().coerceAtMost(ratios.lastIndex)]
     }
 
