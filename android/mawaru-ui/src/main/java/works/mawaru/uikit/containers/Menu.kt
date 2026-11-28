@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -181,6 +182,8 @@ fun MawaruMenu(
     iconPosition: MenuIconPosition = MenuIconPosition.End,
     /** true で幅をいちばん長い項目に合わせる（[MawaruTokens.Layout.menuMinWidth]〜[MawaruTokens.Layout.menuWidth]）。false なら 250 固定 */
     fitWidth: Boolean = false,
+    /** 文字の太さ。null ならキットの本文の太さ。太いアイコンを使うアプリが文字をそろえるとき用 */
+    labelWeight: FontWeight? = null,
 ) {
     require(items.size in 3..7) { "メニューは3〜7項目" }
     val pick by rememberUpdatedState(onSelect)
@@ -224,7 +227,7 @@ fun MawaruMenu(
                 .pointerInput(Unit) { detectTapGestures { onDismiss() } }
                 .padding(ShadowRoom),
         ) {
-        MawaruMenuPanel(items = items, onSelect = { i -> pick(i) }, slide = slide, dividers = dividers, iconPosition = iconPosition, fitWidth = fitWidth)
+        MawaruMenuPanel(items = items, onSelect = { i -> pick(i) }, slide = slide, dividers = dividers, iconPosition = iconPosition, fitWidth = fitWidth, labelWeight = labelWeight)
         }
         }
     }
@@ -329,6 +332,7 @@ private fun Modifier.menuScrub(slide: MenuSlide): Modifier {
 private fun MenuRow(
     item: MenuItem,
     iconPosition: MenuIconPosition,
+    labelWeight: FontWeight?,
     highlighted: Boolean,
     onClick: () -> Unit,
     register: (LayoutCoordinates?) -> Unit,
@@ -356,7 +360,7 @@ private fun MenuRow(
         }
         Text(
             item.label,
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.bodyLarge.let { if (labelWeight != null) it.copy(fontWeight = labelWeight) else it },
             color = color,
             modifier = Modifier.weight(1f),
         )
@@ -383,6 +387,8 @@ fun MawaruMenuPanel(
     iconPosition: MenuIconPosition = MenuIconPosition.End,
     /** true で幅をいちばん長い項目に合わせる（最小 [MawaruTokens.Layout.menuMinWidth]、最大 [MawaruTokens.Layout.menuWidth]） */
     fitWidth: Boolean = false,
+    /** 文字の太さ。null ならキットの本文の太さ */
+    labelWeight: FontWeight? = null,
 ) {
     val select by rememberUpdatedState(onSelect)
     SideEffect { slide.select = { i -> select(i) } }
@@ -429,7 +435,7 @@ fun MawaruMenuPanel(
                     Spacer(Modifier.fillMaxWidth().height(MawaruTokens.Layout.menuGroupGap))
                 }
             }
-            MenuRow(item, iconPosition, highlighted = slide.highlighted == i, onClick = { select(i) }, register = { c ->
+            MenuRow(item, iconPosition, labelWeight, highlighted = slide.highlighted == i, onClick = { select(i) }, register = { c ->
                 if (c == null) slide.rows.remove(i) else slide.rows[i] = c
             })
         }
