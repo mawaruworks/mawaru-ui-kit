@@ -8,6 +8,8 @@ import kotlin.math.sin
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
+import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -509,7 +511,14 @@ fun <T> MawaruSheet(
                         .fillMaxWidth()
                         .then(if (detents) Modifier.fillMaxHeight() else Modifier.padding(bottom = MawaruTokens.Space.xl)),
                 ) {
-                    page(p)
+                    if (detents) {
+                        // 段のあるシートでは、一覧の端の伸び（オーバースクロールの引き伸ばし）を切る。
+                        // 一覧の一番上で下へ引いたらシートが下がり、それ以外は一覧がスクロールする、と役割を分ける
+                        // （伸びが残ると、一覧の伸びとシートの引っぱりがぶつかる）
+                        CompositionLocalProvider(LocalOverscrollFactory provides null) { page(p) }
+                    } else {
+                        page(p)
+                    }
                 }
             }
         }
