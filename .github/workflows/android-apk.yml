@@ -54,15 +54,6 @@ jobs:
             android/app/build/contrast/
             android/app/build/reports/tests/
           if-no-files-found: ignore
-      # TEMP（マージ前に消す）：ブックのダイアログの PNG をログに出す
-      - name: Print size screenshots
-        if: always() && github.event_name == 'pull_request'
-        run: |
-          cd app/build/contrast || exit 0
-          for f in book-dialog-dark.png fold-dialog-dark.png ng-*.png; do
-            [ -f "$f" ] || continue
-            echo "IMGBEGIN $f"; base64 -w0 "$f"; echo; echo "IMGEND"
-          done
       # スマホから直接ダウンロードできるよう、Releases の「android-latest」に最新APKを置く
       - name: Publish to release
         if: github.ref == 'refs/heads/main'
