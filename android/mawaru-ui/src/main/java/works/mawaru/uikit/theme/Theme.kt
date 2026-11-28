@@ -136,6 +136,16 @@ private val MawaruSansFamily = FontFamily(
     Font(R.font.mawaru_maru_sans_bold, FontWeight.Bold),
 )
 
+/**
+ * キットのフォントを、Typography を通さずに使うアプリのための入り口（自前の TextStyle を組む画面など）。
+ * sans：まわるサンズ（和文は源柔ゴシック、英数字は Allo の丸み 100）。features はかなと約物の詰め
+ */
+object MawaruFonts {
+    val sans: FontFamily get() = MawaruSansFamily
+    val allo: FontFamily get() = AlloFamily
+    const val sansFeatures = "palt"
+}
+
 private fun baseStyle(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: Int, family: FontFamily, features: String?) =
     TextStyle(fontSize = size, lineHeight = line, fontWeight = FontWeight(weight), letterSpacing = 0.sp, fontFamily = family, fontFeatureSettings = features)
 
