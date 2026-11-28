@@ -16,7 +16,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.material3.SheetValue
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.WindowInsets
@@ -505,9 +504,7 @@ fun <T> MawaruSheet(
 
             // ---- 中身（シート内ページ） ----
             // 中のスクロールとシートの引っぱりの切り分け（下の SheetScrollSplit）
-            val split = remember(state) {
-                SheetScrollSplit(atTop = { state.currentValue == SheetValue.Expanded && state.targetValue == SheetValue.Expanded })
-            }
+            val split = remember { SheetScrollSplit() }
             val axisPx = with(LocalDensity.current) { MawaruTokens.Space.xxl.roundToPx() }
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             rememberTransition(pages, label = "sheet-page").AnimatedContent(
@@ -546,10 +543,10 @@ fun <T> MawaruSheet(
  * - 中身が一番上にあるときに下へ引き始めた → シートを動かす（下がる・閉じる）
  * - 中身をスクロールし始めた → その指の動きは最後まで中身のもの。途中で一番上に着いても、シートは引っぱらない
  *   （勢いで一番上に着いたときも、シートは下がらない）
- * - 端の伸び（バウンス）は出さない（中身の側で切っている）
+ * - 端の伸び（バウンス）は出さない（中身の側で切っている）。中身の指の勢いの余りもここで使い切り、シートへ流さない
  * 指を置くたびに [reset] で決め直す。
  */
-private class SheetScrollSplit(private val atTop: () -> Boolean) : NestedScrollConnection {
+private class SheetScrollSplit : NestedScrollConnection {
     private enum class Owner { None, Content, Sheet }
     private var owner = Owner.None
 
@@ -570,7 +567,12 @@ private class SheetScrollSplit(private val atTop: () -> Boolean) : NestedScrollC
         return if (owner == Owner.Content && available.y > 0f) Offset(0f, available.y) else Offset.Zero
     }
 
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-        // 中身の勢いが一番上で余っても、全開のシートは下げない（途中の位置にいるシートは標準どおり段へ戻す）
-        if (owner == Owner.Content && available.y > 0f && atTop()) Velocity(0f, available.y) else Velocity.Zero
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = when {
+        // 中身をスクロールした指の勢いが端で余ったら、ここで使い切る。シートには渡さない。
+        // 端の伸び（バウンス）を切ると、以前は伸びが吸っていた余りの勢いがシートの標準の処理へ流れ、
+        // 全画面で止まっているシートがその勢いで動こうとして、シートの指の操作も戻るも受け付けなくなっていた（Kinari 2026-11-28）
+        owner == Owner.Content -> Velocity(0f, available.y)
+        // 中身の勢いが一番上で余っても、全開のシートは下げない。シートを引いた指の勢いは標準どおりシートへ（段へ戻す・閉じる）
+        else -> Velocity.Zero
+    }
 }
