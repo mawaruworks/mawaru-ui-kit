@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -95,6 +97,8 @@ class MenuSlide internal constructor() {
     internal var highlighted by mutableIntStateOf(-1)
     internal val rows = mutableMapOf<Int, LayoutCoordinates>()
     internal var select: (Int) -> Unit = {}
+    /** [MawaruMenuPanel] の footer に置いた行（[menuFooterRow]）が選ばれたときの処理。番号は [FOOTER_BASE] から */
+    internal val footerPicks = mutableMapOf<Int, () -> Unit>()
 
     internal fun rowAt(screen: androidx.compose.ui.geometry.Offset): Int =
         rows.entries.firstOrNull { (_, c) ->
@@ -104,6 +108,33 @@ class MenuSlide internal constructor() {
 
 @Composable
 fun rememberMenuSlide(): MenuSlide = remember { MenuSlide() }
+
+/** footer の行の番号の始まり（項目の番号とぶつからないように大きく） */
+private const val FOOTER_BASE = 10_000
+
+/** いま描いているメニューの面。footer の行がなぞりに加わるときに使う */
+private val LocalMenuSlide = androidx.compose.runtime.staticCompositionLocalOf<MenuSlide?> { null }
+
+/**
+ * [MawaruMenuPanel] の footer に置く自由な行を、ふつうの項目と同じ「なぞって選ぶ」に加える。
+ * 指が乗ると項目と同じ明るさになり、離すと [onPick]。[n] は footer の中の順番（0 から）。
+ * 触れ方は面が受け持つので、この行には clickable を付けない（読み上げ用の onClick は使う側で付ける）。面の外ではふつうのボタン
+ */
+@Composable
+fun Modifier.menuFooterRow(n: Int = 0, onPick: () -> Unit): Modifier {
+    val pick by rememberUpdatedState(onPick)
+    // メニューの面の外に置かれたとき（単独の行）は、ふつうのボタンとして押せるように
+    val slide = LocalMenuSlide.current ?: return this.clickable(role = Role.Button) { pick() }
+    val index = FOOTER_BASE + n
+    DisposableEffect(slide, index) {
+        slide.footerPicks[index] = { pick() }
+        onDispose { slide.rows.remove(index); slide.footerPicks.remove(index) }
+    }
+    return this
+        .onGloballyPositioned { slide.rows[index] = it }
+        .clip(RoundedCornerShape(MawaruTokens.Radius.menuItem))
+        .background(if (slide.highlighted == index) Mw.colors.fill else Mw.colors.raised.copy(alpha = 0f))
+}
 
 /**
  * 呼び出し元に付ける：押したまま少し待つ（または [openOnMove] なら指を動かす）とメニューが開き、
@@ -184,6 +215,8 @@ fun MawaruMenu(
     fitWidth: Boolean = false,
     /** 文字の太さ。null ならキットの本文の太さ。太いアイコンを使うアプリが文字をそろえるとき用 */
     labelWeight: FontWeight? = null,
+    /** アイコンの置き場の大きさ */
+    iconSize: Dp = 20.dp,
 ) {
     require(items.size in 3..7) { "メニューは3〜7項目" }
     val pick by rememberUpdatedState(onSelect)
@@ -227,7 +260,7 @@ fun MawaruMenu(
                 .pointerInput(Unit) { detectTapGestures { onDismiss() } }
                 .padding(ShadowRoom),
         ) {
-        MawaruMenuPanel(items = items, onSelect = { i -> pick(i) }, slide = slide, dividers = dividers, iconPosition = iconPosition, fitWidth = fitWidth, labelWeight = labelWeight)
+        MawaruMenuPanel(items = items, onSelect = { i -> pick(i) }, slide = slide, dividers = dividers, iconPosition = iconPosition, fitWidth = fitWidth, labelWeight = labelWeight, iconSize = iconSize)
         }
         }
     }
@@ -333,6 +366,7 @@ private fun MenuRow(
     item: MenuItem,
     iconPosition: MenuIconPosition,
     labelWeight: FontWeight?,
+    iconSize: Dp,
     highlighted: Boolean,
     onClick: () -> Unit,
     register: (LayoutCoordinates?) -> Unit,
@@ -355,7 +389,7 @@ private fun MenuRow(
     ) {
         // アイコンが左のときは、アイコンと文字の間を 16（行の左右の余白と同じ）
         if (item.icon != null && iconPosition == MenuIconPosition.Start) {
-            Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+            Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(iconSize))
             Spacer(Modifier.width(MawaruTokens.Space.m))
         }
         Text(
@@ -366,7 +400,7 @@ private fun MenuRow(
         )
         if (item.icon != null && iconPosition == MenuIconPosition.End) {
             Spacer(Modifier.width(MawaruTokens.Space.m - MawaruTokens.Space.xs))
-            Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
+            Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(iconSize))
         }
     }
 }
@@ -389,9 +423,11 @@ fun MawaruMenuPanel(
     fitWidth: Boolean = false,
     /** 文字の太さ。null ならキットの本文の太さ */
     labelWeight: FontWeight? = null,
+    /** アイコンの置き場の大きさ。ふつうは 20。字形が枠いっぱいのアイコンを大きく見せたいアプリ用 */
+    iconSize: Dp = 20.dp,
 ) {
     val select by rememberUpdatedState(onSelect)
-    SideEffect { slide.select = { i -> select(i) } }
+    SideEffect { slide.select = { i -> if (i >= FOOTER_BASE) slide.footerPicks[i]?.invoke() else select(i) } }
     val shape = RoundedCornerShape(MawaruTokens.Radius.menu)
     val dark = Mw.colors.raised.luminance() < 0.5f
     Column(
@@ -435,10 +471,10 @@ fun MawaruMenuPanel(
                     Spacer(Modifier.fillMaxWidth().height(MawaruTokens.Layout.menuGroupGap))
                 }
             }
-            MenuRow(item, iconPosition, labelWeight, highlighted = slide.highlighted == i, onClick = { select(i) }, register = { c ->
+            MenuRow(item, iconPosition, labelWeight, iconSize, highlighted = slide.highlighted == i, onClick = { select(i) }, register = { c ->
                 if (c == null) slide.rows.remove(i) else slide.rows[i] = c
             })
         }
-        footer?.invoke()
+        if (footer != null) androidx.compose.runtime.CompositionLocalProvider(LocalMenuSlide provides slide) { footer() }
     }
 }
