@@ -263,7 +263,7 @@ private fun TabBarPage(title: String, back: @Composable androidx.compose.foundat
 }
 
 /**
- * 画面の大きさ（spec 4）：いまの窓の幅・高さ・クラス・ナビの形・並べる枚数・折れ方・折れ目をその場で出す。
+ * 画面の大きさ（spec 8）：いまの窓の幅・高さ・クラス・ナビの形・並べる枚数・折れ方・折れ目をその場で出す。
  * 折りたたみを開閉したり、回したり、画面を分割したりすると値が変わる。下に、骨組みが変わる幅の帯と決まりを並べる。
  */
 @Composable

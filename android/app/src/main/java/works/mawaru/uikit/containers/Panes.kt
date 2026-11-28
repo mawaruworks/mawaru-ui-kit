@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -48,7 +50,7 @@ import kotlin.math.abs
 val LocalPaneRoot = compositionLocalOf { false }
 
 /**
- * 一覧と中身を横に並べる（spec 4。幅 720 以上、または縦の折れ目で分かれているとき）。
+ * 一覧と中身を横に並べる（spec 8。幅 720 以上、または縦の折れ目で分かれているとき）。
  *
  *   - 一覧は左に幅 360。あいだのつまみを左右に引くと幅が変わり、離すと「360」か「半分」の近い方に吸い付く
  *     （Material 3 の ListDetailPaneScaffold のつまみと同じ考え方。キットの見た目と吸い付きの値で作っている）
@@ -133,5 +135,40 @@ fun MawaruTwoPane(
             }
             Box(Modifier.weight(1f).fillMaxHeight()) { detail() }
         }
+    }
+}
+
+/**
+ * テーブルトップ（折れ目が横、半開き）の形（spec 8）：上半分は「見るもの」、下半分は「触るもの」。
+ * 折れ目の位置で上下に分け、折れ目の上には何も置かない。テーブルトップでないときは [touch] だけを出す
+ * （ふだんの画面は触るもの＝一覧のまま。見るものは一覧の中の見本が兼ねる）。
+ */
+@Composable
+fun MawaruTabletop(
+    look: @Composable () -> Unit,
+    touch: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val hinge = LocalMawaruWindow.current.tabletop
+    if (hinge == null) {
+        Box(modifier.fillMaxSize()) { touch() }
+        return
+    }
+    val density = LocalDensity.current
+    var originY by remember { mutableFloatStateOf(0f) }
+    var heightPx by remember { mutableFloatStateOf(0f) }
+    androidx.compose.foundation.layout.Column(
+        modifier
+            .fillMaxSize()
+            .onGloballyPositioned {
+                originY = it.positionInWindow().y
+                heightPx = it.size.height.toFloat()
+            },
+    ) {
+        val topPx = (with(density) { hinge.bounds.top.toPx() } - originY).coerceIn(0f, heightPx)
+        val gapPx = with(density) { (hinge.bounds.bottom - hinge.bounds.top).toPx() }
+        Box(Modifier.fillMaxWidth().height(with(density) { topPx.toDp() })) { look() }
+        Box(Modifier.fillMaxWidth().height(with(density) { gapPx.toDp() }))
+        Box(Modifier.fillMaxWidth().weight(1f)) { touch() }
     }
 }

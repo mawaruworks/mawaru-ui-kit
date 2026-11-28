@@ -22,7 +22,7 @@ import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
 /**
- * 中央のフォームシート（iPad の form sheet）：幅 600 以上の窓で、全画面シート（作成・編集）の代わりに使う（spec 4）。
+ * 中央のフォームシート（iPad の form sheet）：幅 600 以上の窓で、全画面シート（作成・編集）の代わりに使う（spec 8）。
  *
  *   - 幅は最大 640、上下は 48 ずつ空ける（高さは最大 880）。角はキットのシートと同じ 38
  *   - 後ろのページは縮めず、薄いグレー（黒 16%）に沈めるだけ

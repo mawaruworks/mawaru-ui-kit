@@ -194,7 +194,7 @@ fun HomeScreen(
     // 検索中の戻る操作は、検索をやめて元の上部バーに戻す（アプリは閉じない）
     BackHandler(enabled = searching) { closeSearch() }
 
-    // 窓の幅で、ナビは下のドック → 左のレール → 左のサイドバーに変わる（containers/Navigation.kt、spec 4）
+    // 窓の幅で、ナビは下のドック → 左のレール → 左のサイドバーに変わる（containers/Navigation.kt、spec 8）
     val win = LocalMawaruWindow.current
     MawaruNavScaffold(
         tabs = CatalogTabs,

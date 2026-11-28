@@ -1,6 +1,7 @@
 package works.mawaru.uikit.containers
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -34,8 +35,13 @@ fun MawaruDialog(
     dismissLabel: String = stringResource(R.string.cancel),
     destructive: Boolean = false,
 ) {
+    // ブック（縦に半開き）では、折れ目をまたがないよう右半分の中央に出す（spec 8）
+    val book = LocalMawaruWindow.current.book
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = if (book != null) Modifier.offset(x = book.bounds.right / 2) else Modifier,
+        // 窓いっぱいの台の上で中身だけをずらすため、ブックのときは標準の幅の窓を使わない
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = book == null),
         shape = RoundedCornerShape(MawaruTokens.Radius.dialog),
         containerColor = Mw.colors.raised,
         tonalElevation = 0.dp,

@@ -75,7 +75,7 @@ fun PageScreen(onBack: () -> Unit) {
 
 /**
  * 書きかけの中身。画面の外（MainActivity）で持つと、折りたたみを開いて全画面シートが中央のフォームシートに
- * 変わっても（またはその逆でも）、書きかけが消えない（spec 4）
+ * 変わっても（またはその逆でも）、書きかけが消えない（spec 8）
  */
 class EditorDraft {
     val title = mutableStateOf("")

@@ -448,4 +448,5 @@
     <string name="nav_show_sidebar">Show sidebar</string>
     <string name="nav_hide_sidebar">Hide sidebar</string>
     <string name="pane_resize">Resize the list</string>
+    <string name="motion_stage_hint">Tap a speed below to play it here</string>
 </resources>

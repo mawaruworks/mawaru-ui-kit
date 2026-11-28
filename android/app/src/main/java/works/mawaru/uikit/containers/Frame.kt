@@ -64,7 +64,7 @@ fun MawaruFrame(
     val largePx = with(density) { L.largeTitleHeight.toPx() }
     SideEffect { if (state.heightOffsetLimit != -largePx) state.heightOffsetLimit = -largePx }
     // 高さが低い窓（スマホの横向き・Flip の外画面・テーブルトップの半分）では、大きいタイトルを最初から縮めておく。
-    // いちばん上までスクロールで戻せば、いつも通り大きいタイトルが出る（spec 4）
+    // いちばん上までスクロールで戻せば、いつも通り大きいタイトルが出る（spec 8）
     val low = LocalMawaruWindow.current.low
     LaunchedEffect(low, title != null) {
         if (low && title != null) {

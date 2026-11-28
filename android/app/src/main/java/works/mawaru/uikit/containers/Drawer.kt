@@ -38,7 +38,7 @@ fun PushDrawer(
     open: Boolean,
     onClose: () -> Unit,
     onOpen: () -> Unit = {},
-    /** 後ろのページを奥へ下げるか。スマホの幅だけ（広い画面では幕で暗くするだけ。spec 4） */
+    /** 後ろのページを奥へ下げるか。スマホの幅だけ（広い画面では幕で暗くするだけ。spec 8） */
     recede: Boolean = true,
     drawer: @Composable () -> Unit,
     content: @Composable () -> Unit,

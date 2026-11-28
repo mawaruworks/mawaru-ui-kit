@@ -135,7 +135,7 @@ private fun DetailStack(stack: SnapshotStateList<String>, push: (String) -> Unit
  * 遷移は Android 本体の画面切り替えと同じ値（containers/Transitions.kt）。
  * 戻るジェスチャー（予測型戻る）中は、Navigation Compose が pop の動きを指の位置に合わせて進める。
  *
- * 画面の大きさ（spec 4）：
+ * 画面の大きさ（spec 8）：
  *   - 幅 720 以上（または縦の折れ目）では、一覧の行で開くページを NavHost に積まず、右側（DetailStack）に出す
  *   - 幅 600 以上では、全画面シート（新規作成）を中央のフォームシートで出す
  *   - 開いたり閉じたりして幅が変わったら、開いていたページとシートを、もう一方の形へ動きなしで移す（続きから使える）

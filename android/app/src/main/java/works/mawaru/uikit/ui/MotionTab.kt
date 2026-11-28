@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.R
+import works.mawaru.uikit.containers.MawaruTabletop
 import works.mawaru.uikit.theme.MawaruMotion
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
@@ -59,6 +60,16 @@ fun MotionTab(onOpenPage: () -> Unit, onOpenSteps: () -> Unit, startAtEnd: Boole
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
 
+    // テーブルトップ（半開き）では、上半分の舞台で最後に試した動きを大きく見せ、下半分の一覧で選ぶ（spec 8）
+    var stageSpec by remember { mutableStateOf<FiniteAnimationSpec<Float>>(MawaruMotion.spatial()) }
+    var stageRight by remember { mutableStateOf(false) }
+    var stageName by remember { mutableStateOf("") }
+    val play: (String, FiniteAnimationSpec<Float>, Boolean) -> Unit = { name, spec, right ->
+        stageName = name
+        stageSpec = spec
+        stageRight = right
+    }
+    MawaruTabletop(look = { MotionStage(stageName, stageSpec, stageRight) }, touch = {
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = MawaruTokens.Space.xxxl)) {
         item {
             Text(
@@ -84,6 +95,7 @@ fun MotionTab(onOpenPage: () -> Unit, onOpenSteps: () -> Unit, startAtEnd: Boole
                         supporting = stringResource(R.string.spring_spec, stiffness.toInt(), damping.toString()),
                         spec = spring(damping, stiffness),
                         shape = groupShape(i, speeds.size),
+                        onPlay = play,
                     )
                 }
             }
@@ -97,6 +109,7 @@ fun MotionTab(onOpenPage: () -> Unit, onOpenSteps: () -> Unit, startAtEnd: Boole
                 supporting = stringResource(R.string.feel_springy_row),
                 spec = MawaruMotion.spatial(),
                 shape = groupShape(0, 2),
+                onPlay = play,
             )
         }
         item { Gapped { FadeDemo(shape = groupShape(1, 2)) } }
@@ -142,6 +155,40 @@ fun MotionTab(onOpenPage: () -> Unit, onOpenSteps: () -> Unit, startAtEnd: Boole
             )
         }
     }
+    })
+}
+
+/** テーブルトップの上半分の舞台：最後に試した動きで、大きな丸が端から端へ動く */
+@Composable
+private fun MotionStage(name: String, spec: FiniteAnimationSpec<Float>, right: Boolean) {
+    val at by animateFloatAsState(if (right) 1f else 0f, spec, label = "stage")
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(MawaruTokens.Space.xl),
+    ) {
+        Text(name.ifEmpty { stringResource(R.string.motion_stage_hint) }, style = MaterialTheme.typography.titleMedium, color = Mw.colors.ink)
+        Box(Modifier.weight(1f))
+        BoxWithConstraints(
+            Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .clip(CircleShape)
+                .background(Mw.colors.fill),
+        ) {
+            val dot = 48.dp
+            val travel = maxWidth - dot - 16.dp
+            Box(
+                Modifier
+                    .padding(8.dp)
+                    .offset(x = travel * at)
+                    .size(dot)
+                    .clip(CircleShape)
+                    .background(Mw.colors.ink),
+            )
+        }
+        Box(Modifier.weight(1f))
+    }
 }
 
 /** 見本の行：上に名前と値、下に動く見本。行のどこをタップしても動く（標準の波紋） */
@@ -165,10 +212,16 @@ private fun DemoCard(title: String, supporting: String, shape: Shape, onClick: (
 
 /** 溝の上の丸が、タップするたびに端から端へ動く */
 @Composable
-private fun SlideDemo(title: String, supporting: String, spec: FiniteAnimationSpec<Float>, shape: Shape) {
+private fun SlideDemo(
+    title: String,
+    supporting: String,
+    spec: FiniteAnimationSpec<Float>,
+    shape: Shape,
+    onPlay: (String, FiniteAnimationSpec<Float>, Boolean) -> Unit = { _, _, _ -> },
+) {
     var right by remember { mutableStateOf(false) }
     val at by animateFloatAsState(if (right) 1f else 0f, spec, label = "slide")
-    DemoCard(title, supporting, shape, onClick = { right = !right }) {
+    DemoCard(title, supporting, shape, onClick = { right = !right; onPlay(title, spec, right) }) {
         BoxWithConstraints(
             Modifier
                 .fillMaxWidth()
