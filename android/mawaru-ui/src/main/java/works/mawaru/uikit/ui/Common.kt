@@ -34,6 +34,7 @@ import works.mawaru.uikit.containers.DockTab
 import works.mawaru.uikit.containers.MawaruCheckbox
 import works.mawaru.uikit.containers.MawaruRadio
 import works.mawaru.uikit.containers.MawaruSwitch
+import works.mawaru.uikit.containers.MawaruIconButton
 import works.mawaru.uikit.containers.MawaruTooltip
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.containers.LocalPaneRoot
@@ -48,21 +49,13 @@ fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClic
     // 2枚並べの右側のいちばん根のページでは「戻る」を出さない（一覧が左に見えているため。containers/Panes.kt）
     if (icon == MawaruIcons.ArrowBack && LocalPaneRoot.current) return
     // 長押しで名前の札（ツールチップ）を出す（Android の標準のふるまい）
-    MawaruTooltip(label) {
-    IconButton(
+    MawaruIconButton(
+        icon = icon,
+        label = label,
         onClick = onClick,
         shape = shape,
-        colors = IconButtonDefaults.iconButtonColors(
-            containerColor = Mw.colors.fill,
-            contentColor = Mw.colors.inkSub,
-        ),
-        modifier = Modifier
-            .padding(horizontal = if (shape == CircleShape) MawaruTokens.Space.s else 0.dp)
-            .size(MawaruTokens.Layout.iconButton), // 見た目 44（押せる範囲は標準どおり 48）
-    ) {
-        Icon(icon, contentDescription = label, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
-    }
-    }
+        modifier = Modifier.padding(horizontal = if (shape == CircleShape) MawaruTokens.Space.s else 0.dp), // 見た目 44（押せる範囲は標準どおり 48）
+    )
 }
 
 /**

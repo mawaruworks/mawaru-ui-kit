@@ -12,6 +12,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -22,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import works.mawaru.uikit.theme.MawaruTokens
@@ -113,6 +117,60 @@ fun MawaruButton(
             contentPadding = padding,
             modifier = m,
         ) { content() }
+    }
+}
+
+/**
+ * 丸いアイコンボタン（アイコンだけのボタン）。上部バーの [works.mawaru.uikit.ui.BarIcon] もこれで描く。
+ *   Secondary … 灰色の塗り（fill）に薄い文字色のアイコン。ふだんはこれ（設定アプリの戻るボタンと同じ）
+ *   Primary   … 主ボタンと同じ文字色（ink）の塗り。確定の ✓ など、その場でいちばん大事な1つだけ（シートの ✓ と同じ）
+ *   Plain     … 塗りなし。ツールバーの中など、まわりにすでに面があるところ
+ * 大きさは [ButtonSize] と同じ段（小 32・中 44・大 52）。長押しで名前の札（ツールチップ）が出る。
+ * loading = true のあいだはアイコンの代わりにくるくるを出し、押しても何もしない。
+ */
+enum class IconButtonKind { Secondary, Primary, Plain }
+
+@Composable
+fun MawaruIconButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: IconButtonKind = IconButtonKind.Secondary,
+    size: ButtonSize = ButtonSize.Medium,
+    shape: Shape = CircleShape,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    val c = Mw.colors
+    val (container, content) = when (kind) {
+        IconButtonKind.Secondary -> c.fill to c.inkSub
+        IconButtonKind.Primary -> c.ink to c.panel
+        IconButtonKind.Plain -> Color.Transparent to c.inkSub
+    }
+    MawaruTooltip(label) {
+        IconButton(
+            onClick = if (loading) ({}) else onClick,
+            enabled = enabled,
+            shape = shape,
+            colors = IconButtonDefaults.iconButtonColors(
+                containerColor = container,
+                contentColor = content,
+                disabledContainerColor = if (kind == IconButtonKind.Plain) Color.Transparent else c.fill,
+                disabledContentColor = c.inkFaint,
+            ),
+            modifier = modifier.size(size.height),
+        ) {
+            if (loading) {
+                MawaruSpinner(small = true, color = content)
+            } else {
+                Icon(
+                    icon,
+                    contentDescription = label,
+                    modifier = Modifier.size(if (size == ButtonSize.Small) MawaruTokens.Layout.buttonIcon else MawaruTokens.Layout.iconButtonIcon),
+                )
+            }
+        }
     }
 }
 
