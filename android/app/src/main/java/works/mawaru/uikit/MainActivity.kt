@@ -25,6 +25,8 @@ import works.mawaru.uikit.ui.PickersScreen
 import works.mawaru.uikit.ui.FormsScreen
 import works.mawaru.uikit.ui.SignUpScreen
 import works.mawaru.uikit.ui.CheckoutScreen
+import works.mawaru.uikit.ui.ComponentPage
+import works.mawaru.uikit.ui.BasicsPage
 
 private object Routes {
     const val Home = "home"
@@ -34,6 +36,9 @@ private object Routes {
     const val Forms = "forms"
     const val SignUp = "signup"
     const val Checkout = "checkout"
+    // 部品のページと Basics のページ（key は ui/Catalog.kt の行）
+    const val Component = "component/{key}"
+    const val Basics = "basics/{key}"
 }
 
 /*
@@ -75,6 +80,8 @@ class MainActivity : ComponentActivity() {
                                 onOpenEditor = { nav.navigate(Routes.Editor) },
                                 onOpenPickers = { nav.navigate(Routes.Pickers) },
                                 onOpenForms = { nav.navigate(Routes.Forms) },
+                                onOpenComponent = { key -> nav.navigate("component/$key") },
+                                onOpenBasics = { key -> nav.navigate("basics/$key") },
                                 useAllo = useAllo,
                                 onToggleFont = { useAllo = !useAllo },
                             )
@@ -82,6 +89,14 @@ class MainActivity : ComponentActivity() {
                     }
                     composable(Routes.Page) {
                         Box(with(T) { pageSurface() }) { PageScreen(onBack = { nav.popBackStack() }) }
+                    }
+                    composable(Routes.Component) { entry ->
+                        val key = entry.arguments?.getString("key").orEmpty()
+                        Box(with(T) { pageSurface() }) { ComponentPage(key, onBack = { nav.popBackStack() }) }
+                    }
+                    composable(Routes.Basics) { entry ->
+                        val key = entry.arguments?.getString("key").orEmpty()
+                        Box(with(T) { pageSurface() }) { BasicsPage(key, onBack = { nav.popBackStack() }) }
                     }
                     composable(Routes.Pickers) {
                         Box(with(T) { pageSurface() }) { PickersScreen(onBack = { nav.popBackStack() }) }

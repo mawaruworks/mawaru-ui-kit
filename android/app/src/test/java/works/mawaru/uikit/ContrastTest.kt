@@ -48,6 +48,10 @@ import works.mawaru.uikit.containers.rememberSheetNav
 import works.mawaru.uikit.theme.MawaruTheme
 import works.mawaru.uikit.theme.Mw
 import works.mawaru.uikit.ui.ComponentsTab
+import works.mawaru.uikit.ui.ComponentPage
+import works.mawaru.uikit.ui.BasicsPage
+import works.mawaru.uikit.ui.BasicsTab
+import works.mawaru.uikit.ui.MotionTab
 import works.mawaru.uikit.ui.EditorScreen
 import works.mawaru.uikit.ui.HomeScreen
 import works.mawaru.uikit.ui.PageScreen
@@ -84,8 +88,8 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         const val MIN_RATIO = 4.5
 
         // 日本語（まわるサンズ）でも同じ画面を描いて調べる。長くなりがちな文言で崩れていないかも PNG で見る
-        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "components3", "components4", "pickers", "pickers2", "settings").map { "$it-ja" }
-        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors", "settings")
+        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "c-buttons", "c-sliders", "c-empty", "basics", "b-colors", "b-type", "motion", "motion2", "pickers", "pickers2", "settings").map { "$it-ja" }
+        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "c-buttons", "c-icon-buttons", "c-switches", "c-checkboxes", "c-radio-buttons", "c-segmented", "c-chips", "c-sliders", "c-text-fields", "c-list-rows", "c-badges", "c-loading", "c-empty", "basics", "b-layers", "b-large-title", "b-tab-bar", "b-screen-sizes", "b-colors", "b-type", "b-icons", "b-shape", "motion", "motion2", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors", "settings")
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}")
@@ -105,7 +109,10 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
 
     @Composable
     private fun Scene() {
-        when (scene.removeSuffix("-ja")) {
+        val s = scene.removeSuffix("-ja")
+        if (s.startsWith("c-")) { ComponentPage(s.removePrefix("c-"), onBack = {}); return }
+        if (s.startsWith("b-")) { BasicsPage(s.removePrefix("b-"), onBack = {}); return }
+        when (s) {
             "home" -> HomeScreen(onOpenPage = {}, onOpenEditor = {})
             "page" -> PageScreen(onBack = {})
             "editor" -> EditorScreen(onClose = {})
@@ -133,12 +140,13 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
                     onSelect = {},
                 )
             }
-            // 基本部品の見本（上半分と、下までスクロールした下半分）
-            "components" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}) }
-            "components2" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAtEnd = true) }
-            // 第2弾：チップ・バッジ・切り替えタブ・スライダー（3）と、読み込み・空の状態（4）
-            "components3" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAt = 17) }
-            "components4" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAt = 28) }
+            // 部品の一覧（上と下）と、部品ごとのページ（c-<key>：ui/Catalog.kt の行の key）
+            "components" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onOpen = {}) }
+            "components2" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onOpen = {}, startAtEnd = true) }
+            // Basics の一覧と、そのページ（b-<key>）。Motion のタブ（上と下）
+            "basics" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { BasicsTab(onOpen = {}) }
+            "motion" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { MotionTab(onOpenPage = {}, onOpenSteps = {}) }
+            "motion2" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { MotionTab(onOpenPage = {}, onOpenSteps = {}, startAtEnd = true) }
             "settings" -> SettingsSheet(onDismiss = {})
             // ピッカー（ページの上半分・下半分と、開いたシート）
             "pickers" -> PickersScreen(onBack = {})
