@@ -291,8 +291,17 @@ open class ContrastTest(private val scene: String, private val dark: Boolean) {
         bmp.getPixels(px, 0, w, 0, 0, w, h)
         val bg = px.toList().groupingBy { it or 0xFF000000.toInt() }.eachCount().maxByOrNull { it.value }!!.key
         val lb = lum(bg)
+        // 文字の部品が横に広い（行いっぱい）と、文字の画素が 0.5% に届かず薄く測れてしまう。
+        // 下の色と違う画素の入っている範囲（文字そのものの箱）に絞ってから測る
+        var x0 = w; var y0 = h; var x1 = -1; var y1 = -1
+        for (y in 0 until h) for (x in 0 until w) {
+            if (contrast(lb, lum(px[y * w + x] or 0xFF000000.toInt())) > 1.1) {
+                if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
+            }
+        }
+        val area = if (x1 < 0) px.toList() else (y0..y1).flatMap { y -> (x0..x1).map { x -> px[y * w + x] } }
         // 1 画素だけの外れ値を避けるため、差の大きい方から 0.5% の位置の値を使う
-        val ratios = px.map { contrast(lb, lum(it or 0xFF000000.toInt())) }.sortedDescending()
+        val ratios = area.map { contrast(lb, lum(it or 0xFF000000.toInt())) }.sortedDescending()
         return ratios[(ratios.size * 0.005).toInt().coerceAtMost(ratios.lastIndex)]
     }
 
