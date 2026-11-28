@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -113,5 +115,47 @@ class SheetScrollTest {
             report("drag${k + 1}")
         }
         assertTrue("弾いたあと一覧がスクロールしていません（first=${list.firstVisibleItemIndex}）", list.firstVisibleItemIndex > 0)
+    }
+
+    /** Kinari の手順：半分から一続きで引き上げて、全画面になったあとも指を止めずに一覧を進め、離す。そのあともう一度スクロール */
+    @Test(timeout = 120_000)
+    fun oneLongDragThenScrollAgain() {
+        val list = LazyListState()
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            MawaruTheme {
+                ProvideMawaruWindow {
+                    MawaruSheet(nav = rememberSheetNav(Unit), title = { "Places" }, onDismiss = {}, detents = true) {
+                        LazyColumn(Modifier.fillMaxSize().testTag("list"), state = list, contentPadding = sheetBottomPadding()) {
+                            items((0 until 40).toList()) { i -> Text("Row $i", Modifier.fillMaxWidth().height(72.dp)) }
+                        }
+                    }
+                }
+            }
+        }
+        rule.mainClock.advanceTimeBy(2000)
+        fun report(step: String) {
+            val n = rule.onNodeWithTag("list").fetchSemanticsNode()
+            println("sheet-long $step: list top=${n.boundsInRoot.top} first=${list.firstVisibleItemIndex}/${list.firstVisibleItemScrollOffset} scrolling=${list.isScrollInProgress}")
+        }
+        report("open")
+        // 一覧の上端（半分の位置、画面の中）から、画面の上端近くまで一続きで
+        rule.onNodeWithTag("list").performTouchInput {
+            swipe(start = Offset(centerX, 200f), end = Offset(centerX, 200f - 2400f), durationMillis = 500)
+        }
+        for (t in 1..6) {
+            rule.mainClock.advanceTimeBy(500)
+            report("after-long ${t * 500}ms")
+        }
+        val before = list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset
+        rule.onNodeWithTag("list").performTouchInput {
+            swipe(start = Offset(centerX, 2000f), end = Offset(centerX, 900f), durationMillis = 400)
+        }
+        for (t in 1..4) {
+            rule.mainClock.advanceTimeBy(500)
+            report("second ${t * 500}ms")
+        }
+        val after = list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset
+        assertTrue("2回目のスクロールで一覧が動いていません（$before → $after）", after != before)
     }
 }
