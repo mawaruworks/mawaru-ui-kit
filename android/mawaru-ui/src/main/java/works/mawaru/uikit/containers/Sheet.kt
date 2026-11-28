@@ -312,6 +312,11 @@ fun <T> MawaruSheet(
      * false：いつも中身の高さで開き、引き伸ばしの段を持たない（日付・時刻などのピッカー。高さはちょうど中身ぶん）
      */
     halfStep: Boolean = true,
+    /**
+     * そのページの右上に、✓ の代わりに置く丸いボタン（編集の鉛筆など。押しても閉じない）。
+     * 使う側の色（テーマカラー）で描きたいときもこれを使う。null なら [confirm] の ✓（または何もなし）
+     */
+    trailing: (T) -> (@Composable () -> Unit)? = { null },
     page: @Composable (T) -> Unit,
 ) {
     // 半分の段（部分展開）も使う：中身が画面の半分より長いときは半分で止まり、上へ引くか上にスクロールすると広がる（iOS の medium に当たる）
@@ -493,12 +498,17 @@ fun <T> MawaruSheet(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+                val customTrailing = trailing(nav.current)
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = onConfirm != null,
+                    visible = onConfirm != null || customTrailing != null,
                     enter = fadeIn(MawaruMotion.effects()) + scaleIn(MawaruMotion.spatial(), initialScale = 0.8f),
                     exit = fadeOut(MawaruMotion.effectsFast()) + scaleOut(MawaruMotion.spatial(), targetScale = 0.8f),
                     modifier = Modifier.align(Alignment.CenterEnd),
                 ) {
+                    if (customTrailing != null) {
+                        customTrailing()
+                        return@AnimatedVisibility
+                    }
                     // 確定は主ボタンの色（文字色の面）で目立たせる（iOS の色付きの ✓ に当たる）
                     SheetCircleButton(
                         onClick = {
