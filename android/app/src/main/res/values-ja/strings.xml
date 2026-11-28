@@ -37,7 +37,7 @@
     <string name="entry_menu">メニュー</string>
     <string name="entry_menu_rule">3〜7個からその場で選ぶ。背景は暗くしない</string>
     <string name="entry_undo">元に戻すバー</string>
-    <string name="entry_undo_rule">削除の直後に「元に戻す」と一緒に出る</string>
+    <string name="entry_undo_rule">操作のすぐあとに知らせる。「取り消す」は付けても付けなくてもよい</string>
     <string name="entry_detent">高さが変わるシート</string>
     <string name="entry_detent_rule">半分の高さで開く。引き上げると全画面になり、端までつながる</string>
     <string name="section_in_place">この画面のまま</string>
@@ -577,4 +577,13 @@
     <string name="nav_hide_sidebar">サイドバーを隠す</string>
     <string name="pane_resize">一覧の幅を変える</string>
     <string name="motion_stage_hint">下の速さをタップすると、ここで動きます</string>
+    <string name="entry_input_dialog">入力付きダイアログ</string>
+    <string name="entry_input_dialog_rule">名前の変更など、1行だけ入力して決める。ボタンは2つ</string>
+    <string name="entry_action_sheet">下から出る選択肢</string>
+    <string name="entry_action_sheet_rule">いくつかの操作から1つ選ぶ。削除は赤</string>
+    <string name="sample_note_name">買い物リスト</string>
+    <string name="rename_note_title">名前を変更</string>
+    <string name="renamed">名前を変更しました</string>
+    <string name="shared">共有しました</string>
+    <string name="duplicated">複製しました</string>
 </resources>
