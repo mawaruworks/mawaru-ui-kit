@@ -95,7 +95,8 @@ val BasicsGroups: List<CatalogGroup>
 
 /** 「小見出し → カードでまとめた行（右に ›）」の一覧。Components と Basics のタブで使う */
 @Composable
-fun CatalogList(groups: List<CatalogGroup>, onOpen: (String) -> Unit, startAtEnd: Boolean = false) {
+fun CatalogList(groups: List<CatalogGroup>, onOpen: (String) -> Unit, startAtEnd: Boolean = false, selectedKey: String? = null) {
+    // selectedKey：2枚並べで右に出している行（印を付ける）
     // startAtEnd は色の検査（ContrastTest）で下の方を描くため
     val list = rememberLazyListState(initialFirstVisibleItemIndex = if (startAtEnd) 999 else 0)
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = MawaruTokens.Space.xxxl)) {
@@ -109,6 +110,7 @@ fun CatalogList(groups: List<CatalogGroup>, onOpen: (String) -> Unit, startAtEnd
                         supporting = row.supporting,
                         trailing = { RowValue(null) },
                         shape = groupShape(i, group.rows.size),
+                        selected = row.key == selectedKey,
                         onClick = { onOpen(row.key) },
                     )
                 }

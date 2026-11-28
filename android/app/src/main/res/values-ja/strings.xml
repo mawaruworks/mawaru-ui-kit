@@ -447,4 +447,5 @@
     <string name="screen_rule6">折れ目には何も置かない。開いても閉じても続きから。</string>
     <string name="nav_show_sidebar">サイドバーを表示</string>
     <string name="nav_hide_sidebar">サイドバーを隠す</string>
+    <string name="pane_resize">一覧の幅を変える</string>
 </resources>

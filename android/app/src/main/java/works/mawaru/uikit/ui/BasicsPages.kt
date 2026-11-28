@@ -62,8 +62,8 @@ import works.mawaru.uikit.theme.Mw
 
 /** Basics タブ：一覧（Catalog.kt の BasicsGroups） */
 @Composable
-fun BasicsTab(onOpen: (String) -> Unit) {
-    CatalogList(BasicsGroups, onOpen)
+fun BasicsTab(onOpen: (String) -> Unit, selectedKey: String? = null) {
+    CatalogList(BasicsGroups, onOpen, selectedKey = selectedKey)
 }
 
 /** Basics のページ。key は BasicsGroups の行の key */
