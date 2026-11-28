@@ -1,5 +1,7 @@
 package works.mawaru.uikit.containers
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.LocalOverscrollFactory
 import kotlin.math.atan2
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -346,6 +348,10 @@ fun <T> MawaruSheet(
         LaunchedEffect(backdrop) { snapshotFlow { attach }.collect { backdrop.progress = it } }
         DisposableEffect(backdrop) { onDispose { backdrop.progress = 0f } }
     }
+    // 段のあるシート：中身に指を置いている間は、シートの引っぱり（スクロールで広がる・縮む）を止める。
+    // スクロールはいつも中身だけを動かす（iOS の prefersScrollingExpandsWhenScrolledToEdge = false と同じ）。
+    // 大きさを変えるのは、つまみとヘッダーを引いたときだけ（指に追従する）
+    var contentTouched by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val close: () -> Unit = {
         scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
@@ -360,6 +366,7 @@ fun <T> MawaruSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
+        sheetGesturesEnabled = !(detents && contentTouched),
         // 左右は画面の物理的な左下・右下に合わせる（右から左の言語でも入れ替えない）
         shape = with(density) {
             // 段のあるシートは、形（切り抜き）だけで余白を縮める。シートの大きさは変えないので、標準のドラッグの段はずれない
@@ -536,11 +543,18 @@ fun <T> MawaruSheet(
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                                 split.reset()
+                                contentTouched = true
+                                // 指がすべて離れるまで待つ
+                                do {
+                                    val e = awaitPointerEvent(PointerEventPass.Initial)
+                                } while (e.changes.any { it.pressed })
+                                contentTouched = false
                             }
                         }
                         .nestedScroll(split),
                 ) {
-                    page(p)
+                    // 端の伸び（バウンス）も出さない
+                    CompositionLocalProvider(LocalOverscrollFactory provides null) { page(p) }
                 }
             }
         }
@@ -553,7 +567,8 @@ fun <T> MawaruSheet(
  * - 中身が一番上にあるときに下へ引き始めた → シートを動かす（下がる・閉じる）
  * - 中身をスクロールし始めた → その指の動きは最後まで中身のもの。途中で一番上に着いても、シートは引っぱらない
  *   （勢いで一番上に着いたときも、シートは下がらない）
- * - 一番下の端の伸び（バウンス）は残す。シートはそれ以上上がらないので、ぶつからない
+ * - 端の伸び（バウンス）は出さない（2026-11-28 Kinari「バウンスは一切なし」）
+ * - 段のあるシートでは、中身に指を置いている間はシートの引っぱり自体を止めるので、ここは段のないシートのためのもの
  * 指を置くたびに [reset] で決め直す。
  */
 private class SheetScrollSplit(private val atTop: () -> Boolean) : NestedScrollConnection {
