@@ -1,14 +1,14 @@
 package works.mawaru.uikit.containers
 
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.LocalOverscrollFactory
 import kotlin.math.atan2
 import kotlin.math.sqrt
 import kotlin.math.tan
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -19,6 +19,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material3.SheetValue
+import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -187,6 +189,14 @@ private data class SheetShape(
         val r = size.width - inset
         val b = size.height - inset
         val t = 0f
+        // 全画面（余白 0）で画面の外形をなぞるときは、下の角は画面そのものの角と重なるので描く必要がない。
+        // ここで画面の外形をなぞった細かい線の形を返すと、当たり判定（指が形の中か）の計算が失敗して空になり、
+        // 全画面のシートの中身（一覧・ボタン）にだけ指が届かなくなっていた（Pixel 9 Pro 実機、2026-11-28）。
+        // そのため上の角だけ丸い、単純な形にする（見た目は画面の角で切れるので同じ）
+        if (display != null && inset < 0.5f && offset < 0.5f) {
+            val c = CornerRadius(top)
+            return Outline.Rounded(RoundRect(0f, 0f, size.width, size.height, topLeftCornerRadius = c, topRightCornerRadius = c))
+        }
         val path = Path()
         // 左上の円弧の終わりから時計回り
         path.moveTo(l, t + top)
@@ -302,11 +312,6 @@ fun <T> MawaruSheet(
      * false：いつも中身の高さで開き、引き伸ばしの段を持たない（日付・時刻などのピッカー。高さはちょうど中身ぶん）
      */
     halfStep: Boolean = true,
-    /**
-     * そのページの右上に、✓ の代わりに置く丸いボタン（編集の鉛筆など。押しても閉じない）。
-     * 使う側の色（テーマカラー）で描きたいときもこれを使う。null なら [confirm] の ✓（または何もなし）
-     */
-    trailing: (T) -> (@Composable () -> Unit)? = { null },
     page: @Composable (T) -> Unit,
 ) {
     // 半分の段（部分展開）も使う：中身が画面の半分より長いときは半分で止まり、上へ引くか上にスクロールすると広がる（iOS の medium に当たる）
@@ -348,10 +353,6 @@ fun <T> MawaruSheet(
         LaunchedEffect(backdrop) { snapshotFlow { attach }.collect { backdrop.progress = it } }
         DisposableEffect(backdrop) { onDispose { backdrop.progress = 0f } }
     }
-    // 段のあるシート：中身に指を置いている間は、シートの引っぱり（スクロールで広がる・縮む）を止める。
-    // スクロールはいつも中身だけを動かす（iOS の prefersScrollingExpandsWhenScrolledToEdge = false と同じ）。
-    // 大きさを変えるのは、つまみとヘッダーを引いたときだけ（指に追従する）
-    var contentTouched by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val close: () -> Unit = {
         scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
@@ -366,7 +367,6 @@ fun <T> MawaruSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = state,
-        sheetGesturesEnabled = !(detents && contentTouched),
         // 左右は画面の物理的な左下・右下に合わせる（右から左の言語でも入れ替えない）
         shape = with(density) {
             // 段のあるシートは、形（切り抜き）だけで余白を縮める。シートの大きさは変えないので、標準のドラッグの段はずれない
@@ -493,17 +493,12 @@ fun <T> MawaruSheet(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                val customTrailing = trailing(nav.current)
                 androidx.compose.animation.AnimatedVisibility(
-                    visible = onConfirm != null || customTrailing != null,
+                    visible = onConfirm != null,
                     enter = fadeIn(MawaruMotion.effects()) + scaleIn(MawaruMotion.spatial(), initialScale = 0.8f),
                     exit = fadeOut(MawaruMotion.effectsFast()) + scaleOut(MawaruMotion.spatial(), targetScale = 0.8f),
                     modifier = Modifier.align(Alignment.CenterEnd),
                 ) {
-                    if (customTrailing != null) {
-                        customTrailing()
-                        return@AnimatedVisibility
-                    }
                     // 確定は主ボタンの色（文字色の面）で目立たせる（iOS の色付きの ✓ に当たる）
                     SheetCircleButton(
                         onClick = {
@@ -543,17 +538,11 @@ fun <T> MawaruSheet(
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                                 split.reset()
-                                contentTouched = true
-                                // 指がすべて離れるまで待つ
-                                do {
-                                    val e = awaitPointerEvent(PointerEventPass.Initial)
-                                } while (e.changes.any { it.pressed })
-                                contentTouched = false
                             }
                         }
                         .nestedScroll(split),
                 ) {
-                    // 端の伸び（バウンス）も出さない
+                    // シートの中では端の伸び（バウンス）を一切出さない（Kinari 2026-11-28）。中身はふつうにスクロールし、端では止まるだけ
                     CompositionLocalProvider(LocalOverscrollFactory provides null) { page(p) }
                 }
             }
@@ -567,8 +556,7 @@ fun <T> MawaruSheet(
  * - 中身が一番上にあるときに下へ引き始めた → シートを動かす（下がる・閉じる）
  * - 中身をスクロールし始めた → その指の動きは最後まで中身のもの。途中で一番上に着いても、シートは引っぱらない
  *   （勢いで一番上に着いたときも、シートは下がらない）
- * - 端の伸び（バウンス）は出さない（2026-11-28 Kinari「バウンスは一切なし」）
- * - 段のあるシートでは、中身に指を置いている間はシートの引っぱり自体を止めるので、ここは段のないシートのためのもの
+ * - 端の伸び（バウンス）は出さない（中身の側で切っている）
  * 指を置くたびに [reset] で決め直す。
  */
 private class SheetScrollSplit(private val atTop: () -> Boolean) : NestedScrollConnection {

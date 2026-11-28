@@ -152,7 +152,8 @@ fun PlainRow(
     destructive: Boolean = false,
     /** false で左右の外側の余白 16 を取らない（スワイプの行など、外側の器が余白を持つとき） */
     inset: Boolean = true,
-    onClick: () -> Unit,
+    /** null で押せない行（ステッパーなど、行の中の部品だけが押せるとき。行全体に波紋を出さない） */
+    onClick: (() -> Unit)?,
 ) {
     val bg = when {
         selected -> Mw.colors.fill
@@ -165,7 +166,7 @@ fun PlainRow(
             .padding(horizontal = if (inset) MawaruTokens.Space.l else 0.dp)
             .clip(shape ?: RoundedCornerShape(MawaruTokens.Radius.row))
             .background(bg)
-            .clickable(enabled = enabled, onClick = onClick)
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClick = onClick) else Modifier)
             .alpha(if (enabled) 1f else DisabledAlpha)
             .heightIn(min = if (supporting != null) MawaruTokens.Layout.rowHeightTwoLine else MawaruTokens.Layout.rowHeight)
             .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.s + MawaruTokens.Space.xs),
