@@ -8,8 +8,15 @@ import kotlin.math.sin
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
-import androidx.compose.foundation.LocalOverscrollFactory
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.material3.SheetValue
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -495,6 +502,10 @@ fun <T> MawaruSheet(
             }
 
             // ---- 中身（シート内ページ） ----
+            // 中のスクロールとシートの引っぱりの切り分け（下の SheetScrollSplit）
+            val split = remember(state) {
+                SheetScrollSplit(atTop = { state.currentValue == SheetValue.Expanded && state.targetValue == SheetValue.Expanded })
+            }
             val axisPx = with(LocalDensity.current) { MawaruTokens.Space.xxl.roundToPx() }
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             rememberTransition(pages, label = "sheet-page").AnimatedContent(
@@ -509,19 +520,54 @@ fun <T> MawaruSheet(
                 Column(
                     Modifier
                         .fillMaxWidth()
-                        .then(if (detents) Modifier.fillMaxHeight() else Modifier.padding(bottom = MawaruTokens.Space.xl)),
+                        .then(if (detents) Modifier.fillMaxHeight() else Modifier.padding(bottom = MawaruTokens.Space.xl))
+                        // 指を置くたびに「この動きはどちらのものか」を決め直す
+                        .pointerInput(split) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                                split.reset()
+                            }
+                        }
+                        .nestedScroll(split),
                 ) {
-                    if (detents) {
-                        // 段のあるシートでは、一覧の端の伸び（オーバースクロールの引き伸ばし）を切る。
-                        // 一覧の一番上で下へ引いたらシートが下がり、それ以外は一覧がスクロールする、と役割を分ける
-                        // （伸びが残ると、一覧の伸びとシートの引っぱりがぶつかる）
-                        CompositionLocalProvider(LocalOverscrollFactory provides null) { page(p) }
-                    } else {
-                        page(p)
-                    }
+                    page(p)
                 }
             }
         }
     }
 }
 
+
+/**
+ * シートの中のスクロールとシートの引っぱりを、1回の指の動きごとに切り分ける（iOS と同じ考え方）。
+ * - 中身が一番上にあるときに下へ引き始めた → シートを動かす（下がる・閉じる）
+ * - 中身をスクロールし始めた → その指の動きは最後まで中身のもの。途中で一番上に着いても、シートは引っぱらない
+ *   （勢いで一番上に着いたときも、シートは下がらない）
+ * - 一番下の端の伸び（バウンス）は残す。シートはそれ以上上がらないので、ぶつからない
+ * 指を置くたびに [reset] で決め直す。
+ */
+private class SheetScrollSplit(private val atTop: () -> Boolean) : NestedScrollConnection {
+    private enum class Owner { None, Content, Sheet }
+    private var owner = Owner.None
+
+    fun reset() {
+        owner = Owner.None
+    }
+
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        if (source != NestedScrollSource.UserInput) return Offset.Zero
+        if (owner == Owner.None) {
+            owner = when {
+                consumed.y != 0f -> Owner.Content
+                available.y > 0f -> Owner.Sheet
+                else -> Owner.None
+            }
+        }
+        // 中身の動きの途中で一番上に着いた：余った下向きの分はここで止めて、シートへ渡さない
+        return if (owner == Owner.Content && available.y > 0f) Offset(0f, available.y) else Offset.Zero
+    }
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
+        // 中身の勢いが一番上で余っても、全開のシートは下げない（途中の位置にいるシートは標準どおり段へ戻す）
+        if (owner == Owner.Content && available.y > 0f && atTop()) Velocity(0f, available.y) else Velocity.Zero
+}
