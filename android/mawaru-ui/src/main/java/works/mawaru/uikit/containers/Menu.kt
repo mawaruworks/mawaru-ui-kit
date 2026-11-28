@@ -349,10 +349,10 @@ private fun MenuRow(
             .padding(horizontal = MawaruTokens.Space.m),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // アイコンが左のときは、アイコンと文字の間を 12（Material のメニューと同じ間隔）
+        // アイコンが左のときは、アイコンと文字の間を 16（行の左右の余白と同じ）
         if (item.icon != null && iconPosition == MenuIconPosition.Start) {
             Icon(item.icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(MawaruTokens.Space.m - MawaruTokens.Space.xs))
+            Spacer(Modifier.width(MawaruTokens.Space.m))
         }
         Text(
             item.label,
