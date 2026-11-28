@@ -231,7 +231,11 @@ open class ContrastTest(private val scene: String, private val dark: Boolean) {
             val r = measure(crop)
             checked++
             worst = min(worst, r)
-            if (r < MIN_RATIO) problems += "「$text」 %.2f".format(r)
+            if (r < MIN_RATIO) {
+                problems += "「$text」 %.2f at %s".format(r, node.layoutInfo.coordinates.positionOnScreen().toString())
+                // 足りなかった文字の切り抜きも残す（どこを測ったかを見て直すため）
+                save(crop, "ng-$name-${problems.size}")
+            }
         }
         println("contrast $name: ${checked} 個の文字を検査、最小 %.2f".format(worst))
         // 1つも調べられなかったら、検査が働いていないので失敗にする

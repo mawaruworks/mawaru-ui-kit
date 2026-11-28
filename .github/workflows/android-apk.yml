@@ -59,7 +59,7 @@ jobs:
         if: always() && github.event_name == 'pull_request'
         run: |
           cd app/build/contrast || exit 0
-          for f in tablet-*-dark.png fold-*-dark.png landscape-*-dark.png flipcover-*-dark.png tabletop-*-dark.png; do
+          for f in tablet-*-dark.png fold-*-dark.png landscape-*-dark.png flipcover-*-dark.png tabletop-*-dark.png ng-*.png tablet-b-screen-sizes-light.png; do
             [ -f "$f" ] || continue
             echo "IMGBEGIN $f"; base64 -w0 "$f"; echo; echo "IMGEND"
           done
