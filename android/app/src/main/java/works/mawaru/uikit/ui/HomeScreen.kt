@@ -308,13 +308,18 @@ fun HomeScreen(
                     }
                 }
             }
-            // 取り消し札：ドックがあるときはその上、広い画面では左下に最大 560 の幅で（Material のスナックバーと同じ）
+            // 取り消しバー：ドックがあるときはそのすぐ上、広い画面では左下に最大 560 の幅で（Material のスナックバーと同じ）
             MawaruUndoHost(
                 snackbar,
                 Modifier
                     .align(if (win.compact) Alignment.BottomCenter else Alignment.BottomStart)
                     .navigationBarsPadding()
-                    .padding(bottom = if (dock != null && !searching) 96.dp else MawaruTokens.Space.l)
+                    // ドックのすぐ上 8（ドックの高さ＝つまみ 44＋上下 8。Material の Scaffold と同じく下のバーの直上に置く）
+                    .padding(
+                        bottom = if (dock != null && !searching) {
+                            MawaruTokens.Layout.dockIndicatorHeight + MawaruTokens.Layout.dockPadding * 2 + MawaruTokens.Space.s
+                        } else MawaruTokens.Space.l,
+                    )
                     .widthIn(max = MawaruTokens.Layout.undoMaxWidth),
             )
         }
