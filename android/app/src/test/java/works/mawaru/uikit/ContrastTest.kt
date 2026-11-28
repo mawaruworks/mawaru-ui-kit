@@ -84,7 +84,7 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         const val MIN_RATIO = 4.5
 
         // 日本語（まわるサンズ）でも同じ画面を描いて調べる。長くなりがちな文言で崩れていないかも PNG で見る
-        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "components3", "components4", "pickers", "pickers2", "settings").map { "$it-ja" }
+        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "components3", "components4", "pickers", "pickers2", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors", "settings").map { "$it-ja" }
         private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors", "settings")
 
         @JvmStatic
