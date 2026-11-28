@@ -17,6 +17,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material3.SheetValue
+import androidx.compose.foundation.LocalOverscrollFactory
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
@@ -530,7 +532,8 @@ fun <T> MawaruSheet(
                         }
                         .nestedScroll(split),
                 ) {
-                    page(p)
+                    // シートの中では端の伸び（バウンス）を一切出さない（Kinari 2026-11-28）。中身はふつうにスクロールし、端では止まるだけ
+                    CompositionLocalProvider(LocalOverscrollFactory provides null) { page(p) }
                 }
             }
         }
@@ -543,7 +546,7 @@ fun <T> MawaruSheet(
  * - 中身が一番上にあるときに下へ引き始めた → シートを動かす（下がる・閉じる）
  * - 中身をスクロールし始めた → その指の動きは最後まで中身のもの。途中で一番上に着いても、シートは引っぱらない
  *   （勢いで一番上に着いたときも、シートは下がらない）
- * - 一番下の端の伸び（バウンス）は残す。シートはそれ以上上がらないので、ぶつからない
+ * - 端の伸び（バウンス）は出さない（中身の側で切っている）
  * 指を置くたびに [reset] で決め直す。
  */
 private class SheetScrollSplit(private val atTop: () -> Boolean) : NestedScrollConnection {
