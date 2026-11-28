@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
@@ -30,6 +31,7 @@ import works.mawaru.uikit.theme.Mw
  *   - ドロワーの右端の上下の角は、端末の画面の角と同じ丸さ（左端は画面の端にくっつくので角なし）
  *   - 後ろのページは、開き具合に合わせて奥へ下がる：少し縮んで角が丸くなる（シートと共通の recede。中心を軸に縮める）。
  *     暗さは標準の幕（最大 25%）。幕のタップで閉じる
+ *   - 勢いよく開いて行き過ぎた分は、左端を付けたまま横に引き伸ばす（はがれて見えないように）
  *   - 指に 1:1 で追従して開閉する。離した位置と速さで開閉が決まる（標準のまま）。戻る操作でも閉じる
  *   - 戻るジェスチャー中にドロワーだけが縮む動き（ドロワー単体の予測型戻る）は使わない（隙間ができて見えるため）
  */
@@ -75,7 +77,17 @@ fun PushDrawer(
         scrimColor = Mw.colors.scrim.copy(alpha = maxOf(Mw.colors.scrim.alpha, 0.25f)),
         drawerContent = {
             ModalDrawerSheet(
-                modifier = Modifier.width(width),
+                modifier = Modifier
+                    .width(width)
+                    // 勢いよく開いて行き過ぎた分は、ドロワーが右へずれて左端がはがれる（めくれて見える）のではなく、
+                    // 左端を画面の端に付けたまま、その分だけ横に引き伸ばす（M3 の標準ドロワーと同じ考え方）
+                    .graphicsLayer {
+                        val o = state.currentOffset
+                        val over = if (o.isNaN() || widthPx <= 0f) 0f else o.coerceAtLeast(0f)
+                        translationX = -over
+                        scaleX = 1f + over / widthPx
+                        transformOrigin = TransformOrigin(0f, 0.5f)
+                    },
                 drawerShape = RoundedCornerShape(topEnd = corner, bottomEnd = corner),
                 drawerContainerColor = Mw.colors.frame,
                 drawerTonalElevation = 0.dp,
