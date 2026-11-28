@@ -38,6 +38,8 @@ fun PushDrawer(
     open: Boolean,
     onClose: () -> Unit,
     onOpen: () -> Unit = {},
+    /** 後ろのページを奥へ下げるか。スマホの幅だけ（広い画面では幕で暗くするだけ。spec 4） */
+    recede: Boolean = true,
     drawer: @Composable () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -84,7 +86,7 @@ fun PushDrawer(
         Box(
             Modifier
                 .fillMaxSize()
-                .recede({ fraction() }, origin = TransformOrigin(0.5f, 0.5f)),
+                .recede({ if (recede) fraction() else 0f }, origin = TransformOrigin(0.5f, 0.5f)),
         ) { content() }
     }
 }

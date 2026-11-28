@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import works.mawaru.uikit.containers.MawaruDialog
-import works.mawaru.uikit.containers.MawaruDock
 import works.mawaru.uikit.containers.MawaruFrame
 import works.mawaru.uikit.containers.MawaruMenu
 import works.mawaru.uikit.containers.MenuItem
@@ -66,7 +66,9 @@ import works.mawaru.uikit.containers.slideToSelect
 import works.mawaru.uikit.containers.MawaruSheet
 import works.mawaru.uikit.containers.MawaruUndoHost
 import works.mawaru.uikit.containers.PlatformTransitions
-import works.mawaru.uikit.containers.PushDrawer
+import works.mawaru.uikit.containers.LocalMawaruWindow
+import works.mawaru.uikit.containers.MawaruNavScaffold
+import works.mawaru.uikit.containers.NavKind
 import works.mawaru.uikit.containers.rememberSheetNav
 import works.mawaru.uikit.containers.sheetBottomPadding
 import works.mawaru.uikit.theme.MawaruIcons
@@ -171,20 +173,17 @@ fun HomeScreen(
     // 検索中の戻る操作は、検索をやめて元の上部バーに戻す（アプリは閉じない）
     BackHandler(enabled = searching) { closeSearch() }
 
-    val dock: @Composable () -> Unit = {
-        MawaruDock(
-            tabs = CatalogTabs,
-            selected = tab,
-            onSelect = { tab = it },
-        )
-    }
-
-    PushDrawer(
-        open = drawerOpen,
-        onClose = { drawerOpen = false },
-        onOpen = { drawerOpen = true },
-        drawer = { DrawerContent(onPick = { drawerOpen = false }) },
-    ) {
+    // 窓の幅で、ナビは下のドック → 左のレール → 左のサイドバーに変わる（containers/Navigation.kt、spec 4）
+    val win = LocalMawaruWindow.current
+    MawaruNavScaffold(
+        tabs = CatalogTabs,
+        selected = tab,
+        onSelect = { tab = it },
+        drawerOpen = drawerOpen,
+        onDrawerOpenChange = { drawerOpen = it },
+        drawer = { inSidebar -> DrawerContent(inSidebar = inSidebar, onPick = { drawerOpen = false }) },
+        sidebarTitle = "MAWARU UI Kit",
+    ) { dock ->
         Box(Modifier.fillMaxSize()) {
             MawaruFrame(
                 topBar = {
@@ -202,7 +201,8 @@ fun HomeScreen(
                             SearchBar(query = query, onQuery = { query = it }, onBack = closeSearch)
                         } else {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                BarIcon(MawaruIcons.Menu, stringResource(R.string.entry_menu)) { drawerOpen = true }
+                                // レールとサイドバーの形では、ドロワーのボタンはレールの上にある
+                                if (win.nav == NavKind.Dock) BarIcon(MawaruIcons.Menu, stringResource(R.string.entry_menu)) { drawerOpen = true }
                                 Spacer(Modifier.weight(1f))
                                 BarIconGroup {
                                 BarIcon(MawaruIcons.Search, stringResource(R.string.entry_search), groupIconShape(0, 2)) { searching = true }
@@ -273,12 +273,14 @@ fun HomeScreen(
                     }
                 }
             }
+            // 取り消し札：ドックがあるときはその上、広い画面では左下に最大 560 の幅で（Material のスナックバーと同じ）
             MawaruUndoHost(
                 snackbar,
                 Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(if (win.compact) Alignment.BottomCenter else Alignment.BottomStart)
                     .navigationBarsPadding()
-                    .padding(bottom = 96.dp),
+                    .padding(bottom = if (dock != null && !searching) 96.dp else MawaruTokens.Space.l)
+                    .widthIn(max = MawaruTokens.Layout.undoMaxWidth),
             )
         }
     }
@@ -467,20 +469,22 @@ private fun SearchResults(
 /* ---------- ドロワー ---------- */
 
 @Composable
-private fun DrawerContent(onPick: () -> Unit) {
+private fun DrawerContent(inSidebar: Boolean = false, onPick: () -> Unit) {
+    // サイドバーの中に置くときは、上の余白とアプリ名はサイドバーの側が持つ
     Column(
         Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(top = MawaruTokens.Space.l),
+            .fillMaxWidth()
+            .then(if (inSidebar) Modifier else Modifier.statusBarsPadding().padding(top = MawaruTokens.Space.l)),
     ) {
-        Text(
-            "MAWARU UI Kit",
-            style = MaterialTheme.typography.titleLarge,
-            color = Mw.colors.ink,
-            modifier = Modifier.padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.s),
-        )
-        Spacer(Modifier.height(MawaruTokens.Space.s))
+        if (!inSidebar) {
+            Text(
+                "MAWARU UI Kit",
+                style = MaterialTheme.typography.titleLarge,
+                color = Mw.colors.ink,
+                modifier = Modifier.padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.s),
+            )
+            Spacer(Modifier.height(MawaruTokens.Space.s))
+        }
         Text(
             stringResource(R.string.drawer_recent),
             style = MaterialTheme.typography.labelMedium,

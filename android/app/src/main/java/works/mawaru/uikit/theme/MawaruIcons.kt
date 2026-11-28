@@ -20,6 +20,8 @@ object MawaruIcons {
     const val STROKE = 1.75f
 
     val Menu: ImageVector by lazy { line("Menu", "M4 6l16 0 M4 12l16 0 M4 18l16 0") }
+    val LayoutSidebar: ImageVector by lazy { line("LayoutSidebar", "M4 6a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z M9 4l0 16", autoMirror = true) }
+    val Click: ImageVector by lazy { line("Click", "M3 12l3 0 M12 3l0 3 M7.8 7.8l-2.2 -2.2 M16.2 7.8l2.2 -2.2 M7.8 16.2l-2.2 2.2 M12 12l9 3l-4 2l-2 4l-3 -9z") }
     val MoreVert: ImageVector by lazy { line("MoreVert", "M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0") }
     val Search: ImageVector by lazy { line("Search", "M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M21 21l-6 -6") }
     val ArrowBack: ImageVector by lazy { line("ArrowBack", "M5 12l14 0 M5 12l6 6 M5 12l6 -6", autoMirror = true) }

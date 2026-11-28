@@ -142,5 +142,22 @@ object MawaruTokens {
         val spinnerSmall = 20.dp
         val badgeInset = 6.dp
         val badgeDrop = 8.dp
+        val railWidth = 96.dp
+        val railItemPitch = 64.dp
+        val sidebarWidth = 280.dp
+        val listPaneWidth = 360.dp
+        val listPaneMin = 280.dp
+        val detailPaneMin = 320.dp
+        val paneHandleWidth = 24.dp
+        val sheetMaxWidth = 640.dp
+        val formSheetMargin = 48.dp
+        val undoMaxWidth = 560.dp
+        val feedMaxWidth = 640.dp
+        val bpMedium = 600.dp
+        val bpTwoPane = 720.dp
+        val bpExpanded = 840.dp
+        val bpLarge = 1200.dp
+        val bpExtraLarge = 1600.dp
+        val bpLowHeight = 480.dp
     }
 }

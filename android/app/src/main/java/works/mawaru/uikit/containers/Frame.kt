@@ -17,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -62,6 +63,15 @@ fun MawaruFrame(
     val state = behavior.state
     val largePx = with(density) { L.largeTitleHeight.toPx() }
     SideEffect { if (state.heightOffsetLimit != -largePx) state.heightOffsetLimit = -largePx }
+    // 高さが低い窓（スマホの横向き・Flip の外画面・テーブルトップの半分）では、大きいタイトルを最初から縮めておく。
+    // いちばん上までスクロールで戻せば、いつも通り大きいタイトルが出る（spec 4）
+    val low = LocalMawaruWindow.current.low
+    LaunchedEffect(low, title != null) {
+        if (low && title != null) {
+            state.heightOffsetLimit = -largePx
+            state.heightOffset = -largePx
+        }
+    }
     // 0 = 大きいタイトルが出ている、1 = 縮みきった
     val collapsed = { if (title == null) 1f else state.collapsedFraction }
     // 見えないとき（透明）は文字そのものを置かない（読み上げや文字の検査に、見えない文字が混ざらないように）

@@ -44,6 +44,8 @@ import works.mawaru.uikit.containers.MenuItem
 import works.mawaru.uikit.containers.MawaruSheet
 import works.mawaru.uikit.containers.MawaruUndoHost
 import works.mawaru.uikit.containers.PushDrawer
+import works.mawaru.uikit.containers.Hinge
+import works.mawaru.uikit.containers.ProvideMawaruWindow
 import works.mawaru.uikit.containers.rememberSheetNav
 import works.mawaru.uikit.theme.MawaruTheme
 import works.mawaru.uikit.theme.Mw
@@ -81,7 +83,13 @@ import kotlin.math.pow
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w412dp-h915dp-xxhdpi")
-class ContrastTest(private val scene: String, private val dark: Boolean) {
+open class ContrastTest(private val scene: String, private val dark: Boolean) {
+
+    /** 画面の大きさごとの検査（AdaptiveContrastTest.kt）で、保存する PNG の名前の頭に付ける */
+    protected open val sizeTag: String = ""
+
+    /** 折れ目のある端末を作るとき（テーブルトップ・ブック）に渡す折れ目。null なら折れ目なし */
+    protected open val hinge: Hinge? = null
 
     companion object {
         /** 普通の文字に求める最低限の比。無効な部品の文字は対象外 */
@@ -194,15 +202,15 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
                 val cfg = Configuration(LocalConfiguration.current).apply { setLocale(Locale.JAPANESE) }
                 val ctx = LocalContext.current.createConfigurationContext(cfg)
                 CompositionLocalProvider(LocalConfiguration provides cfg, LocalResources provides ctx.resources) {
-                    MawaruTheme(darkTheme = dark, useAllo = true) { Scene() }
+                    MawaruTheme(darkTheme = dark, useAllo = true) { ProvideMawaruWindow(hinge, fakeHinge = true) { Scene() } }
                 }
             } else {
-                MawaruTheme(darkTheme = dark) { Scene() }
+                MawaruTheme(darkTheme = dark) { ProvideMawaruWindow(hinge, fakeHinge = true) { Scene() } }
             }
         }
         rule.waitForIdle()
 
-        val name = "$scene-${if (dark) "dark" else "light"}"
+        val name = "$sizeTag$scene-${if (dark) "dark" else "light"}"
         val shot = rule.runOnIdle { screenshot() }
         save(shot, name)
 

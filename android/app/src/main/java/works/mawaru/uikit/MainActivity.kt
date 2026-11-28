@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import works.mawaru.uikit.containers.PlatformTransitions as T
 import works.mawaru.uikit.containers.MawaruBackdrop
+import works.mawaru.uikit.containers.ProvideMawaruWindow
 import works.mawaru.uikit.theme.MawaruTheme
 import works.mawaru.uikit.ui.EditorScreen
 import works.mawaru.uikit.ui.HomeScreen
@@ -54,6 +55,8 @@ class MainActivity : ComponentActivity() {
             // 試し：Allo と標準フォントを上部バーの「その他」メニューから切り替えて見比べる
             var useAllo by rememberSaveable { mutableStateOf(true) }
             MawaruTheme(useAllo = useAllo) {
+             // 窓の幅・高さと折れ方を測って配る（containers/Adaptive.kt）。骨組みはこれで切り替わる
+             ProvideMawaruWindow {
               // 全画面のシートの後ろでページを奥へ下げるための包み（containers/Backdrop.kt）
               MawaruBackdrop {
                 val nav = rememberNavController()
@@ -125,6 +128,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
               }
+             }
             }
         }
     }

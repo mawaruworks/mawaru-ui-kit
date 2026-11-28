@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +47,10 @@ import works.mawaru.uikit.R
 import works.mawaru.uikit.containers.DockTab
 import works.mawaru.uikit.containers.MawaruDock
 import works.mawaru.uikit.containers.MawaruFrame
+import works.mawaru.uikit.containers.LocalMawaruWindow
+import works.mawaru.uikit.containers.NavKind
+import works.mawaru.uikit.containers.Posture
+import works.mawaru.uikit.containers.WidthClass
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
@@ -259,13 +262,119 @@ private fun TabBarPage(title: String, back: @Composable androidx.compose.foundat
     }
 }
 
-/** 画面の大きさ：折りたたみ・タブレットのスレッドが中身を作るまでの仮のページ。今の画面の幅と高さだけ出す */
+/**
+ * 画面の大きさ（spec 4）：いまの窓の幅・高さ・クラス・ナビの形・並べる枚数・折れ方・折れ目をその場で出す。
+ * 折りたたみを開閉したり、回したり、画面を分割したりすると値が変わる。下に、骨組みが変わる幅の帯と決まりを並べる。
+ */
 @Composable
 private fun ScreenSizesDemo() {
-    val conf = LocalConfiguration.current
-    Intro(stringResource(R.string.screen_sizes_stub))
-    PlainRow(stringResource(R.string.screen_width), trailing = { RowValue(stringResource(R.string.dp_value, conf.screenWidthDp), chevron = false) }, shape = groupShape(0, 2), onClick = {})
-    Gapped { PlainRow(stringResource(R.string.screen_height), trailing = { RowValue(stringResource(R.string.dp_value, conf.screenHeightDp), chevron = false) }, shape = groupShape(1, 2), onClick = {}) }
+    val win = LocalMawaruWindow.current
+    val w = win.width.value.toInt()
+    val h = win.height.value.toInt()
+    val cls = stringResource(
+        when (win.widthClass) {
+            WidthClass.Compact -> R.string.class_compact
+            WidthClass.Medium -> R.string.class_medium
+            WidthClass.Expanded -> R.string.class_expanded
+            WidthClass.Large -> R.string.class_large
+            WidthClass.ExtraLarge -> R.string.class_extra_large
+        },
+    )
+    val navName = stringResource(
+        when (win.nav) {
+            NavKind.Dock -> R.string.nav_dock
+            NavKind.Rail -> R.string.nav_rail
+            NavKind.Sidebar -> R.string.nav_sidebar
+        },
+    )
+    val posture = stringResource(
+        when (win.posture) {
+            Posture.Flat -> R.string.posture_flat
+            Posture.Tabletop -> R.string.posture_tabletop
+            Posture.Book -> R.string.posture_book
+        },
+    )
+    val hinge = win.avoid?.let { hg ->
+        if (hg.vertical) stringResource(R.string.hinge_vertical, hg.bounds.left.value.toInt())
+        else stringResource(R.string.hinge_horizontal, hg.bounds.top.value.toInt())
+    } ?: stringResource(R.string.hinge_none)
+    Intro(stringResource(R.string.screen_sizes_intro))
+    SectionLabel(stringResource(R.string.screen_now))
+    val rows = listOf(
+        stringResource(R.string.screen_width) to "${stringResource(R.string.dp_value, w)} · $cls",
+        stringResource(R.string.screen_height) to if (win.low) stringResource(R.string.height_low, h) else stringResource(R.string.dp_value, h),
+        stringResource(R.string.screen_nav) to navName,
+        stringResource(R.string.screen_panes) to stringResource(if (win.twoPane) R.string.panes_two else R.string.panes_one),
+        stringResource(R.string.screen_posture) to posture,
+        stringResource(R.string.screen_hinge) to hinge,
+    )
+    rows.forEachIndexed { i, (label, value) ->
+        Gapped(i > 0) {
+            InfoCard(groupShape(i, rows.size)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, style = MaterialTheme.typography.bodyLarge, color = Mw.colors.ink, modifier = Modifier.weight(1f))
+                    Text(value, style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkSub, maxLines = 2)
+                }
+            }
+        }
+    }
+    SectionLabel(stringResource(R.string.screen_breakpoints))
+    BreakpointBar(win.width.value)
+    SectionLabel(stringResource(R.string.screen_rules))
+    Rules(
+        listOf(
+            stringResource(R.string.screen_rule1),
+            stringResource(R.string.screen_rule2),
+            stringResource(R.string.screen_rule3),
+            stringResource(R.string.screen_rule4),
+            stringResource(R.string.screen_rule5),
+            stringResource(R.string.screen_rule6),
+        ),
+    )
+}
+
+/** 骨組みが変わる幅（600・720・1200）の帯と、いまの窓の幅の位置 */
+@Composable
+private fun BreakpointBar(width: Float) {
+    val L = MawaruTokens.Layout
+    val marks = listOf(0f, L.bpMedium.value, L.bpTwoPane.value, L.bpLarge.value, 1600f)
+    val names = listOf(stringResource(R.string.nav_dock), stringResource(R.string.nav_rail), stringResource(R.string.panes_two), stringResource(R.string.nav_sidebar))
+    val maxW = marks.last()
+    InfoCard(groupShape(0, 1)) {
+        Row(Modifier.fillMaxWidth().height(MawaruTokens.Layout.chipHeight).clip(RoundedCornerShape(MawaruTokens.Radius.full))) {
+            for (i in 0 until marks.size - 1) {
+                // 窓の幅が入っている区間だけ濃くする
+                val here = width >= marks[i] && (width < marks[i + 1] || i == marks.size - 2)
+                Box(
+                    Modifier
+                        .weight(marks[i + 1] - marks[i])
+                        .fillMaxHeight()
+                        .padding(end = if (i < marks.size - 2) MawaruTokens.Layout.groupGap else 0.dp)
+                        .background(if (here) Mw.colors.ink else Mw.colors.fill),
+                )
+            }
+        }
+        Spacer(Modifier.height(MawaruTokens.Space.s))
+        Row(Modifier.fillMaxWidth()) {
+            for (i in 0 until marks.size - 1) {
+                Text(
+                    "${marks[i].toInt()}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Mw.colors.inkSub,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.weight(marks[i + 1] - marks[i]),
+                )
+            }
+        }
+        Spacer(Modifier.height(MawaruTokens.Space.s))
+        val at = marks.indexOfLast { width >= it }.coerceIn(0, names.lastIndex)
+        Text(
+            "${width.coerceAtMost(maxW * 4).toInt()} dp → ${names[at]}",
+            style = MaterialTheme.typography.bodyLarge,
+            color = Mw.colors.ink,
+        )
+    }
 }
 
 /* ---------- Look ---------- */
