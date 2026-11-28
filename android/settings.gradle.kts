@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "MawaruUIKitAndroid"
-include(":app")
+include(":app", ":mawaru-ui")

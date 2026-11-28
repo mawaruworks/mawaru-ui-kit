@@ -61,7 +61,7 @@ const write = (p, s) => { mkdirSync(dirname(join(root, p)), { recursive: true })
   L.push("    }", "    object Layout {");
   for (const [k, v] of clean(t.layout)) L.push(RATIO.has(k) ? `        const val ${k} = ${v}f` : `        val ${k} = ${v}.dp`);
   L.push("    }", "}");
-  write("android/app/src/main/java/works/mawaru/uikit/theme/MawaruTokens.kt", L.join("\n") + "\n");
+  write("android/mawaru-ui/src/main/java/works/mawaru/uikit/theme/MawaruTokens.kt", L.join("\n") + "\n");
 }
 
 // ---------- iOS ----------

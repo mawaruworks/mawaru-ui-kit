@@ -12,11 +12,12 @@
 - iOS：トークン（`ios/Sources/MawaruUI/MawaruTokens.swift`）のみ。実装はまだ
 
 ## 構成
+- 2026-11-28：部品をライブラリ `android/mawaru-ui/` に切り分けた。Nook（kinariku/nook の native/）がキットを git submodule で参照し、キットの修正は submodule を進める PR で届く。使い方は android/README.md
 ```
 tokens/tokens.json   値はここだけを編集 → node scripts/build-tokens.mjs で CSS / Kotlin / Swift を生成
 spec/README.md       プラットフォーム共通のルール
 web/                 Web 版（見本ページ）
-android/             Compose 版（containers/ に器、ui/ に見本画面）
+android/             Compose 版（mawaru-ui/ に器とテーマ、app/ に見本画面）
 ios/                 SwiftUI 版（準備中）
 ```
 

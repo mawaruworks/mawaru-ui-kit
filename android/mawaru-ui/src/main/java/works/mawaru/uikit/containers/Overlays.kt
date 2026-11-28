@@ -44,7 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
-import works.mawaru.uikit.R
+import works.mawaru.ui.R
 import androidx.compose.ui.res.stringResource
 
 /** ダイアログ：確認・取り返しのつかない操作だけ。ボタンは「実行」と「キャンセル」の2つまで。横に半分ずつ並べる（iOS 寄り） */

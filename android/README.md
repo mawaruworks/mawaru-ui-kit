@@ -4,7 +4,10 @@
 Android Studio で `android/` フォルダを Open → ▶ Run。
 
 ## 構成
+`mawaru-ui/` が部品のライブラリ、`app/` はそれを使う見本アプリです。
+
 ```
+mawaru-ui/              部品のライブラリ（ほかのアプリはここを参照する）
 theme/MawaruTokens.kt   tokens.json から自動生成（直接編集しない）
 theme/Theme.kt          Material 3 の色・文字・角丸をまわる用に上書き、MawaruMotion（バネ）
 containers/Frame.kt     面の2層構造（frame + panel）と上部バー
@@ -12,7 +15,24 @@ containers/Sheet.kt     ボトムシート（シート内ページ・固定ヘ�
 containers/Drawer.kt    画面ごと押し出すドロワー
 containers/Dock.kt      入力欄＋タブの下部ドック、状態の札、青い点
 containers/Overlays.kt  ダイアログ・メニュー・取り消し札
-ui/                     見本アプリの画面
+app/.../ui/             見本アプリの画面
 ```
+`theme/` と `containers/` は `mawaru-ui/src/main/java/works/mawaru/uikit/` の下にあります。
+
+## ほかのアプリから使う
+キットのリポジトリを git submodule として入れ、`settings.gradle.kts` にライブラリだけを足します（Nook の native/ がこの形）。
+
+```kotlin
+// settings.gradle.kts（submodule を mawaru-ui-kit/ に置いた場合）
+include(":mawaru-ui")
+project(":mawaru-ui").projectDir = file("mawaru-ui-kit/android/mawaru-ui")
+```
+```kotlin
+// アプリの build.gradle.kts
+dependencies { implementation(project(":mawaru-ui")) }
+```
+- ルートの `build.gradle.kts` に `id("com.android.library") version "…" apply false` が要ります。AGP 9（Kotlin 内蔵）でも AGP 8 でも動きます
+- 色を差し替えるときは `MawaruTheme(customize = { copy(accent = 利用者の色) })`
+- キットを直したら、使う側は submodule を進めるだけ（Dependabot に任せられる）
 
 ルールは [../spec/README.md](../spec/README.md)。
