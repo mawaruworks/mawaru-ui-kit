@@ -85,4 +85,5 @@
     <string name="select_dates">Select dates</string>
     <string name="type_time">Type time</string>
     <string name="use_dial">Use dial</string>
+    <string name="loading_now">Loading</string>
 </resources>

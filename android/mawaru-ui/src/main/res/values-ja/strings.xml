@@ -85,4 +85,5 @@
     <string name="select_dates">日付を選ぶ</string>
     <string name="type_time">時刻を入力</string>
     <string name="use_dial">文字盤で選ぶ</string>
+    <string name="loading_now">読み込み中</string>
 </resources>

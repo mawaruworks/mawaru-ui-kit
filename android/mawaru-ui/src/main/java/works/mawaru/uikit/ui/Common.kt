@@ -34,6 +34,7 @@ import works.mawaru.uikit.containers.DockTab
 import works.mawaru.uikit.containers.MawaruCheckbox
 import works.mawaru.uikit.containers.MawaruRadio
 import works.mawaru.uikit.containers.MawaruSwitch
+import works.mawaru.uikit.containers.MawaruTooltip
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.containers.LocalPaneRoot
 import works.mawaru.uikit.theme.MawaruTokens
@@ -46,6 +47,8 @@ import androidx.compose.ui.res.stringResource
 fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClick: () -> Unit) {
     // 2枚並べの右側のいちばん根のページでは「戻る」を出さない（一覧が左に見えているため。containers/Panes.kt）
     if (icon == MawaruIcons.ArrowBack && LocalPaneRoot.current) return
+    // 長押しで名前の札（ツールチップ）を出す（Android の標準のふるまい）
+    MawaruTooltip(label) {
     IconButton(
         onClick = onClick,
         shape = shape,
@@ -58,6 +61,7 @@ fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClic
             .size(MawaruTokens.Layout.iconButton), // 見た目 44（押せる範囲は標準どおり 48）
     ) {
         Icon(icon, contentDescription = label, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+    }
     }
 }
 
@@ -153,6 +157,8 @@ fun PlainRow(
     enabled: Boolean = true,
     /** true で見出しを赤く（削除・ログアウトなど、取り返しのつかない操作の行だけ） */
     destructive: Boolean = false,
+    /** false で左右の外側の余白 16 を取らない（スワイプの行など、外側の器が余白を持つとき） */
+    inset: Boolean = true,
     onClick: () -> Unit,
 ) {
     val bg = when {
@@ -163,7 +169,7 @@ fun PlainRow(
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = MawaruTokens.Space.l)
+            .padding(horizontal = if (inset) MawaruTokens.Space.l else 0.dp)
             .clip(shape ?: RoundedCornerShape(MawaruTokens.Radius.row))
             .background(bg)
             .clickable(enabled = enabled, onClick = onClick)

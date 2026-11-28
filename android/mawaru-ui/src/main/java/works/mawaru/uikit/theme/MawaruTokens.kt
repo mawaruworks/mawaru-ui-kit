@@ -142,6 +142,12 @@ object MawaruTokens {
         val spinnerSmall = 20.dp
         val badgeInset = 6.dp
         val badgeDrop = 8.dp
+        val avatarSmall = 32.dp
+        val avatar = 40.dp
+        val avatarLarge = 56.dp
+        val tabHeight = 48.dp
+        val tabIndicator = 3.dp
+        val fabMenuItem = 56.dp
         val railWidth = 96.dp
         val railItemPitch = 64.dp
         val sidebarWidth = 280.dp

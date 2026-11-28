@@ -511,4 +511,55 @@
     <string name="renamed">Renamed</string>
     <string name="shared">Shared</string>
     <string name="duplicated">Duplicated</string>
+    <string name="fab">Floating button</string>
+    <string name="fab_row">The one main action, floating bottom right</string>
+    <string name="fab_sizes">Floating button</string>
+    <string name="fab_footer">Bottom right, 16 from the edges. Starts with a label and shrinks to a circle as you scroll down; scroll up to bring the label back.</string>
+    <string name="fab_notes">Notes</string>
+    <string name="fab_new_note">New note</string>
+    <string name="fab_note">Note %1$d</string>
+    <string name="loading_now">Loading</string>
+    <string name="tooltips">Tooltips</string>
+    <string name="tooltips_row">Name tag on touch and hold</string>
+    <string name="tooltips_hint">Touch and hold a button</string>
+    <string name="tooltips_footer">Icon-only buttons show their name when you touch and hold them. Every round button in the top bar has one, including Back.</string>
+    <string name="fab_menu">Floating button menu</string>
+    <string name="fab_menu_row">A few actions from one button</string>
+    <string name="fab_menu_footer">Tap the button to open the actions, or press it and slide up, then let go on the one you want. Tap outside or go back to close.</string>
+    <string name="fab_create">Create</string>
+    <string name="fab_photo">Photo</string>
+    <string name="fab_camera">Camera</string>
+    <string name="fab_document">Document</string>
+    <string name="fab_made">%1$s added</string>
+    <string name="tabs">Tabs</string>
+    <string name="tabs_row">Switch between separate views</string>
+    <string name="tab_overview">Overview</string>
+    <string name="tab_activity">Activity</string>
+    <string name="tab_files">Files</string>
+    <string name="tabs_footer">Swipe the content sideways or tap a tab. To filter one list, use segmented buttons instead.</string>
+    <string name="swipe_rows">Swipe actions</string>
+    <string name="swipe_rows_row">Slide a row to delete or archive</string>
+    <string name="swipe_inbox">Inbox</string>
+    <string name="archive">Archive</string>
+    <string name="archived">Archived</string>
+    <string name="swipe_reset">Bring them back</string>
+    <string name="swipe_footer">Slide left to delete, or right to archive. You feel a tick when letting go will do it. Undo from the bar at the bottom.</string>
+    <string name="avatars">Avatars</string>
+    <string name="avatars_row">Initials or a photo in a circle</string>
+    <string name="avatars_sizes">Sizes</string>
+    <string name="avatars_people">People</string>
+    <string name="avatars_footer">Grey circle with up to two initials, or one for names without spaces and for circles under 28. With no name, a person icon. Letters and icon scale with the circle, so every size looks the same, and they do not grow with the system text size. A photo fills the circle when there is one.</string>
+    <string name="skeleton">Skeleton</string>
+    <string name="skeleton_row">Placeholder shapes while loading</string>
+    <string name="skeleton_reload">Load again</string>
+    <string name="skeleton_footer">Grey shapes the same size as the real content, gently pulsing. No shine. They hold still when animations are off.</string>
+    <string-array name="swipe_previews">
+        <item>See you at 3</item>
+        <item>The photos are ready</item>
+        <item>Can we move the meeting?</item>
+        <item>Thanks for today</item>
+        <item>Lunch on Friday?</item>
+    </string-array>
+    <string name="skeleton_sample">Shapes hold the place of text and pictures until they arrive, so the page does not jump.</string>
+    <string name="avatars_unknown">Not saved yet</string>
 </resources>

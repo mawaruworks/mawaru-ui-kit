@@ -32,6 +32,9 @@ val ComponentGroups: List<CatalogGroup>
             listOf(
                 CatalogRow("buttons", stringResource(R.string.buttons), stringResource(R.string.buttons_row)),
                 CatalogRow("icon-buttons", stringResource(R.string.icon_buttons), stringResource(R.string.icon_buttons_row)),
+                CatalogRow("fab", stringResource(R.string.fab), stringResource(R.string.fab_row)),
+                CatalogRow("fab-menu", stringResource(R.string.fab_menu), stringResource(R.string.fab_menu_row)),
+                CatalogRow("tooltips", stringResource(R.string.tooltips), stringResource(R.string.tooltips_row)),
             ),
         ),
         CatalogGroup(
@@ -41,6 +44,7 @@ val ComponentGroups: List<CatalogGroup>
                 CatalogRow("checkboxes", stringResource(R.string.checkboxes), stringResource(R.string.checkboxes_row)),
                 CatalogRow("radio-buttons", stringResource(R.string.radio_buttons), stringResource(R.string.radio_row)),
                 CatalogRow("segmented", stringResource(R.string.segmented), stringResource(R.string.segmented_row)),
+                CatalogRow("tabs", stringResource(R.string.tabs), stringResource(R.string.tabs_row)),
                 CatalogRow("chips", stringResource(R.string.chips), stringResource(R.string.chips_row)),
                 CatalogRow("sliders", stringResource(R.string.sliders), stringResource(R.string.sliders_row)),
                 CatalogRow("pickers", stringResource(R.string.pickers), stringResource(R.string.pickers_supporting)),
@@ -57,6 +61,8 @@ val ComponentGroups: List<CatalogGroup>
             stringResource(R.string.group_lists),
             listOf(
                 CatalogRow("list-rows", stringResource(R.string.list_rows), stringResource(R.string.list_rows_row)),
+                CatalogRow("swipe-rows", stringResource(R.string.swipe_rows), stringResource(R.string.swipe_rows_row)),
+                CatalogRow("avatars", stringResource(R.string.avatars), stringResource(R.string.avatars_row)),
             ),
         ),
         CatalogGroup(
@@ -64,6 +70,7 @@ val ComponentGroups: List<CatalogGroup>
             listOf(
                 CatalogRow("badges", stringResource(R.string.badges), stringResource(R.string.badges_row)),
                 CatalogRow("loading", stringResource(R.string.loading), stringResource(R.string.loading_row)),
+                CatalogRow("skeleton", stringResource(R.string.skeleton), stringResource(R.string.skeleton_row)),
                 CatalogRow("empty", stringResource(R.string.empty_error), stringResource(R.string.empty_row)),
             ),
         ),
