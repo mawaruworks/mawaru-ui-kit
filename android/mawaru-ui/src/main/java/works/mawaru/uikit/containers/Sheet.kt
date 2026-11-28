@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.material3.SheetValue
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.WindowInsets
@@ -504,7 +505,16 @@ fun <T> MawaruSheet(
 
             // ---- 中身（シート内ページ） ----
             // 中のスクロールとシートの引っぱりの切り分け（下の SheetScrollSplit）
-            val split = remember { SheetScrollSplit() }
+            val split = remember(state) {
+                SheetScrollSplit(
+                    // 指でシートを一番上まで引き上げた直後は、見た目は全画面でも「全画面に止まった」ことになっていない。
+                    // 指を離した時点でここで全画面に止めておく（止まっていないと、標準の処理が離したあとの勢いでシートを動かそうとし続け、
+                    // 一覧のスクロールも戻るも受け付けなくなる。Kinari の動画 2026-11-28）
+                    settleAtTop = {
+                        if (state.targetValue == SheetValue.Expanded && state.currentValue != SheetValue.Expanded) state.expand()
+                    },
+                )
+            }
             val axisPx = with(LocalDensity.current) { MawaruTokens.Space.xxl.roundToPx() }
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             rememberTransition(pages, label = "sheet-page").AnimatedContent(
@@ -546,7 +556,7 @@ fun <T> MawaruSheet(
  * - 端の伸び（バウンス）は出さない（中身の側で切っている）。中身の指の勢いの余りもここで使い切り、シートへ流さない
  * 指を置くたびに [reset] で決め直す。
  */
-private class SheetScrollSplit : NestedScrollConnection {
+private class SheetScrollSplit(private val settleAtTop: suspend () -> Unit) : NestedScrollConnection {
     private enum class Owner { None, Content, Sheet }
     private var owner = Owner.None
 
@@ -565,6 +575,11 @@ private class SheetScrollSplit : NestedScrollConnection {
         }
         // 中身の動きの途中で一番上に着いた：余った下向きの分はここで止めて、シートへ渡さない
         return if (owner == Owner.Content && available.y > 0f) Offset(0f, available.y) else Offset.Zero
+    }
+
+    override suspend fun onPreFling(available: Velocity): Velocity {
+        settleAtTop()
+        return Velocity.Zero
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity = when {
