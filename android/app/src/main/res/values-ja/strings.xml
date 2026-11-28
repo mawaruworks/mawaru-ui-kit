@@ -586,4 +586,11 @@
     <string name="renamed">名前を変更しました</string>
     <string name="shared">共有しました</string>
     <string name="duplicated">複製しました</string>
+    <string name="fab">浮かぶボタン</string>
+    <string name="fab_row">いちばん大事な操作を1つ、右下に浮かべる</string>
+    <string name="fab_sizes">浮かぶボタン</string>
+    <string name="fab_footer">右下、端から 16。最初は文字付きで、下へスクロールすると丸に縮み、上へ戻すと文字が戻ります。</string>
+    <string name="fab_notes">メモ</string>
+    <string name="fab_new_note">新しいメモ</string>
+    <string name="fab_note">メモ %1$d</string>
 </resources>

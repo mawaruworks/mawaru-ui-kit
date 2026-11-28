@@ -1,5 +1,9 @@
 package works.mawaru.uikit.ui
 
+import works.mawaru.uikit.containers.MawaruFab
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -92,6 +96,8 @@ fun ComponentPage(key: String, onBack: () -> Unit) {
         ) {
             if (key == "loading") {
                 LoadingPage(toast)
+            } else if (key == "fab") {
+                FabPage()
             } else {
                 DemoColumn {
                     when (key) {
@@ -347,6 +353,47 @@ private fun BadgesDemo() {
         MawaruBadgedIcon(MawaruIcons.User, label = stringResource(R.string.account), count = 0)
     }
     SectionFooter(stringResource(R.string.badges_footer))
+}
+
+/**
+ * 浮かぶボタン（FAB）：このページだけ、一覧の上に本物の FAB を浮かべる。
+ * 一番上と、上へスクロールしたときは文字付きの横長、下へスクロールすると丸に縮む（M3 の決まり）。
+ * 押すと一覧の先頭にメモが1つ増える（結果が画面に出るので、知らせの札は出さない）。
+ */
+@Composable
+private fun FabPage() {
+    val res = LocalResources.current
+    val list = rememberLazyListState()
+    var notes by rememberSaveable { mutableStateOf(List(18) { i -> res.getString(R.string.fab_note, 18 - i) }) }
+    val expanded by remember { derivedStateOf { list.firstVisibleItemIndex == 0 || list.lastScrolledBackward } }
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = MawaruTokens.Space.xxxl * 2)) {
+            item { SectionLabel(stringResource(R.string.fab_sizes)) }
+            item {
+                Row(gutter, horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.l), verticalAlignment = Alignment.CenterVertically) {
+                    MawaruFab(MawaruIcons.Pencil, stringResource(R.string.fab_new_note), onClick = {}, expanded = true)
+                    MawaruFab(MawaruIcons.Pencil, stringResource(R.string.fab_new_note), onClick = {}, expanded = false)
+                }
+            }
+            item { SectionFooter(stringResource(R.string.fab_footer)) }
+            item { SectionLabel(stringResource(R.string.fab_notes)) }
+            items(notes.size, key = { notes[it] }) { i ->
+                Box(Modifier.padding(bottom = MawaruTokens.Layout.groupGap)) {
+                    PlainRow(title = notes[i], leading = { RowIcon(MawaruIcons.Pencil) }, shape = groupShape(i, notes.size), onClick = {})
+                }
+            }
+        }
+        MawaruFab(
+            MawaruIcons.Pencil,
+            stringResource(R.string.fab_new_note),
+            onClick = { notes = listOf(res.getString(R.string.fab_note, notes.size + 1)) + notes },
+            expanded = expanded,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(MawaruTokens.Space.l),
+        )
+    }
 }
 
 /** 読み込み：このページだけ、引っぱって更新（M3 標準の PullToRefresh。色だけキットに合わせる）ができる */

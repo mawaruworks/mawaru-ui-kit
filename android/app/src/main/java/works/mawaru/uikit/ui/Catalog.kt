@@ -32,6 +32,7 @@ val ComponentGroups: List<CatalogGroup>
             listOf(
                 CatalogRow("buttons", stringResource(R.string.buttons), stringResource(R.string.buttons_row)),
                 CatalogRow("icon-buttons", stringResource(R.string.icon_buttons), stringResource(R.string.icon_buttons_row)),
+                CatalogRow("fab", stringResource(R.string.fab), stringResource(R.string.fab_row)),
             ),
         ),
         CatalogGroup(

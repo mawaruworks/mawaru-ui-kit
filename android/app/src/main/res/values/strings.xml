@@ -586,4 +586,11 @@
     <string name="renamed">Renamed</string>
     <string name="shared">Shared</string>
     <string name="duplicated">Duplicated</string>
+    <string name="fab">Floating button</string>
+    <string name="fab_row">The one main action, floating bottom right</string>
+    <string name="fab_sizes">Floating button</string>
+    <string name="fab_footer">Bottom right, 16 from the edges. Starts with a label and shrinks to a circle as you scroll down; scroll up to bring the label back.</string>
+    <string name="fab_notes">Notes</string>
+    <string name="fab_new_note">New note</string>
+    <string name="fab_note">Note %1$d</string>
 </resources>
