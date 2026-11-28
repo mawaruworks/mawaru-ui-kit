@@ -33,22 +33,26 @@ import works.mawaru.uikit.containers.MawaruCheckbox
 import works.mawaru.uikit.containers.MawaruRadio
 import works.mawaru.uikit.containers.MawaruSwitch
 import works.mawaru.uikit.theme.MawaruIcons
+import works.mawaru.uikit.containers.LocalPaneRoot
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 import works.mawaru.uikit.R
 import androidx.compose.ui.res.stringResource
 
+/** 下のタブ（2026-11-27 の分類ツリー）：部品 → 器 → 基本 → 動き。HomeScreen の when と番号をそろえる */
 val CatalogTabs: List<DockTab>
     @Composable get() = listOf(
-        DockTab(stringResource(R.string.tab_containers), MawaruIcons.Layers, MawaruIcons.LayersFilled, stringResource(R.string.tab_containers_hint)),
-        DockTab(stringResource(R.string.tab_structure), MawaruIcons.Dashboard, MawaruIcons.DashboardFilled, stringResource(R.string.tab_structure_hint)),
-        DockTab(stringResource(R.string.tab_motion), MawaruIcons.Animation, MawaruIcons.AnimationFilled, stringResource(R.string.tab_motion_hint)),
-        DockTab(stringResource(R.string.tab_components), MawaruIcons.Widgets, MawaruIcons.WidgetsFilled, stringResource(R.string.tab_components_hint)),
+        DockTab(stringResource(R.string.tab_components), MawaruIcons.Widgets, MawaruIcons.WidgetsFilled, stringResource(R.string.search_kit)),
+        DockTab(stringResource(R.string.tab_containers), MawaruIcons.Layers, MawaruIcons.LayersFilled, stringResource(R.string.search_kit)),
+        DockTab(stringResource(R.string.tab_structure), MawaruIcons.Dashboard, MawaruIcons.DashboardFilled, stringResource(R.string.search_kit)),
+        DockTab(stringResource(R.string.tab_motion), MawaruIcons.Animation, MawaruIcons.AnimationFilled, stringResource(R.string.search_kit)),
     )
 
 /** 上部バーのアイコン：設定アプリの戻るボタンと同じ、地の上の灰色の丸（40dp） */
 @Composable
 fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClick: () -> Unit) {
+    // 2枚並べの右側のいちばん根のページでは「戻る」を出さない（一覧が左に見えているため。containers/Panes.kt）
+    if (icon == MawaruIcons.ArrowBack && LocalPaneRoot.current) return
     IconButton(
         onClick = onClick,
         shape = shape,

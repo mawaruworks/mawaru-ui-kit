@@ -303,8 +303,20 @@ fun <T> MawaruSheet(
     // 段のあるシート：今どれだけ全画面に近いか（0＝半分、1＝全画面）。シートの位置（標準の SheetState）から出す
     val density = LocalDensity.current
     val windowHeight = LocalWindowInfo.current.containerSize.height.toFloat()
-    // 段のあるシートの上の空き：ステータスバーの高さ＋のぞき分。全画面でもここで止まる（iOS と同じ）
-    val topGap = with(density) { WindowInsets.statusBars.getTop(density) + MawaruTokens.Layout.backdropPeek.roundToPx() }.toFloat()
+    // 画面の大きさ（spec 8）：幅 600 以上では iOS 寄りの形（下の角を画面の角に沿わせる・奥のページを縮める）をやめ、
+    // 幅は最大 640 で中央（Material 標準の上限）、角は上下とも 38 の浮いたカードにする
+    val win = LocalMawaruWindow.current
+    val wide = !win.compact
+    // テーブルトップでは下半分（折れ目より下）の中だけで開く。ブックでは右半分に出す（折れ目をまたがない）
+    val tabletopTop = win.tabletop?.bounds?.bottom
+    val bookStart = win.book?.bounds?.right
+    // 段のあるシートの上の空き：ステータスバーの高さ＋のぞき分。全画面でもここで止まる（iOS と同じ）。テーブルトップでは折れ目の下
+    val topGap = with(density) {
+        maxOf(
+            (WindowInsets.statusBars.getTop(density) + MawaruTokens.Layout.backdropPeek.roundToPx()).toFloat(),
+            tabletopTop?.toPx() ?: 0f,
+        )
+    }
     val attach by remember(detents, windowHeight, topGap) {
         derivedStateOf {
             if (!detents) return@derivedStateOf 0f
@@ -315,7 +327,7 @@ fun <T> MawaruSheet(
         }
     }
     // 全画面まで引き上げるにつれて、後ろのページを奥へ下げる（iOS の全画面シート）。段のあるシートだけ
-    if (detents) {
+    if (detents && !wide) {
         val backdrop = LocalBackdrop.current
         LaunchedEffect(backdrop) { snapshotFlow { attach }.collect { backdrop.progress = it } }
         DisposableEffect(backdrop) { onDispose { backdrop.progress = 0f } }
@@ -343,16 +355,19 @@ fun <T> MawaruSheet(
             SheetShape(
                 inset = if (detents) shrink else 0f,
                 top = MawaruTokens.Radius.sheet.toPx(),
-                bottomLeft = (bottomLeft + inset).toPx() - floating,
-                bottomRight = (bottomRight + inset).toPx() - floating,
-                display = display,
+                // 広い画面では画面の角から離れているので、下の角も上と同じ 38
+                bottomLeft = if (wide) MawaruTokens.Radius.sheet.toPx() else (bottomLeft + inset).toPx() - floating,
+                bottomRight = if (wide) MawaruTokens.Radius.sheet.toPx() else (bottomRight + inset).toPx() - floating,
+                display = if (wide) null else display,
                 pad = if (detents) 0f else inset.toPx(),
                 offset = floating,
             )
         },
         // 段のあるシートは iOS と同じく一番上までは行かず、ステータスバーの下に少し隙間を残して止まる
         // （奥へ下がった後ろのページの頭がのぞく）。シートが動ける範囲の上端を「ステータスバー＋のぞき分」まで下げる
-        modifier = if (detents) Modifier.padding(top = with(density) { topGap.toDp() }) else Modifier.padding(start = inset, end = inset, bottom = inset),
+        modifier = (if (detents) Modifier.padding(top = with(density) { topGap.toDp() }) else Modifier.padding(start = inset, end = inset, bottom = inset))
+            .then(if (!detents && tabletopTop != null) Modifier.padding(top = tabletopTop) else Modifier)
+            .then(if (bookStart != null) Modifier.padding(start = bookStart) else Modifier),
         // 段のあるシートは上の空きを外側で取っているので、標準がシートの中に足すステータスバー分の余白は入れない
         // （入れると全画面でつまみの上が大きく空く）。下はナビゲーションバー分を中身の Column で取る
         contentWindowInsets = if (detents) { { WindowInsets(0) } } else { { BottomSheetDefaults.windowInsets } },

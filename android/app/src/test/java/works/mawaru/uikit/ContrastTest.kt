@@ -44,12 +44,20 @@ import works.mawaru.uikit.containers.MenuItem
 import works.mawaru.uikit.containers.MawaruSheet
 import works.mawaru.uikit.containers.MawaruUndoHost
 import works.mawaru.uikit.containers.PushDrawer
+import works.mawaru.uikit.containers.Hinge
+import works.mawaru.uikit.containers.ProvideMawaruWindow
 import works.mawaru.uikit.containers.rememberSheetNav
 import works.mawaru.uikit.theme.MawaruTheme
 import works.mawaru.uikit.theme.Mw
 import works.mawaru.uikit.ui.ComponentsTab
+import works.mawaru.uikit.ui.ComponentPage
+import works.mawaru.uikit.ui.BasicsPage
+import works.mawaru.uikit.ui.BasicsTab
+import works.mawaru.uikit.ui.MotionTab
 import works.mawaru.uikit.ui.EditorScreen
 import works.mawaru.uikit.ui.HomeScreen
+import works.mawaru.uikit.ui.DetailPane
+import works.mawaru.uikit.containers.LocalPaneRoot
 import works.mawaru.uikit.ui.PageScreen
 import works.mawaru.uikit.ui.DatePickerSheet
 import works.mawaru.uikit.ui.DateRangePickerSheet
@@ -77,15 +85,21 @@ import kotlin.math.pow
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w412dp-h915dp-xxhdpi")
-class ContrastTest(private val scene: String, private val dark: Boolean) {
+open class ContrastTest(private val scene: String, private val dark: Boolean) {
+
+    /** 画面の大きさごとの検査（AdaptiveContrastTest.kt）で、保存する PNG の名前の頭に付ける */
+    protected open val sizeTag: String = ""
+
+    /** 折れ目のある端末を作るとき（テーブルトップ・ブック）に渡す折れ目。null なら折れ目なし */
+    protected open val hinge: Hinge? = null
 
     companion object {
         /** 普通の文字に求める最低限の比。無効な部品の文字は対象外 */
         const val MIN_RATIO = 4.5
 
         // 日本語（まわるサンズ）でも同じ画面を描いて調べる。長くなりがちな文言で崩れていないかも PNG で見る
-        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "components3", "components4", "pickers", "pickers2", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors", "settings").map { "$it-ja" }
-        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "components3", "components4", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors", "settings")
+        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "c-buttons", "c-sliders", "c-empty", "basics", "b-colors", "b-type", "motion", "motion2", "pickers", "pickers2", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors", "settings").map { "$it-ja" }
+        private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "c-buttons", "c-icon-buttons", "c-switches", "c-checkboxes", "c-radio-buttons", "c-segmented", "c-chips", "c-sliders", "c-text-fields", "c-list-rows", "c-badges", "c-loading", "c-empty", "basics", "b-layers", "b-large-title", "b-tab-bar", "b-screen-sizes", "b-colors", "b-type", "b-icons", "b-shape", "motion", "motion2", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors", "settings")
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}-{1}")
@@ -105,8 +119,19 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
 
     @Composable
     private fun Scene() {
-        when (scene.removeSuffix("-ja")) {
+        val s = scene.removeSuffix("-ja")
+        if (s.startsWith("c-")) { ComponentPage(s.removePrefix("c-"), onBack = {}); return }
+        if (s.startsWith("b-")) { BasicsPage(s.removePrefix("b-"), onBack = {}); return }
+        when (s) {
             "home" -> HomeScreen(onOpenPage = {}, onOpenEditor = {})
+            // 2枚並べ（幅 720 以上）：左に Components の一覧、右に Buttons のページ
+            "split" -> HomeScreen(
+                onOpenPage = {},
+                onOpenEditor = {},
+                detail = DetailPane(root = "component/buttons", onTab = {}) {
+                    CompositionLocalProvider(LocalPaneRoot provides true) { ComponentPage("buttons", onBack = {}) }
+                },
+            )
             "page" -> PageScreen(onBack = {})
             "editor" -> EditorScreen(onClose = {})
             // 押し出された側は沈んでいて読む対象ではないので、文字のない面にする
@@ -133,12 +158,13 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
                     onSelect = {},
                 )
             }
-            // 基本部品の見本（上半分と、下までスクロールした下半分）
-            "components" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}) }
-            "components2" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAtEnd = true) }
-            // 第2弾：チップ・バッジ・切り替えタブ・スライダー（3）と、読み込み・空の状態（4）
-            "components3" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAt = 17) }
-            "components4" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onToast = {}, startAt = 28) }
+            // 部品の一覧（上と下）と、部品ごとのページ（c-<key>：ui/Catalog.kt の行の key）
+            "components" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onOpen = {}) }
+            "components2" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { ComponentsTab(onOpen = {}, startAtEnd = true) }
+            // Basics の一覧と、そのページ（b-<key>）。Motion のタブ（上と下）
+            "basics" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { BasicsTab(onOpen = {}) }
+            "motion" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { MotionTab(onOpenPage = {}, onOpenSteps = {}) }
+            "motion2" -> Box(Modifier.fillMaxSize().background(Mw.colors.panel)) { MotionTab(onOpenPage = {}, onOpenSteps = {}, startAtEnd = true) }
             "settings" -> SettingsSheet(onDismiss = {})
             // ピッカー（ページの上半分・下半分と、開いたシート）
             "pickers" -> PickersScreen(onBack = {})
@@ -186,15 +212,15 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
                 val cfg = Configuration(LocalConfiguration.current).apply { setLocale(Locale.JAPANESE) }
                 val ctx = LocalContext.current.createConfigurationContext(cfg)
                 CompositionLocalProvider(LocalConfiguration provides cfg, LocalResources provides ctx.resources) {
-                    MawaruTheme(darkTheme = dark, useAllo = true) { Scene() }
+                    MawaruTheme(darkTheme = dark, useAllo = true) { ProvideMawaruWindow(hinge, fakeHinge = true) { Scene() } }
                 }
             } else {
-                MawaruTheme(darkTheme = dark) { Scene() }
+                MawaruTheme(darkTheme = dark) { ProvideMawaruWindow(hinge, fakeHinge = true) { Scene() } }
             }
         }
         rule.waitForIdle()
 
-        val name = "$scene-${if (dark) "dark" else "light"}"
+        val name = "$sizeTag$scene-${if (dark) "dark" else "light"}"
         val shot = rule.runOnIdle { screenshot() }
         save(shot, name)
 
@@ -215,7 +241,11 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
             val r = measure(crop)
             checked++
             worst = min(worst, r)
-            if (r < MIN_RATIO) problems += "「$text」 %.2f".format(r)
+            if (r < MIN_RATIO) {
+                problems += "「$text」 %.2f at %s".format(r, node.layoutInfo.coordinates.positionOnScreen().toString())
+                // 足りなかった文字の切り抜きも残す（どこを測ったかを見て直すため）
+                save(crop, "ng-$name-${problems.size}")
+            }
         }
         println("contrast $name: ${checked} 個の文字を検査、最小 %.2f".format(worst))
         // 1つも調べられなかったら、検査が働いていないので失敗にする
@@ -271,8 +301,17 @@ class ContrastTest(private val scene: String, private val dark: Boolean) {
         bmp.getPixels(px, 0, w, 0, 0, w, h)
         val bg = px.toList().groupingBy { it or 0xFF000000.toInt() }.eachCount().maxByOrNull { it.value }!!.key
         val lb = lum(bg)
+        // 文字の部品が横に広い（行いっぱい）と、文字の画素が 0.5% に届かず薄く測れてしまう。
+        // 下の色と違う画素の入っている範囲（文字そのものの箱）に絞ってから測る
+        var x0 = w; var y0 = h; var x1 = -1; var y1 = -1
+        for (y in 0 until h) for (x in 0 until w) {
+            if (contrast(lb, lum(px[y * w + x] or 0xFF000000.toInt())) > 1.1) {
+                if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y
+            }
+        }
+        val area = if (x1 < 0) px.toList() else (y0..y1).flatMap { y -> (x0..x1).map { x -> px[y * w + x] } }
         // 1 画素だけの外れ値を避けるため、差の大きい方から 0.5% の位置の値を使う
-        val ratios = px.map { contrast(lb, lum(it or 0xFF000000.toInt())) }.sortedDescending()
+        val ratios = area.map { contrast(lb, lum(it or 0xFF000000.toInt())) }.sortedDescending()
         return ratios[(ratios.size * 0.005).toInt().coerceAtMost(ratios.lastIndex)]
     }
 

@@ -189,11 +189,17 @@ fun MawaruMenu(
 
     val density = LocalDensity.current
     var origin by remember { mutableStateOf(TransformOrigin(0f, 0f)) }
-    val position = remember(density) {
+    // 折れ目（半開き・隠れる折れ目）にかかるなら、押したボタンの側へずらす（spec 8）
+    val hinge = LocalMawaruWindow.current.avoid
+    val position = remember(density, hinge) {
         OverlapPosition(
             room = with(density) { ShadowRoom.roundToPx() },
             margin = with(density) { MawaruTokens.Space.s.roundToPx() },
             onOrigin = { origin = it },
+            hinge = hinge?.let { h ->
+                with(density) { IntRect(h.bounds.left.roundToPx(), h.bounds.top.roundToPx(), h.bounds.right.roundToPx(), h.bounds.bottom.roundToPx()) }
+            },
+            hingeVertical = hinge?.vertical == true,
         )
     }
     Popup(
@@ -264,6 +270,9 @@ private class OverlapPosition(
     val room: Int,
     val margin: Int,
     val onOrigin: (TransformOrigin) -> Unit,
+    /** 避ける折れ目（窓の中の位置、px）。null なら折れ目なし */
+    val hinge: IntRect? = null,
+    val hingeVertical: Boolean = false,
 ) : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect,
@@ -274,11 +283,20 @@ private class OverlapPosition(
         val w = popupContentSize.width - 2 * room
         val h = popupContentSize.height - 2 * room
         val alignRight = anchorBounds.center.x > windowSize.width / 2
-        val x = (if (alignRight) anchorBounds.right - w else anchorBounds.left)
+        var x = (if (alignRight) anchorBounds.right - w else anchorBounds.left)
             .coerceIn(margin, max(margin, windowSize.width - margin - w))
         val growUp = anchorBounds.top + h > windowSize.height - margin
-        val y = (if (growUp) anchorBounds.bottom - h else anchorBounds.top)
+        var y = (if (growUp) anchorBounds.bottom - h else anchorBounds.top)
             .coerceIn(margin, max(margin, windowSize.height - margin - h))
+        // 折れ目にかかるときは、ボタンのある側の内側に収める
+        if (hinge != null) {
+            if (hingeVertical && x < hinge.right && x + w > hinge.left) {
+                x = if (anchorBounds.center.x < hinge.left) max(margin, hinge.left - margin - w) else hinge.right + margin
+            }
+            if (!hingeVertical && y < hinge.bottom && y + h > hinge.top) {
+                y = if (anchorBounds.center.y < hinge.top) max(margin, hinge.top - margin - h) else hinge.bottom + margin
+            }
+        }
         val px = ((if (alignRight) anchorBounds.right else anchorBounds.left) - (x - room)).toFloat()
         val py = ((if (growUp) anchorBounds.bottom else anchorBounds.top) - (y - room)).toFloat()
         onOrigin(

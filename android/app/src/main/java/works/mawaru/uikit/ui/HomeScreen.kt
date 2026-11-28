@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -56,7 +58,6 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import works.mawaru.uikit.containers.MawaruDialog
-import works.mawaru.uikit.containers.MawaruDock
 import works.mawaru.uikit.containers.MawaruFrame
 import works.mawaru.uikit.containers.MawaruMenu
 import works.mawaru.uikit.containers.MenuItem
@@ -65,7 +66,10 @@ import works.mawaru.uikit.containers.slideToSelect
 import works.mawaru.uikit.containers.MawaruSheet
 import works.mawaru.uikit.containers.MawaruUndoHost
 import works.mawaru.uikit.containers.PlatformTransitions
-import works.mawaru.uikit.containers.PushDrawer
+import works.mawaru.uikit.containers.LocalMawaruWindow
+import works.mawaru.uikit.containers.MawaruNavScaffold
+import works.mawaru.uikit.containers.NavKind
+import works.mawaru.uikit.containers.MawaruTwoPane
 import works.mawaru.uikit.containers.rememberSheetNav
 import works.mawaru.uikit.containers.sheetBottomPadding
 import works.mawaru.uikit.theme.MawaruIcons
@@ -84,7 +88,7 @@ private val entries: List<Entry>
         Entry(stringResource(R.string.entry_editor), stringResource(R.string.entry_editor_rule)),
         Entry(stringResource(R.string.entry_steps), stringResource(R.string.entry_steps_rule)),
         Entry(stringResource(R.string.entry_drawer), stringResource(R.string.entry_drawer_rule)),
-        Entry(stringResource(R.string.entry_search), stringResource(R.string.entry_search_rule)),
+        Entry(stringResource(R.string.entry_search_bar), stringResource(R.string.entry_search_rule)),
         Entry(stringResource(R.string.entry_dialog), stringResource(R.string.entry_dialog_rule)),
         Entry(stringResource(R.string.entry_menu), stringResource(R.string.entry_menu_rule)),
         Entry(stringResource(R.string.entry_undo), stringResource(R.string.entry_undo_rule)),
@@ -107,14 +111,36 @@ private sealed interface ExportPage {
     data class Quality(val format: String) : ExportPage
 }
 
+/**
+ * 2枚並べ（幅 720 以上）の右側。[root] は右に出しているページの根（一覧の行に印を付ける）、
+ * [onTab] はタブを開いたとき（右側をそのタブの最初の行にするため）、[content] は右側の中身。
+ */
+class DetailPane(
+    val root: String?,
+    val onTab: (Int) -> Unit,
+    val content: @Composable () -> Unit,
+)
+
+/** 右側の根の行き先から、一覧で印を付ける行の key を出す */
+private fun rowKeyOf(route: String?): String? = when {
+    route == null -> null
+    route.startsWith("component/") -> route.removePrefix("component/")
+    route.startsWith("basics/") -> route.removePrefix("basics/")
+    route == "signup" || route == "checkout" -> "forms"
+    else -> route
+}
+
 @Composable
 fun HomeScreen(
     onOpenPage: () -> Unit,
     onOpenEditor: () -> Unit,
     onOpenPickers: () -> Unit = {},
     onOpenForms: () -> Unit = {},
+    onOpenComponent: (String) -> Unit = {},
+    onOpenBasics: (String) -> Unit = {},
     useAllo: Boolean = false,
     onToggleFont: () -> Unit = {},
+    detail: DetailPane? = null,
 ) {
     val scope = rememberCoroutineScope()
     // 触覚：Android 標準の種類だけを使う。削除の「結果が出た瞬間」に軽く1回（spec 7）
@@ -133,6 +159,33 @@ fun HomeScreen(
     var rowMenu by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     val res = LocalResources.current
+    // 部品の一覧の行から：Pickers と Forms は専用のページ、それ以外は部品ごとのページ
+    val openComponent: (String) -> Unit = { key ->
+        when (key) {
+            "pickers" -> onOpenPickers()
+            "forms" -> onOpenForms()
+            else -> onOpenComponent(key)
+        }
+    }
+
+    // Containers タブの行（と検索結果）から器を開く。番号は entries の並び
+    val openContainer: (Int) -> Unit = { i ->
+        when (i) {
+            0 -> onOpenPage()
+            1 -> onOpenEditor()
+            2 -> sheetOpen = true
+            3 -> drawerOpen = true
+            4 -> searching = true
+            5 -> dialogOpen = true
+            6 -> rowMenu = true
+            7 -> scope.launch {
+                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                val r = snackbar.showSnackbar(res.getString(R.string.note_deleted), actionLabel = res.getString(R.string.undo))
+                if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar(res.getString(R.string.restored))
+            }
+            8 -> detentSheetOpen = true
+        }
+    }
 
     val closeSearch = {
         searching = false
@@ -141,20 +194,22 @@ fun HomeScreen(
     // 検索中の戻る操作は、検索をやめて元の上部バーに戻す（アプリは閉じない）
     BackHandler(enabled = searching) { closeSearch() }
 
-    val dock: @Composable () -> Unit = {
-        MawaruDock(
-            tabs = CatalogTabs,
-            selected = tab,
-            onSelect = { tab = it },
-        )
-    }
-
-    PushDrawer(
-        open = drawerOpen,
-        onClose = { drawerOpen = false },
-        onOpen = { drawerOpen = true },
-        drawer = { DrawerContent(onPick = { drawerOpen = false }) },
-    ) {
+    // 窓の幅で、ナビは下のドック → 左のレール → 左のサイドバーに変わる（containers/Navigation.kt、spec 8）
+    val win = LocalMawaruWindow.current
+    MawaruNavScaffold(
+        tabs = CatalogTabs,
+        selected = tab,
+        onSelect = { tab = it },
+        drawerOpen = drawerOpen,
+        onDrawerOpenChange = { drawerOpen = it },
+        drawer = { inSidebar -> DrawerContent(inSidebar = inSidebar, onPick = { drawerOpen = false }) },
+        sidebarTitle = "MAWARU UI Kit",
+    ) { dock ->
+      // 2枚並べ：タブを開いたら右側をそのタブの最初の行にする（右側に出すものがあるときだけ2枚にする）
+      val twoPane = detail != null
+      LaunchedEffect(tab, twoPane) { detail?.onTab?.invoke(tab) }
+      val selectedKey = rowKeyOf(detail?.root)
+      val listPane: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize()) {
             MawaruFrame(
                 topBar = {
@@ -172,7 +227,8 @@ fun HomeScreen(
                             SearchBar(query = query, onQuery = { query = it }, onBack = closeSearch)
                         } else {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                BarIcon(MawaruIcons.Menu, stringResource(R.string.entry_menu)) { drawerOpen = true }
+                                // レールとサイドバーの形では、ドロワーのボタンはレールの上にある
+                                if (win.nav == NavKind.Dock) BarIcon(MawaruIcons.Menu, stringResource(R.string.entry_menu)) { drawerOpen = true }
                                 Spacer(Modifier.weight(1f))
                                 BarIconGroup {
                                 BarIcon(MawaruIcons.Search, stringResource(R.string.entry_search), groupIconShape(0, 2)) { searching = true }
@@ -213,7 +269,15 @@ fun HomeScreen(
                     label = "panel",
                 ) { isSearching ->
                     if (isSearching) {
-                        SearchResults(query) { closeSearch() }
+                        SearchResults(
+                            query = query,
+                            containers = entries,
+                            components = ComponentGroups,
+                            basics = BasicsGroups,
+                            onPickContainer = { i -> closeSearch(); tab = 1; if (i != 4 && i != 6) openContainer(i) },
+                            onPickComponent = { key -> closeSearch(); openComponent(key) },
+                            onPickBasics = { key -> closeSearch(); onOpenBasics(key) },
+                        )
                     } else {
                         AnimatedContent(
                             targetState = tab,
@@ -222,42 +286,35 @@ fun HomeScreen(
                             label = "tab",
                         ) { t ->
                             when (t) {
-                                0 -> ContainersTab(
+                                0 -> ComponentsTab(onOpen = openComponent, selectedKey = selectedKey)
+                                1 -> ContainersTab(
                                     rowMenuOpen = rowMenu,
                                     onRowMenuDismiss = { rowMenu = false },
-                                    onPick = { i ->
-                                        when (i) {
-                                            0 -> onOpenPage()
-                                            1 -> onOpenEditor()
-                                            2 -> sheetOpen = true
-                                            3 -> drawerOpen = true
-                                            4 -> searching = true
-                                            5 -> dialogOpen = true
-                                            6 -> rowMenu = true
-                                            7 -> scope.launch {
-                                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                                val r = snackbar.showSnackbar(res.getString(R.string.note_deleted), actionLabel = res.getString(R.string.undo))
-                                                if (r == SnackbarResult.ActionPerformed) snackbar.showSnackbar(res.getString(R.string.restored))
-                                            }
-                                            8 -> detentSheetOpen = true
-                                        }
-                                    },
+                                    onPick = openContainer,
                                 )
-                                3 -> ComponentsTab(onToast = { msg -> scope.launch { snackbar.showSnackbar(msg) } }, onOpenPickers = onOpenPickers, onOpenForms = onOpenForms)
-                                else -> PlaceholderTab(CatalogTabs[t].label)
+                                2 -> BasicsTab(onOpen = onOpenBasics, selectedKey = selectedKey)
+                                else -> MotionTab(onOpenPage = onOpenPage, onOpenSteps = { sheetOpen = true })
                             }
                         }
                     }
                 }
             }
+            // 取り消し札：ドックがあるときはその上、広い画面では左下に最大 560 の幅で（Material のスナックバーと同じ）
             MawaruUndoHost(
                 snackbar,
                 Modifier
-                    .align(Alignment.BottomCenter)
+                    .align(if (win.compact) Alignment.BottomCenter else Alignment.BottomStart)
                     .navigationBarsPadding()
-                    .padding(bottom = 96.dp),
+                    .padding(bottom = if (dock != null && !searching) 96.dp else MawaruTokens.Space.l)
+                    .widthIn(max = MawaruTokens.Layout.undoMaxWidth),
             )
         }
+      }
+      if (detail?.root != null) {
+          MawaruTwoPane(list = listPane, detail = detail.content)
+      } else {
+          listPane()
+      }
     }
 
     if (detentSheetOpen) {
@@ -342,18 +399,6 @@ private fun ContainersTab(
     }
 }
 
-@Composable
-private fun PlaceholderTab(label: String) {
-    Column(Modifier.fillMaxSize()) {
-        Text(
-            stringResource(R.string.coming_later),
-            style = MaterialTheme.typography.bodyMedium,
-            color = Mw.colors.inkSub,
-            modifier = Modifier.padding(horizontal = MawaruTokens.Space.l + MawaruTokens.Space.xs, vertical = MawaruTokens.Space.s),
-        )
-    }
-}
-
 /* ---------- 検索（その場で変形） ---------- */
 
 @Composable
@@ -373,7 +418,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
         ) {
             Icon(MawaruIcons.Search, contentDescription = null, tint = Mw.colors.inkSub, modifier = Modifier.size(24.dp))
             Box(Modifier.weight(1f).padding(start = MawaruTokens.Space.s)) {
-                if (query.isEmpty()) Text(stringResource(R.string.tab_containers_hint), style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkSub)
+                if (query.isEmpty()) Text(stringResource(R.string.search_kit), style = MaterialTheme.typography.bodyLarge, color = Mw.colors.inkSub)
                 BasicTextField(
                     value = query,
                     onValueChange = onQuery,
@@ -387,47 +432,67 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit, onBack: () -> Un
     }
 }
 
+/** 検索の1件：名前と、どのタブのどのまとまりにあるか */
+private data class Hit(val key: String, val title: String, val where: String, val open: () -> Unit)
+
 @Composable
-private fun SearchResults(query: String, onPick: (Int) -> Unit) {
-    val hits = entries.withIndex().filter { (_, e) ->
-        query.isBlank() || e.name.contains(query, ignoreCase = true) || e.rule.contains(query, ignoreCase = true)
+private fun SearchResults(
+    query: String,
+    containers: List<Entry>,
+    components: List<CatalogGroup>,
+    basics: List<CatalogGroup>,
+    onPickContainer: (Int) -> Unit,
+    onPickComponent: (String) -> Unit,
+    onPickBasics: (String) -> Unit,
+) {
+    // キット全体（部品・器・基本）から探す。名前か説明に含まれていれば出す
+    val tabComponents = stringResource(R.string.tab_components)
+    val tabContainers = stringResource(R.string.tab_containers)
+    val tabBasics = stringResource(R.string.tab_structure)
+    val all = buildList {
+        components.forEach { g -> g.rows.forEach { r -> add(Hit("c-${r.key}", r.title, "$tabComponents · ${g.label}", { onPickComponent(r.key) }) to r.supporting) } }
+        containers.forEachIndexed { i, e -> add(Hit("k-$i", e.name, tabContainers, { onPickContainer(i) }) to e.rule) }
+        basics.forEach { g -> g.rows.forEach { r -> add(Hit("b-${r.key}", r.title, "$tabBasics · ${g.label}", { onPickBasics(r.key) }) to r.supporting) } }
     }
+    val hits = all.filter { (h, detail) ->
+        query.isBlank() || h.title.contains(query, ignoreCase = true) || detail.contains(query, ignoreCase = true)
+    }.map { it.first }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = MawaruTokens.Space.s)) {
         if (hits.isEmpty()) {
             item {
                 Text(
-                    stringResource(R.string.search_no_match, query),
+                    stringResource(R.string.search_nothing, query),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Mw.colors.inkSub,
                     modifier = Modifier.padding(MawaruTokens.Space.xl),
                 )
             }
         }
-        items(hits, key = { it.index }) { (i, e) ->
+        items(hits.size, key = { hits[it].key }) { pos ->
+            val h = hits[pos]
             // 一致した部分だけ太くする
             val title = buildAnnotatedString {
-                val at = if (query.isBlank()) -1 else e.name.indexOf(query, ignoreCase = true)
-                if (at < 0) append(e.name) else {
-                    append(e.name.substring(0, at))
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(e.name.substring(at, at + query.length)) }
-                    append(e.name.substring(at + query.length))
+                val at = if (query.isBlank()) -1 else h.title.indexOf(query, ignoreCase = true)
+                if (at < 0) append(h.title) else {
+                    append(h.title.substring(0, at))
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(h.title.substring(at, at + query.length)) }
+                    append(h.title.substring(at + query.length))
                 }
             }
-            val n = hits.size
-            val pos = hits.indexOfFirst { it.index == i }
-            Row(
+            Column(
                 Modifier
                     .padding(bottom = MawaruTokens.Layout.groupGap)
                     .padding(horizontal = MawaruTokens.Space.l)
                     .fillMaxWidth()
-                    .clip(groupShape(pos, n))
+                    .clip(groupShape(pos, hits.size))
                     .background(Mw.colors.card)
-                    .clickable { onPick(i) }
-                    .heightIn(min = MawaruTokens.Layout.rowHeight)
+                    .clickable { h.open() }
+                    .heightIn(min = MawaruTokens.Layout.rowHeightTwoLine)
                     .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.m),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.Center,
             ) {
-                Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal), color = Mw.colors.ink, modifier = Modifier.weight(1f))
+                Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Normal), color = Mw.colors.ink)
+                Text(h.where, style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub)
             }
         }
     }
@@ -436,20 +501,22 @@ private fun SearchResults(query: String, onPick: (Int) -> Unit) {
 /* ---------- ドロワー ---------- */
 
 @Composable
-private fun DrawerContent(onPick: () -> Unit) {
+private fun DrawerContent(inSidebar: Boolean = false, onPick: () -> Unit) {
+    // サイドバーの中に置くときは、上の余白とアプリ名はサイドバーの側が持つ
     Column(
         Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(top = MawaruTokens.Space.l),
+            .fillMaxWidth()
+            .then(if (inSidebar) Modifier else Modifier.statusBarsPadding().padding(top = MawaruTokens.Space.l)),
     ) {
-        Text(
-            "MAWARU UI Kit",
-            style = MaterialTheme.typography.titleLarge,
-            color = Mw.colors.ink,
-            modifier = Modifier.padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.s),
-        )
-        Spacer(Modifier.height(MawaruTokens.Space.s))
+        if (!inSidebar) {
+            Text(
+                "MAWARU UI Kit",
+                style = MaterialTheme.typography.titleLarge,
+                color = Mw.colors.ink,
+                modifier = Modifier.padding(horizontal = MawaruTokens.Space.xl, vertical = MawaruTokens.Space.s),
+            )
+            Spacer(Modifier.height(MawaruTokens.Space.s))
+        }
         Text(
             stringResource(R.string.drawer_recent),
             style = MaterialTheme.typography.labelMedium,
