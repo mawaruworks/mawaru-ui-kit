@@ -67,6 +67,11 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Currency
 import java.util.Locale
+import works.mawaru.uikit.R
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
+import androidx.annotation.StringRes
+import android.content.res.Resources
 
 /*
  * 用途別の入力欄（spec/README.md の 5.7）。アプリはここから「メールの欄」「パスワードの欄」を選ぶだけでよい。
@@ -80,69 +85,74 @@ import java.util.Locale
  */
 
 /** 用途ごとの確かめ方。欄が出すエラーと同じ文を返す（null なら OK）。送信ボタンで全体を確かめるのにも使う */
-object FormRules {
-    fun required(s: String, what: String): String? = if (s.isBlank()) "Enter $what" else null
+class FormRules(private val res: Resources) {
+    private fun t(id: Int, vararg args: Any) = res.getString(id, *args)
+
+    /** [what] は「あなたの〜」に当たる言い方（英語は Enter your …）。[your] = false なら Enter … */
+    fun required(s: String, what: String, your: Boolean = false): String? =
+        if (s.isBlank()) t(if (your) R.string.err_required_your else R.string.err_required, what) else null
 
     fun email(s: String): String? = when {
-        s.isBlank() -> "Enter your email"
-        !Patterns.EMAIL_ADDRESS.matcher(s.trim()).matches() -> "Enter a full email address, like name@example.com"
+        s.isBlank() -> t(R.string.err_email_empty)
+        !Patterns.EMAIL_ADDRESS.matcher(s.trim()).matches() -> t(R.string.err_email_invalid)
         else -> null
     }
 
     fun newPassword(s: String): String? = when {
-        s.isEmpty() -> "Create a password"
-        s.length < 8 -> "Use at least 8 characters"
+        s.isEmpty() -> t(R.string.err_new_password_empty)
+        s.length < 8 -> t(R.string.err_password_short)
         else -> null
     }
 
-    fun password(s: String): String? = if (s.isEmpty()) "Enter your password" else null
+    fun password(s: String): String? = if (s.isEmpty()) t(R.string.err_password_empty) else null
 
     fun phone(s: String, required: Boolean = true): String? {
         val digits = s.count { it.isDigit() }
         return when {
-            digits == 0 -> if (required) "Enter your phone number" else null
-            digits < 7 -> "Enter a full phone number"
+            digits == 0 -> if (required) t(R.string.err_phone_empty) else null
+            digits < 7 -> t(R.string.err_phone_short)
             else -> null
         }
     }
 
     fun url(s: String): String? = when {
-        s.isBlank() -> "Enter a web address"
-        !Patterns.WEB_URL.matcher(s.trim()).matches() -> "Enter a web address, like example.com"
+        s.isBlank() -> t(R.string.err_url_empty)
+        !Patterns.WEB_URL.matcher(s.trim()).matches() -> t(R.string.err_url_invalid)
         else -> null
     }
 
     fun cardNumber(digits: String): String? = when {
-        digits.isEmpty() -> "Enter your card number"
-        digits.length < 13 || !luhn(digits) -> "Check your card number"
+        digits.isEmpty() -> t(R.string.err_card_empty)
+        digits.length < 13 || !luhn(digits) -> t(R.string.err_card_invalid)
         else -> null
     }
 
     fun cardExpiry(digits: String, today: LocalDate = LocalDate.now()): String? {
-        if (digits.isEmpty()) return "Enter the expiry date"
-        if (digits.length < 4) return "Enter the month and year, like 08/29"
+        if (digits.isEmpty()) return t(R.string.err_expiry_empty)
+        if (digits.length < 4) return t(R.string.err_expiry_short)
         val month = digits.take(2).toInt()
-        if (month !in 1..12) return "Enter a month from 01 to 12"
+        if (month !in 1..12) return t(R.string.err_expiry_month)
         val ym = YearMonth.of(2000 + digits.drop(2).toInt(), month)
-        return if (ym.isBefore(YearMonth.from(today))) "This card has expired" else null
+        return if (ym.isBefore(YearMonth.from(today))) t(R.string.err_expiry_past) else null
     }
 
     fun cardCvc(digits: String, length: Int): String? = when {
-        digits.isEmpty() -> "Enter the security code"
-        digits.length < length -> "Enter all $length digits"
+        digits.isEmpty() -> t(R.string.err_cvc_empty)
+        digits.length < length -> t(R.string.err_cvc_short, length)
         else -> null
     }
 
     fun birthDate(digits: String, today: LocalDate = LocalDate.now()): String? {
-        if (digits.isEmpty()) return "Enter your date of birth"
-        val date = parseBirthDate(digits) ?: return "Enter a real date, like 04/18/1990"
+        if (digits.isEmpty()) return t(R.string.err_birth_empty)
+        val date = parseBirthDate(digits) ?: return t(R.string.err_birth_invalid)
         return when {
-            date.isAfter(today) -> "Date of birth can’t be in the future"
-            date.isBefore(today.minusYears(120)) -> "Enter a real date, like 04/18/1990"
+            date.isAfter(today) -> t(R.string.err_birth_future)
+            date.isBefore(today.minusYears(120)) -> t(R.string.err_birth_invalid)
             else -> null
         }
     }
 
+    companion object {
     fun luhn(digits: String): Boolean {
         var sum = 0
         digits.reversed().forEachIndexed { i, ch ->
@@ -152,6 +162,15 @@ object FormRules {
         }
         return sum % 10 == 0
     }
+}
+
+}
+
+/** 今の言語の文で返す FormRules */
+@Composable
+fun rememberFormRules(): FormRules {
+    val res = LocalResources.current
+    return remember(res) { FormRules(res) }
 }
 
 /* ---------- 共通のしくみ ---------- */
@@ -214,7 +233,7 @@ private fun FieldLeadingIcon(icon: ImageVector) {
 fun EmailField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
-    label: String = "Email",
+    label: String = stringResource(R.string.email_label),
     supporting: String? = null,
     newAccount: Boolean = false,
     showErrors: Boolean = false,
@@ -225,7 +244,7 @@ fun EmailField(
     label = label,
     placeholder = "name@example.com",
     supporting = supporting,
-    validate = FormRules::email,
+    validate = rememberFormRules()::email,
     showErrors = showErrors,
     keyboardOptions = keyboard(KeyboardType.Email, imeAction),
     onKeyboardAction = onKeyboardAction,
@@ -245,7 +264,7 @@ fun PasswordField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
     new: Boolean = false,
-    label: String = "Password",
+    label: String = stringResource(R.string.password),
     showErrors: Boolean = false,
     imeAction: ImeAction = ImeAction.Done,
     onKeyboardAction: KeyboardActionHandler? = null,
@@ -255,9 +274,9 @@ fun PasswordField(
     MawaruTextField(
         state, modifier,
         label = label,
-        placeholder = if (new) "At least 8 characters" else null,
-        supporting = if (new && text.isEmpty()) "Use 8 or more characters. A mix of letters, numbers and symbols is stronger." else null,
-        validate = if (new) FormRules::newPassword else FormRules::password,
+        placeholder = if (new) stringResource(R.string.password_placeholder_new) else null,
+        supporting = if (new && text.isEmpty()) stringResource(R.string.password_supporting_new) else null,
+        validate = rememberFormRules().let { r -> if (new) r::newPassword else r::password },
         showErrors = showErrors,
         keyboardOptions = keyboard(KeyboardType.Password, imeAction),
         onKeyboardAction = onKeyboardAction,
@@ -268,7 +287,7 @@ fun PasswordField(
         trailing = {
             FieldIconButton(
                 if (revealed) MawaruIcons.EyeOff else MawaruIcons.Eye,
-                if (revealed) "Hide password" else "Show password",
+                if (revealed) stringResource(R.string.hide_password) else stringResource(R.string.show_password),
             ) { revealed = !revealed }
         },
         below = if (new && text.isNotEmpty()) ({ PasswordStrength(text) }) else null,
@@ -290,12 +309,13 @@ fun passwordStrength(s: String): Int {
 private fun PasswordStrength(password: String) {
     val c = Mw.colors
     val score = passwordStrength(password)
-    val word = listOf("", "Weak", "Fair", "Good", "Strong")[score]
+    val word = listOf("", stringResource(R.string.strength_weak), stringResource(R.string.strength_fair), stringResource(R.string.strength_good), stringResource(R.string.strength_strong))[score]
+    val strengthLabel = stringResource(R.string.password_strength, word)
     Row(
         Modifier
             .fillMaxWidth()
             .padding(start = MawaruTokens.Space.l, end = MawaruTokens.Space.l, top = MawaruTokens.Space.s)
-            .semantics(mergeDescendants = true) { contentDescription = "Password strength: $word" },
+            .semantics(mergeDescendants = true) { contentDescription = strengthLabel },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.xs),
     ) {
@@ -333,7 +353,7 @@ private fun phoneCountry(): String {
 fun PhoneField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
-    label: String = "Phone",
+    label: String = stringResource(R.string.phone),
     required: Boolean = true,
     supporting: String? = null,
     showErrors: Boolean = false,
@@ -341,12 +361,13 @@ fun PhoneField(
     onKeyboardAction: KeyboardActionHandler? = null,
 ) {
     val country = phoneCountry()
+    val rules = rememberFormRules()
     MawaruTextField(
         state, modifier,
-        label = if (required) label else "$label (optional)",
-        placeholder = PhoneNumberUtils.formatNumber(if (country == "JP") "09012345678" else "2015550123", country) ?: "Phone number",
+        label = if (required) label else stringResource(R.string.optional_label, label),
+        placeholder = PhoneNumberUtils.formatNumber(if (country == "JP") "09012345678" else "2015550123", country) ?: stringResource(R.string.phone_number),
         supporting = supporting,
-        validate = { FormRules.phone(it, required) },
+        validate = { rules.phone(it, required) },
         showErrors = showErrors,
         keyboardOptions = keyboard(KeyboardType.Phone, imeAction),
         onKeyboardAction = onKeyboardAction,
@@ -363,10 +384,13 @@ fun PhoneField(
 
 /* ---------- 名前 ---------- */
 
-enum class NamePart(val label: String, val placeholder: String, val type: ContentType) {
-    Full("Full name", "Your name", ContentType.PersonFullName),
-    First("First name", "First", ContentType.PersonFirstName),
-    Last("Last name", "Last", ContentType.PersonLastName),
+enum class NamePart(@StringRes val labelRes: Int, @StringRes val placeholderRes: Int, val type: ContentType) {
+    Full(R.string.name_full, R.string.name_full_ph, ContentType.PersonFullName),
+    First(R.string.name_first, R.string.name_first_ph, ContentType.PersonFirstName),
+    Last(R.string.name_last, R.string.name_last_ph, ContentType.PersonLastName);
+
+    val label: String @Composable get() = stringResource(labelRes)
+    val placeholder: String @Composable get() = stringResource(placeholderRes)
 }
 
 /** 名前。単語の頭を自動で大文字、自動修正なし（名前を別の単語に直さない）。自動入力は名前の部分ごと */
@@ -382,7 +406,7 @@ fun NameField(
     state, modifier,
     label = label,
     placeholder = part.placeholder,
-    validate = { FormRules.required(it, "your ${part.label.lowercase()}") },
+    validate = rememberFormRules().let { r -> val what = part.label.lowercase(); { v: String -> r.required(v, what, your = true) } },
     showErrors = showErrors,
     keyboardOptions = keyboard(KeyboardType.Text, imeAction, KeyboardCapitalization.Words),
     contentType = part.type,
@@ -390,12 +414,15 @@ fun NameField(
 
 /* ---------- 住所 ---------- */
 
-enum class AddressPart(val label: String, val placeholder: String, val type: ContentType, val required: Boolean = true) {
-    Street("Address", "Street and number", ContentType.AddressStreet),
-    Line2("Apartment, suite", "Optional", ContentType.AddressAuxiliaryDetails, required = false),
-    City("City", "City", ContentType.AddressLocality),
-    Region("State", "State or province", ContentType.AddressRegion),
-    PostalCode("Postal code", "ZIP", ContentType.PostalCode),
+enum class AddressPart(@StringRes val labelRes: Int, @StringRes val placeholderRes: Int, val type: ContentType, val required: Boolean = true) {
+    Street(R.string.addr_street, R.string.addr_street_ph, ContentType.AddressStreet),
+    Line2(R.string.addr_line2, R.string.addr_line2_ph, ContentType.AddressAuxiliaryDetails, required = false),
+    City(R.string.addr_city, R.string.addr_city_ph, ContentType.AddressLocality),
+    Region(R.string.addr_region, R.string.addr_region_ph, ContentType.AddressRegion),
+    PostalCode(R.string.addr_postal, R.string.addr_postal_ph, ContentType.PostalCode);
+
+    val label: String @Composable get() = stringResource(labelRes)
+    val placeholder: String @Composable get() = stringResource(placeholderRes)
 }
 
 /** 住所の1行。郵便番号は英字も打てるキーボードで、すべて大文字（英国・カナダの形にも合う） */
@@ -411,7 +438,7 @@ fun AddressField(
     state, modifier,
     label = label,
     placeholder = part.placeholder,
-    validate = if (part.required) ({ FormRules.required(it, part.label.lowercase()) }) else null,
+    validate = if (part.required) rememberFormRules().let { r -> val what = part.label.lowercase(); { v: String -> r.required(v, what) } } else null,
     showErrors = showErrors,
     keyboardOptions = keyboard(
         KeyboardType.Text, imeAction,
@@ -486,7 +513,7 @@ fun NumberField(
 fun AmountField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
-    label: String = "Amount",
+    label: String = stringResource(R.string.amount),
     currency: Currency = remember { runCatching { Currency.getInstance(Locale.getDefault()) }.getOrElse { Currency.getInstance("USD") } },
     supporting: String? = null,
     showErrors: Boolean = false,
@@ -497,7 +524,7 @@ fun AmountField(
     prefix = currency.symbol,
     decimals = currency.defaultFractionDigits.coerceAtLeast(0),
     supporting = supporting,
-    validate = { if (it.isEmpty() || it.trimEnd('0', '.', ',').isEmpty()) "Enter an amount" else null },
+    validate = stringResource(R.string.err_amount_empty).let { msg -> { v: String -> if (v.isEmpty() || v.trimEnd('0', '.', ',').isEmpty()) msg else null } },
     showErrors = showErrors,
     imeAction = imeAction,
 )
@@ -509,14 +536,14 @@ fun AmountField(
 fun UrlField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
-    label: String = "Website",
+    label: String = stringResource(R.string.website),
     showErrors: Boolean = false,
     imeAction: ImeAction = ImeAction.Next,
 ) = MawaruTextField(
     state, modifier,
     label = label,
     placeholder = "example.com",
-    validate = FormRules::url,
+    validate = rememberFormRules()::url,
     showErrors = showErrors,
     keyboardOptions = keyboard(KeyboardType.Uri, imeAction),
 )
@@ -623,7 +650,7 @@ enum class CardBrand(val label: String, val groups: List<Int>, val cvc: Int = 3)
 fun CardNumberField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
-    label: String = "Card number",
+    label: String = stringResource(R.string.card_number),
     showErrors: Boolean = false,
     imeAction: ImeAction = ImeAction.Next,
 ) {
@@ -632,7 +659,7 @@ fun CardNumberField(
         state, modifier,
         label = label,
         placeholder = "1234 5678 9012 3456",
-        validate = FormRules::cardNumber,
+        validate = rememberFormRules()::cardNumber,
         showErrors = showErrors,
         keyboardOptions = keyboard(KeyboardType.Number, imeAction),
         inputTransformation = digitsOnly(19),
@@ -649,14 +676,14 @@ fun CardNumberField(
 fun CardExpiryField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
-    label: String = "Expiry",
+    label: String = stringResource(R.string.expiry),
     showErrors: Boolean = false,
     imeAction: ImeAction = ImeAction.Next,
 ) = MawaruTextField(
     state, modifier,
     label = label,
     placeholder = "MM/YY",
-    validate = { FormRules.cardExpiry(it) },
+    validate = rememberFormRules().let { r -> { v: String -> r.cardExpiry(v) } },
     showErrors = showErrors,
     keyboardOptions = keyboard(KeyboardType.Number, imeAction),
     inputTransformation = digitsOnly(4),
@@ -671,14 +698,14 @@ fun CardCvcField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
     brand: CardBrand = CardBrand.Unknown,
-    label: String = "Security code",
+    label: String = stringResource(R.string.security_code),
     showErrors: Boolean = false,
     imeAction: ImeAction = ImeAction.Next,
 ) = MawaruTextField(
     state, modifier,
     label = label,
-    placeholder = if (brand.cvc == 4) "4 digits" else "3 digits",
-    validate = { FormRules.cardCvc(it, brand.cvc) },
+    placeholder = stringResource(R.string.digits_n, brand.cvc),
+    validate = rememberFormRules().let { r -> { v: String -> r.cardCvc(v, brand.cvc) } },
     showErrors = showErrors,
     keyboardOptions = keyboard(KeyboardType.NumberPassword, imeAction),
     inputTransformation = digitsOnly(brand.cvc),
@@ -709,21 +736,21 @@ fun DateOfBirthField(
     state: TextFieldState,
     onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "Date of birth",
+    label: String = stringResource(R.string.date_of_birth),
     showErrors: Boolean = false,
     imeAction: ImeAction = ImeAction.Next,
 ) = MawaruTextField(
     state, modifier,
     label = label,
     placeholder = "MM/DD/YYYY",
-    validate = { FormRules.birthDate(it) },
+    validate = rememberFormRules().let { r -> { v: String -> r.birthDate(v) } },
     showErrors = showErrors,
     keyboardOptions = keyboard(KeyboardType.Number, imeAction),
     inputTransformation = digitsOnly(8),
     outputTransformation = OutputTransformation { groupBy(listOf(2, 2, 4), "/") },
     contentType = ContentType.BirthDateFull,
     clearable = false,
-    trailing = { FieldIconButton(MawaruIcons.Calendar, "Choose from calendar", onOpenCalendar) },
+    trailing = { FieldIconButton(MawaruIcons.Calendar, stringResource(R.string.choose_from_calendar), onOpenCalendar) },
 )
 
 /* ---------- メモ ---------- */
@@ -733,8 +760,8 @@ fun DateOfBirthField(
 fun NoteField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
-    label: String = "Note",
-    placeholder: String = "Write something…",
+    label: String = stringResource(R.string.note),
+    placeholder: String = stringResource(R.string.write_something_ellipsis),
     maxLength: Int = 280,
     minLines: Int = 4,
 ) = MawaruTextField(
@@ -755,7 +782,7 @@ fun SearchField(
     state: TextFieldState,
     onSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Search",
+    placeholder: String = stringResource(R.string.search),
 ) = MawaruTextField(
     state, modifier,
     placeholder = placeholder,

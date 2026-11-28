@@ -98,7 +98,7 @@ open class ContrastTest(private val scene: String, private val dark: Boolean) {
         const val MIN_RATIO = 4.5
 
         // 日本語（まわるサンズ）でも同じ画面を描いて調べる。長くなりがちな文言で崩れていないかも PNG で見る
-        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "c-buttons", "c-sliders", "c-empty", "basics", "b-colors", "b-type", "motion", "motion2", "pickers", "pickers2", "settings").map { "$it-ja" }
+        private val japaneseScenes = listOf("home", "page", "editor", "components", "components2", "c-buttons", "c-sliders", "c-empty", "basics", "b-colors", "b-type", "motion", "motion2", "pickers", "pickers2", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors", "settings").map { "$it-ja" }
         private val scenes = listOf("home", "page", "editor", "drawer", "sheet", "dialog", "menu", "snackbar", "components", "components2", "c-buttons", "c-icon-buttons", "c-switches", "c-checkboxes", "c-radio-buttons", "c-segmented", "c-chips", "c-sliders", "c-text-fields", "c-list-rows", "c-badges", "c-loading", "c-empty", "basics", "b-layers", "b-large-title", "b-tab-bar", "b-screen-sizes", "b-colors", "b-type", "b-icons", "b-shape", "motion", "motion2", "pickers", "pickers2", "picker-list", "picker-date", "picker-time", "picker-range", "forms", "forms2", "forms3", "forms4", "signup-errors", "checkout-errors", "settings")
 
         @JvmStatic
