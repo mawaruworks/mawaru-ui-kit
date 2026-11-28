@@ -109,6 +109,11 @@ class MenuSlide internal constructor() {
 @Composable
 fun rememberMenuSlide(): MenuSlide = remember { MenuSlide() }
 
+/** 押している・なぞっている行の明るさ。削除など赤い行は、グレーの代わりに薄い赤 */
+@Composable
+internal fun menuHighlight(destructive: Boolean): Color =
+    if (destructive) Mw.colors.danger.copy(alpha = 0.12f) else Mw.colors.fill
+
 /** footer の行の番号の始まり（項目の番号とぶつからないように大きく） */
 private const val FOOTER_BASE = 10_000
 
@@ -117,11 +122,11 @@ private val LocalMenuSlide = androidx.compose.runtime.staticCompositionLocalOf<M
 
 /**
  * [MawaruMenuPanel] の footer に置く自由な行を、ふつうの項目と同じ「なぞって選ぶ」に加える。
- * 指が乗ると項目と同じ明るさになり、離すと [onPick]。[n] は footer の中の順番（0 から）。
+ * 指が乗ると項目と同じ明るさ（[destructive] なら薄い赤）になり、離すと [onPick]。[n] は footer の中の順番（0 から）。
  * 触れ方は面が受け持つので、この行には clickable を付けない（読み上げ用の onClick は使う側で付ける）。面の外ではふつうのボタン
  */
 @Composable
-fun Modifier.menuFooterRow(n: Int = 0, onPick: () -> Unit): Modifier {
+fun Modifier.menuFooterRow(n: Int = 0, destructive: Boolean = false, onPick: () -> Unit): Modifier {
     val pick by rememberUpdatedState(onPick)
     // メニューの面の外に置かれたとき（単独の行）は、ふつうのボタンとして押せるように
     val slide = LocalMenuSlide.current ?: return this.clickable(role = Role.Button) { pick() }
@@ -133,7 +138,7 @@ fun Modifier.menuFooterRow(n: Int = 0, onPick: () -> Unit): Modifier {
     return this
         .onGloballyPositioned { slide.rows[index] = it }
         .clip(RoundedCornerShape(MawaruTokens.Radius.menuItem))
-        .background(if (slide.highlighted == index) Mw.colors.fill else Mw.colors.raised.copy(alpha = 0f))
+        .background(if (slide.highlighted == index) menuHighlight(destructive) else Mw.colors.raised.copy(alpha = 0f))
 }
 
 /**
@@ -381,7 +386,7 @@ private fun MenuRow(
             .fillMaxWidth()
             .onGloballyPositioned { register(it) }
             .clip(RoundedCornerShape(MawaruTokens.Radius.menuItem))
-            .background(if (highlighted) Mw.colors.fill else Mw.colors.raised.copy(alpha = 0f))
+            .background(if (highlighted) menuHighlight(item.destructive) else Mw.colors.raised.copy(alpha = 0f))
             .semantics { role = Role.Button; onClick(label = item.label) { onClick(); true } }
             .heightIn(min = MawaruTokens.Layout.menuItemHeight)
             .padding(horizontal = MawaruTokens.Space.m),
