@@ -129,6 +129,8 @@ private val AlloFamily = FontFamily(listOf(400, 500, 600, 700).map(::alloFont))
  * 和文は源柔ゴシック、英数字は Allo（丸み 100）に差し替え済み。まるは太さごとに別のファイルなので、
  * 使う Regular（400）・Medium（500）・Bold（700）だけを、JIS 第1・第2水準の漢字＋かな・記号・欧文に絞って同梱している。
  * 600 を頼んだ文字は、いちばん近い Bold で描かれる（Compose の太さの選び方）。
+ * 和文は字面の中心が行の中心と同じだと、アイコンと並べたときに下がって見える。
+ * そのためフォントの上下の高さ（hhea の ascent/descent）を 1075/320 → 1025/370 にして、字を 0.05em 上げてある。
  */
 private val MawaruSansFamily = FontFamily(
     Font(R.font.mawaru_maru_sans_regular, FontWeight.Normal),
