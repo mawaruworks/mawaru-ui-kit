@@ -31,9 +31,10 @@ import works.mawaru.uikit.theme.MawaruTokens
 /**
  * 後ろのページを奥へ下げる量（0＝そのまま、1＝いちばん奥）。
  * 全画面まで引き上げたシートが、引き上げ具合（指に追従）をここに書く。
+ * ふつうは [MawaruBackdrop] で包む。重ね描き（メニューやお知らせ）を縮めたくないアプリは、自分で作って [LocalBackdrop] で配り、ページだけに [recede] を付ける。
  */
 @Stable
-class Backdrop internal constructor() {
+class Backdrop {
     var progress by mutableFloatStateOf(0f)
 }
 
