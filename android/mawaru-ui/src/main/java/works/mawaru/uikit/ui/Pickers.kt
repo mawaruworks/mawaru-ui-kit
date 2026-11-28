@@ -1,6 +1,25 @@
 package works.mawaru.uikit.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ripple
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.coroutineScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -693,9 +712,22 @@ private const val HalfPi = (Math.PI / 2).toFloat()
 
 /* ---------- ステッパー：− 値 ＋ ---------- */
 
+/** 長押しで連続して動き始めるまで（Android の長押しと同じ 0.4 秒） */
+private const val StepperRepeatDelayMs = 400L
+
+/** 連続の間隔：はじめはゆっくり、押し続けるほど速く（iOS の UIStepper と同じ考え方） */
+private fun stepperInterval(steps: Int): Long = when {
+    steps < 5 -> 160L
+    steps < 15 -> 90L
+    else -> 45L
+}
+
 /**
  * 1ずつ増やす・減らす。− 値 ＋ を、つながったボタングループ（上部バーのボタンと同じ高さ 44）に並べ、値は真ん中。
- * 長押しで連続して動く（0.4 秒後から）。端まで来たらボタンを無効にする。押すと標準の波紋、触覚なし
+ * - 押す：離したときに1つ動く（ふつうのボタンと同じ）。指が動いたら取り消し（一覧のスクロールで値が変わらない）
+ * - 長押し：0.4 秒後から連続して動き、押し続けるほど速くなる。連続中は1つごとに軽い触覚、端に当たったら Reject の触覚で止まる
+ * - 端：その向きのボタンは淡くなって押せない（もう片方は押せる）
+ * - 値：増えると下から、減ると上から入れ替わる。幅は一番大きい値に合わせて固定（桁が増えてもボタンが動かない）
  */
 @Composable
 fun MawaruStepper(
@@ -705,60 +737,140 @@ fun MawaruStepper(
     modifier: Modifier = Modifier,
     label: String = "",
 ) {
-    val v by rememberUpdatedState(value)
+    // 連続中は再描画を待たずに次の値を出せるよう、いまの値を手元にも持つ
+    val current = remember { intArrayOf(value) }
+    current[0] = value
     val change by rememberUpdatedState(onValueChange)
+    val first by rememberUpdatedState(range.first)
+    val last by rememberUpdatedState(range.last)
+    fun step(delta: Int): StepResult {
+        val next = current[0] + delta
+        if (next < first || next > last) return StepResult.Blocked
+        current[0] = next
+        change(next)
+        return if (next == first || next == last) StepResult.ReachedEnd else StepResult.Moved
+    }
+    val digits = maxOf(range.first.toString().length, range.last.toString().length)
     // − 値 ＋ を1つのつながったボタングループに（外側だけ丸く、内側は小さく丸める）。値は真ん中の面に
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Layout.groupGap)) {
-        RepeatButton(MawaruIcons.Minus, stringResource(R.string.decrease, label).trim(), enabled = value > range.first, shape = groupIconShape(0, 3)) {
-            if (v > range.first) change(v - 1)
-        }
+        RepeatButton(MawaruIcons.Minus, stringResource(R.string.decrease, label).trim(), enabled = value > range.first, shape = groupIconShape(0, 3)) { step(-1) }
         Box(
             Modifier
                 .height(MawaruTokens.Layout.iconButton)
-                .widthIn(min = MawaruTokens.Layout.iconButton + MawaruTokens.Space.s)
+                .width(MawaruTokens.Layout.iconButton + MawaruTokens.Space.s + MawaruTokens.Space.s * (digits - 2).coerceAtLeast(0))
                 .clip(groupIconShape(1, 3))
-                .background(Mw.colors.fill)
-                .padding(horizontal = MawaruTokens.Space.s),
+                .background(Mw.colors.fill),
             contentAlignment = Alignment.Center,
         ) {
-            Text(value.toString(), style = MaterialTheme.typography.bodyLarge, color = Mw.colors.ink, textAlign = TextAlign.Center)
+            AnimatedContent(
+                targetState = value,
+                transitionSpec = {
+                    val up = targetState > initialState
+                    (slideInVertically(MawaruMotion.spatialFast()) { if (up) it else -it } + fadeIn(MawaruMotion.effectsFast())) togetherWith
+                        (slideOutVertically(MawaruMotion.spatialFast()) { if (up) -it else it } + fadeOut(MawaruMotion.effectsFast())) using
+                        SizeTransform(clip = false)
+                },
+                contentAlignment = Alignment.Center,
+                label = "stepper value",
+            ) { shown ->
+                Text(
+                    shown.toString(),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                    color = Mw.colors.ink,
+                    textAlign = TextAlign.Center,
+                )
+            }
         }
-        RepeatButton(MawaruIcons.Add, stringResource(R.string.increase, label).trim(), enabled = value < range.last, shape = groupIconShape(2, 3)) {
-            if (v < range.last) change(v + 1)
-        }
+        RepeatButton(MawaruIcons.Add, stringResource(R.string.increase, label).trim(), enabled = value < range.last, shape = groupIconShape(2, 3)) { step(+1) }
     }
 }
 
+private enum class StepResult { Moved, ReachedEnd, Blocked }
+
 @Composable
-private fun RepeatButton(icon: ImageVector, description: String, enabled: Boolean, shape: Shape, onStep: () -> Unit) {
+private fun RepeatButton(icon: ImageVector, description: String, enabled: Boolean, shape: Shape, onStep: () -> StepResult) {
     val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
     val step by rememberUpdatedState(onStep)
-    var repeated by remember { mutableStateOf(false) }
-    LaunchedEffect(pressed, enabled) {
-        if (pressed && enabled) {
-            delay(400)
-            repeated = true
-            while (true) {
-                step()
-                delay(80)
+    val isEnabled by rememberUpdatedState(enabled)
+    val haptics = LocalHapticFeedback.current
+    Box(
+        Modifier
+            .size(MawaruTokens.Layout.iconButton)
+            .clip(shape)
+            .background(Mw.colors.fill)
+            .indication(interaction, ripple())
+            .semantics {
+                role = Role.Button
+                contentDescription = description
+                if (!enabled) disabled()
+                onClick { if (isEnabled) step(); true }
             }
-        }
-    }
-    IconButton(
-        onClick = { if (repeated) repeated = false else step() },
-        enabled = enabled,
-        shape = shape,
-        interactionSource = interaction,
-        colors = IconButtonDefaults.iconButtonColors(
-            containerColor = Mw.colors.fill,
-            contentColor = Mw.colors.ink,
-            disabledContainerColor = Mw.colors.fill,
-            disabledContentColor = Mw.colors.inkFaint,
-        ),
-        modifier = Modifier.size(MawaruTokens.Layout.iconButton),
+            // 端に来てボタンが淡くなっても、押している途中の指は最後まで見届ける（鍵にしない）
+            .pointerInput(Unit) {
+                coroutineScope {
+                    val scope = this
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        if (!isEnabled) return@awaitEachGesture
+                        down.consume()
+                        val press = PressInteraction.Press(down.position)
+                        interaction.tryEmit(press)
+                        var repeating = false
+                        val repeat = scope.launch {
+                            delay(StepperRepeatDelayMs)
+                            repeating = true
+                            var n = 0
+                            while (true) {
+                                when (step()) {
+                                    StepResult.Moved -> haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                                    StepResult.ReachedEnd, StepResult.Blocked -> {
+                                        haptics.performHapticFeedback(HapticFeedbackType.Reject)
+                                        break
+                                    }
+                                }
+                                delay(stepperInterval(n++))
+                            }
+                        }
+                        var released = false
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) {
+                                    change.consume()
+                                    released = true
+                                    break
+                                }
+                                val moved = (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                                val outside = change.position.x < 0 || change.position.y < 0 ||
+                                    change.position.x > size.width || change.position.y > size.height
+                                if (repeating) {
+                                    if (outside) break
+                                    change.consume() // 連続中は一覧をスクロールさせない
+                                } else if (moved || change.isConsumed) {
+                                    break // スクロールが始まった・指がずれた → 取り消し
+                                }
+                            }
+                        } finally {
+                            repeat.cancel()
+                            if (released) {
+                                if (!repeating && isEnabled) step()
+                                interaction.tryEmit(PressInteraction.Release(press))
+                            } else {
+                                interaction.tryEmit(PressInteraction.Cancel(press))
+                            }
+                        }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = description, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (enabled) Mw.colors.ink else Mw.colors.inkFaint,
+            modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon),
+        )
     }
 }
 
