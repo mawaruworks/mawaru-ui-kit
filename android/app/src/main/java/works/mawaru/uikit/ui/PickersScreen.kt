@@ -126,8 +126,8 @@ fun PickersScreen(onBack: () -> Unit, startAtEnd: Boolean = false, initialSheet:
 
             // ---------- ステッパー ----------
             item { SectionLabel(stringResource(R.string.stepper)) }
-            item { PlainRow(stringResource(R.string.guests), trailing = { MawaruStepper(guests, { guests = it }, 1..12, label = stringResource(R.string.guests_label)) }, shape = groupShape(0, 2), onClick = {}) }
-            item { GapItem { PlainRow(stringResource(R.string.rooms), trailing = { MawaruStepper(rooms, { rooms = it }, 1..5, label = stringResource(R.string.rooms_label)) }, shape = groupShape(1, 2), onClick = {}) } }
+            item { PlainRow(stringResource(R.string.guests), trailing = { MawaruStepper(guests, { guests = it }, 1..12, label = stringResource(R.string.guests_label)) }, shape = groupShape(0, 2), onClick = null) }
+            item { GapItem { PlainRow(stringResource(R.string.rooms), trailing = { MawaruStepper(rooms, { rooms = it }, 1..5, label = stringResource(R.string.rooms_label)) }, shape = groupShape(1, 2), onClick = null) } }
             item { SectionFooter(stringResource(R.string.stepper_footer)) }
         }
     }
