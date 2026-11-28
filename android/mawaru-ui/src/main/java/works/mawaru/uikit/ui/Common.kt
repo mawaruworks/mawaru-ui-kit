@@ -24,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
@@ -147,6 +149,10 @@ fun PlainRow(
     trailing: (@Composable () -> Unit)? = null,
     selected: Boolean = false,
     shape: Shape? = null,
+    /** false のとき薄く描き、押しても何もしない（準備中の項目など） */
+    enabled: Boolean = true,
+    /** true で見出しを赤く（削除・ログアウトなど、取り返しのつかない操作の行だけ） */
+    destructive: Boolean = false,
     onClick: () -> Unit,
 ) {
     val bg = when {
@@ -160,7 +166,8 @@ fun PlainRow(
             .padding(horizontal = MawaruTokens.Space.l)
             .clip(shape ?: RoundedCornerShape(MawaruTokens.Radius.row))
             .background(bg)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1f else DisabledAlpha)
             .heightIn(min = if (supporting != null) MawaruTokens.Layout.rowHeightTwoLine else MawaruTokens.Layout.rowHeight)
             .padding(horizontal = MawaruTokens.Space.l, vertical = MawaruTokens.Space.s + MawaruTokens.Space.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -168,7 +175,7 @@ fun PlainRow(
     ) {
         if (leading != null) leading()
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = Mw.colors.ink)
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (destructive) Mw.colors.danger else Mw.colors.ink)
             if (supporting != null) {
                 Text(supporting, style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub)
             }
@@ -176,6 +183,9 @@ fun PlainRow(
         if (trailing != null) trailing()
     }
 }
+
+/** 押せない行の薄さ（Material 3 の無効な部品と同じ 38%） */
+private const val DisabledAlpha = 0.38f
 
 /* ---------- 一覧の行の部品（Pixel の設定アプリ＋iOS の「値と ›」） ---------- */
 
@@ -212,8 +222,8 @@ fun SectionFooter(text: String) {
 
 /** 行の左のアイコン（設定アプリと同じく、線のアイコンをそのまま 24 で） */
 @Composable
-fun RowIcon(icon: ImageVector) {
-    Icon(icon, contentDescription = null, tint = Mw.colors.ink, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+fun RowIcon(icon: ImageVector, tint: Color = Mw.colors.ink) {
+    Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
 }
 
 /** 行の右：今の値と ›（iOS の設定と同じ。押すと次の画面かシートで選び直す） */
