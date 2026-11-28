@@ -54,12 +54,12 @@ jobs:
             android/app/build/contrast/
             android/app/build/reports/tests/
           if-no-files-found: ignore
-      # TEMP（マージ前に消す）：画面の大きさごとの PNG を縮小してログに出す
+      # TEMP（マージ前に消す）：ブックのダイアログの PNG をログに出す
       - name: Print size screenshots
         if: always() && github.event_name == 'pull_request'
         run: |
           cd app/build/contrast || exit 0
-          for f in tablet-*-dark.png fold-*-dark.png landscape-*-dark.png flipcover-*-dark.png tabletop-*-dark.png book-*-dark.png ng-*.png tablet-b-screen-sizes-light.png; do
+          for f in book-dialog-dark.png fold-dialog-dark.png ng-*.png; do
             [ -f "$f" ] || continue
             echo "IMGBEGIN $f"; base64 -w0 "$f"; echo; echo "IMGEND"
           done
