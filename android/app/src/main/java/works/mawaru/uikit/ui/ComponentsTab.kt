@@ -7,6 +7,6 @@ import androidx.compose.runtime.Composable
  * Pickers と Forms は専用のページ（PickersScreen.kt・FormsScreen.kt）に進む。
  */
 @Composable
-fun ComponentsTab(onOpen: (String) -> Unit, startAtEnd: Boolean = false) {
-    CatalogList(ComponentGroups, onOpen, startAtEnd)
+fun ComponentsTab(onOpen: (String) -> Unit, startAtEnd: Boolean = false, selectedKey: String? = null) {
+    CatalogList(ComponentGroups, onOpen, startAtEnd, selectedKey)
 }

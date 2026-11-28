@@ -33,6 +33,7 @@ import works.mawaru.uikit.containers.MawaruCheckbox
 import works.mawaru.uikit.containers.MawaruRadio
 import works.mawaru.uikit.containers.MawaruSwitch
 import works.mawaru.uikit.theme.MawaruIcons
+import works.mawaru.uikit.containers.LocalPaneRoot
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 import works.mawaru.uikit.R
@@ -50,6 +51,8 @@ val CatalogTabs: List<DockTab>
 /** 上部バーのアイコン：設定アプリの戻るボタンと同じ、地の上の灰色の丸（40dp） */
 @Composable
 fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClick: () -> Unit) {
+    // 2枚並べの右側のいちばん根のページでは「戻る」を出さない（一覧が左に見えているため。containers/Panes.kt）
+    if (icon == MawaruIcons.ArrowBack && LocalPaneRoot.current) return
     IconButton(
         onClick = onClick,
         shape = shape,

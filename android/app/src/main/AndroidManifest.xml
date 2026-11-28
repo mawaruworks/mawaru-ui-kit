@@ -8,7 +8,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Mawaru">
         <!-- configChanges：折りたたみの開閉・回転・画面分割・窓の大きさの変更で Activity を作り直さない。
-             作り直すと一瞬ちらつき、開いているシートや書きかけが閉じてしまうため。並べ方は Compose が窓の大きさから決め直す（spec 4） -->
+             作り直すと一瞬ちらつき、開いているシートや書きかけが閉じてしまうため。並べ方は Compose が窓の大きさから決め直す（spec 8） -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

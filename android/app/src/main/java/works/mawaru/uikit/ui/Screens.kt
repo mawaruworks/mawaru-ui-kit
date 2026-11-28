@@ -73,10 +73,23 @@ fun PageScreen(onBack: () -> Unit) {
 
 /* ---------- 全画面シート ---------- */
 
+/**
+ * 書きかけの中身。画面の外（MainActivity）で持つと、折りたたみを開いて全画面シートが中央のフォームシートに
+ * 変わっても（またはその逆でも）、書きかけが消えない（spec 8）
+ */
+class EditorDraft {
+    val title = mutableStateOf("")
+    val body = mutableStateOf("")
+    fun clear() {
+        title.value = ""
+        body.value = ""
+    }
+}
+
 @Composable
-fun EditorScreen(onClose: () -> Unit) {
-    var title by remember { mutableStateOf("") }
-    var body by remember { mutableStateOf("") }
+fun EditorScreen(onClose: () -> Unit, draft: EditorDraft = remember { EditorDraft() }) {
+    var title by draft.title
+    var body by draft.body
     var confirmDiscard by remember { mutableStateOf(false) }
     val dirty = title.isNotEmpty() || body.isNotEmpty()
     val requestClose: () -> Unit = {

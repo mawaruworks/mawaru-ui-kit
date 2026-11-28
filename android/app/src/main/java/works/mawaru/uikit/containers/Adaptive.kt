@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.map
 import works.mawaru.uikit.theme.MawaruTokens
 
 /*
- * 画面の大きさと折れ方（spec 4「画面サイズへの対応」）。
+ * 画面の大きさと折れ方（spec 8「画面の大きさへの対応」）。
  *
  * 骨組みは「端末の種類」ではなく「今のウィンドウの幅と高さ」と「折れ方」で決める。
  * 画面分割・デスクトップ表示・iPad の Stage Manager のように窓の大きさが途中で変わっても、同じ規則で決まる。

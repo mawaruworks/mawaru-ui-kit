@@ -56,6 +56,8 @@ import works.mawaru.uikit.ui.BasicsTab
 import works.mawaru.uikit.ui.MotionTab
 import works.mawaru.uikit.ui.EditorScreen
 import works.mawaru.uikit.ui.HomeScreen
+import works.mawaru.uikit.ui.DetailPane
+import works.mawaru.uikit.containers.LocalPaneRoot
 import works.mawaru.uikit.ui.PageScreen
 import works.mawaru.uikit.ui.DatePickerSheet
 import works.mawaru.uikit.ui.DateRangePickerSheet
@@ -122,6 +124,14 @@ open class ContrastTest(private val scene: String, private val dark: Boolean) {
         if (s.startsWith("b-")) { BasicsPage(s.removePrefix("b-"), onBack = {}); return }
         when (s) {
             "home" -> HomeScreen(onOpenPage = {}, onOpenEditor = {})
+            // 2枚並べ（幅 720 以上）：左に Components の一覧、右に Buttons のページ
+            "split" -> HomeScreen(
+                onOpenPage = {},
+                onOpenEditor = {},
+                detail = DetailPane(root = "component/buttons", onTab = {}) {
+                    CompositionLocalProvider(LocalPaneRoot provides true) { ComponentPage("buttons", onBack = {}) }
+                },
+            )
             "page" -> PageScreen(onBack = {})
             "editor" -> EditorScreen(onClose = {})
             // 押し出された側は沈んでいて読む対象ではないので、文字のない面にする

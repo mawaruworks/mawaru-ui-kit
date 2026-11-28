@@ -69,6 +69,7 @@ import works.mawaru.uikit.containers.PlatformTransitions
 import works.mawaru.uikit.containers.LocalMawaruWindow
 import works.mawaru.uikit.containers.MawaruNavScaffold
 import works.mawaru.uikit.containers.NavKind
+import works.mawaru.uikit.containers.MawaruTwoPane
 import works.mawaru.uikit.containers.rememberSheetNav
 import works.mawaru.uikit.containers.sheetBottomPadding
 import works.mawaru.uikit.theme.MawaruIcons
@@ -110,6 +111,25 @@ private sealed interface ExportPage {
     data class Quality(val format: String) : ExportPage
 }
 
+/**
+ * 2枚並べ（幅 720 以上）の右側。[root] は右に出しているページの根（一覧の行に印を付ける）、
+ * [onTab] はタブを開いたとき（右側をそのタブの最初の行にするため）、[content] は右側の中身。
+ */
+class DetailPane(
+    val root: String?,
+    val onTab: (Int) -> Unit,
+    val content: @Composable () -> Unit,
+)
+
+/** 右側の根の行き先から、一覧で印を付ける行の key を出す */
+private fun rowKeyOf(route: String?): String? = when {
+    route == null -> null
+    route.startsWith("component/") -> route.removePrefix("component/")
+    route.startsWith("basics/") -> route.removePrefix("basics/")
+    route == "signup" || route == "checkout" -> "forms"
+    else -> route
+}
+
 @Composable
 fun HomeScreen(
     onOpenPage: () -> Unit,
@@ -120,6 +140,7 @@ fun HomeScreen(
     onOpenBasics: (String) -> Unit = {},
     useAllo: Boolean = false,
     onToggleFont: () -> Unit = {},
+    detail: DetailPane? = null,
 ) {
     val scope = rememberCoroutineScope()
     // 触覚：Android 標準の種類だけを使う。削除の「結果が出た瞬間」に軽く1回（spec 7）
@@ -173,7 +194,7 @@ fun HomeScreen(
     // 検索中の戻る操作は、検索をやめて元の上部バーに戻す（アプリは閉じない）
     BackHandler(enabled = searching) { closeSearch() }
 
-    // 窓の幅で、ナビは下のドック → 左のレール → 左のサイドバーに変わる（containers/Navigation.kt、spec 4）
+    // 窓の幅で、ナビは下のドック → 左のレール → 左のサイドバーに変わる（containers/Navigation.kt、spec 8）
     val win = LocalMawaruWindow.current
     MawaruNavScaffold(
         tabs = CatalogTabs,
@@ -184,6 +205,11 @@ fun HomeScreen(
         drawer = { inSidebar -> DrawerContent(inSidebar = inSidebar, onPick = { drawerOpen = false }) },
         sidebarTitle = "MAWARU UI Kit",
     ) { dock ->
+      // 2枚並べ：タブを開いたら右側をそのタブの最初の行にする（右側に出すものがあるときだけ2枚にする）
+      val twoPane = detail != null
+      LaunchedEffect(tab, twoPane) { detail?.onTab?.invoke(tab) }
+      val selectedKey = rowKeyOf(detail?.root)
+      val listPane: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize()) {
             MawaruFrame(
                 topBar = {
@@ -260,13 +286,13 @@ fun HomeScreen(
                             label = "tab",
                         ) { t ->
                             when (t) {
-                                0 -> ComponentsTab(onOpen = openComponent)
+                                0 -> ComponentsTab(onOpen = openComponent, selectedKey = selectedKey)
                                 1 -> ContainersTab(
                                     rowMenuOpen = rowMenu,
                                     onRowMenuDismiss = { rowMenu = false },
                                     onPick = openContainer,
                                 )
-                                2 -> BasicsTab(onOpen = onOpenBasics)
+                                2 -> BasicsTab(onOpen = onOpenBasics, selectedKey = selectedKey)
                                 else -> MotionTab(onOpenPage = onOpenPage, onOpenSteps = { sheetOpen = true })
                             }
                         }
@@ -283,6 +309,12 @@ fun HomeScreen(
                     .widthIn(max = MawaruTokens.Layout.undoMaxWidth),
             )
         }
+      }
+      if (detail?.root != null) {
+          MawaruTwoPane(list = listPane, detail = detail.content)
+      } else {
+          listPane()
+      }
     }
 
     if (detentSheetOpen) {
