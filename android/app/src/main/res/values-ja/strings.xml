@@ -543,7 +543,7 @@
     <string name="archive">アーカイブ</string>
     <string name="archived">アーカイブしました</string>
     <string name="swipe_reset">元に戻す</string>
-    <string name="swipe_footer">左へずらすと削除、右へずらすとアーカイブ。3分の1を越えると軽い手応えがあり、削除は赤に変わって、操作名が行に付いてきます。そこで離すと実行、戻せば取り消しです。素早くはじいても実行されます。下のバーから元に戻せます。</string>
+    <string name="swipe_footer">少し左へずらすとピンと削除の丸が出るので、押して選びます。行を押すと閉じます。左へ奥まで引くと削除、右へ引くとアーカイブ。境目を越えると軽い手応えがあり丸が塗られるので、そこで離すと実行です。下のバーから元に戻せます。</string>
     <string name="avatars">アイコン丸</string>
     <string name="avatars_row">丸に頭文字か写真</string>
     <string name="avatars_sizes">大きさ</string>
@@ -562,4 +562,6 @@
     </string-array>
     <string name="skeleton_sample">文字や写真が届くまで形が場所を取っておくので、ページががたつきません。</string>
     <string name="avatars_unknown">まだ登録していない人</string>
+    <string name="swipe_pin">ピン</string>
+    <string name="swipe_pinned">ピンしました</string>
 </resources>

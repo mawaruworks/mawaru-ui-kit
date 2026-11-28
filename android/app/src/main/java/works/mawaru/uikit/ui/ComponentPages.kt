@@ -614,6 +614,7 @@ private fun SwipeRowsDemo(undoable: (String, () -> Unit) -> Unit) {
                     modifier = gutter,
                     endAction = SwipeAction(stringResource(R.string.delete), MawaruIcons.Trash, destructive = true) { remove(R.string.deleted) },
                     startAction = SwipeAction(stringResource(R.string.archive), MawaruIcons.Archive) { remove(R.string.archived) },
+                    moreActions = listOf(SwipeAction(stringResource(R.string.swipe_pin), MawaruIcons.Pin) { undoable(res.getString(R.string.swipe_pinned)) {} }),
                 ) {
                     PlainRow(People[i], supporting = previews[i], leading = { MawaruAvatar(People[i]) }, shape = shape, inset = false, onClick = {})
                 }
