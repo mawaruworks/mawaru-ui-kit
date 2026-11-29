@@ -32,6 +32,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -58,9 +63,10 @@ data class FloatingDockAction(
  * iOS 26 の浮かぶタブバー（右に離れた検索の丸）を見比べて決めた（spec/README.md の「5.1 浮かぶドック」）。
  *
  * 見た目（寸法は tokens.json の layout.floatingDock*）
- *   - 画面の下中央に浮かぶカプセル。高さ 64、左右の内側 8、タブ 1 つの幅 48（動画は約 46）。面は fill、影なし
+ *   - 画面の下中央に浮かぶカプセル。高さ 64、左右の内側 8、タブ 1 つの幅 48（動画は約 46）。面は fill
+ *   - 影はカプセルと操作ボタンで同じ、大きく薄い影（メニュー・FAB メニューと同じ値）。ドック全体を「浮いた1つのもの」に見せる
  *   - 選んでいるタブには直径 40 の丸い印（ink の塗り）。その上のアイコンは panel 色に反転。ほかのアイコンは inkSub
- *   - 名前は出さない。[action] を渡すと、カプセルの右に 8 空けて 56 の丸いボタン（card 色＋FAB 標準の影）
+ *   - 名前は出さない。[action] を渡すと、カプセルの右に 8 空けて 56 の丸いボタン（card 色）
  * 動き
  *   - 指が触れると、そのタブに直径 40 の丸い波紋（Android 標準）。離すと印が新しいタブへ滑る（spatialFast のバネ。動画は約 170ms で減速）
  *   - アイコンの色は印の位置から決める（印が重なったぶんだけ反転する）ので、印より先に色だけ変わることはない
@@ -84,6 +90,8 @@ fun MawaruFloatingDock(
     val c = Mw.colors
     val item = L.floatingDockItem
     val dot = L.floatingDockIndicator
+    // カプセルとボタンで共通の影（Kinari 2026-11-29：影はそろえる）
+    val shadow = Shadow(radius = 24.dp, color = Color.Black, offset = DpOffset(0.dp, 6.dp), alpha = if (c.raised.luminance() < 0.5f) 0.45f else 0.12f)
     val indicatorX by animateDpAsState(
         targetValue = item * selected + (item - dot) / 2,
         animationSpec = MawaruMotion.spatialFast(),
@@ -98,6 +106,7 @@ fun MawaruFloatingDock(
         Box(
             Modifier
                 .height(L.floatingDockHeight)
+                .dropShadow(CircleShape, shadow)
                 .clip(CircleShape)
                 .background(c.fill)
                 .padding(horizontal = L.floatingDockPadding),
@@ -129,9 +138,9 @@ fun MawaruFloatingDock(
         // 右に離した操作ボタン。消えるときは幅ごと縮むので、カプセルは中央へ寄り直す
         AnimatedVisibility(
             visible = action != null,
-            enter = expandHorizontally(MawaruMotion.spatial(), expandFrom = Alignment.Start) +
+            enter = expandHorizontally(MawaruMotion.spatial(), expandFrom = Alignment.Start, clip = false) +
                 scaleIn(MawaruMotion.spatial(), initialScale = 0.6f) + fadeIn(MawaruMotion.effectsFast()),
-            exit = shrinkHorizontally(MawaruMotion.spatialFast(), shrinkTowards = Alignment.Start) +
+            exit = shrinkHorizontally(MawaruMotion.spatialFast(), shrinkTowards = Alignment.Start, clip = false) +
                 scaleOut(MawaruMotion.spatialFast(), targetScale = 0.6f) + fadeOut(MawaruMotion.effectsFast()),
             label = "floatingDockAction",
         ) {
@@ -144,11 +153,15 @@ fun MawaruFloatingDock(
                 MawaruTooltip(a.label) {
                     FloatingActionButton(
                         onClick = a.onClick,
-                        modifier = Modifier.size(L.floatingDockAction).semantics { contentDescription = a.label },
+                        modifier = Modifier
+                            .size(L.floatingDockAction)
+                            .dropShadow(CircleShape, shadow)
+                            .semantics { contentDescription = a.label },
                         shape = CircleShape,
                         containerColor = c.card,
                         contentColor = c.ink,
-                        elevation = FloatingActionButtonDefaults.elevation(),
+                        // 影はカプセルと同じ dropShadow で付けるので、FAB 自身の影は消す
+                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
                     ) {
                         Icon(a.icon, contentDescription = null, modifier = Modifier.size(L.iconButtonIcon))
                     }
