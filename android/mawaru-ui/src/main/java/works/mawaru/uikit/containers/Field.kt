@@ -271,14 +271,14 @@ internal fun FieldSurface(
     val borderColor = when {
         isError -> c.danger
         focused -> c.ink
-        else -> c.card
+        else -> c.field
     }
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = MawaruTokens.Layout.fieldHeight)
             .clip(shape)
-            .background(c.card)
+            .background(c.field)
             .border(MawaruTokens.Layout.fieldBorder, borderColor, shape)
             .padding(start = if (leading != null) MawaruTokens.Space.m else MawaruTokens.Space.l, end = MawaruTokens.Space.xs),
         verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
@@ -312,7 +312,7 @@ internal fun FieldSurface(
                         .background(c.inkFaint),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(MawaruIcons.Close, contentDescription = stringResource(R.string.clear), tint = c.card, modifier = Modifier.size(MawaruTokens.Space.m + MawaruTokens.Space.xs))
+                    Icon(MawaruIcons.Close, contentDescription = stringResource(R.string.clear), tint = c.field, modifier = Modifier.size(MawaruTokens.Space.m + MawaruTokens.Space.xs))
                 }
             }
         }

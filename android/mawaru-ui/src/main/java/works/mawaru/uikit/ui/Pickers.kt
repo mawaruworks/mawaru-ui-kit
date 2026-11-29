@@ -255,7 +255,7 @@ fun SelectField(
                     .fillMaxWidth()
                     .heightIn(min = MawaruTokens.Layout.fieldHeight)
                     .clip(RoundedCornerShape(MawaruTokens.Radius.field))
-                    .background(c.card)
+                    .background(c.field)
                     .clickable(role = Role.DropdownList, onClickLabel = label) { open = true }
                     .padding(start = MawaruTokens.Space.l, end = MawaruTokens.Space.l),
                 verticalAlignment = Alignment.CenterVertically,
