@@ -47,6 +47,9 @@ ios/                 SwiftUI 版（準備中）
 ### 動き
 Material 3 Expressive のバネ。spatial（位置・大きさ、減衰 0.9）／effects（色・透明度、減衰 1.0）。速さは fast / default / slow の3段階。出るときは default、閉じるときは fast。
 
+### 文字
+- 日本語はまわるサンズ（まる）、英語は Allo。字の上下の位置はフォント側でそろえ、行の高さの配り方は Material 3 標準の Center＋Trim.None（2026-11-29。Compose の既定の Proportional だと日本語が 1px ほど下がって見えた）。詳しくは spec 5.8
+
 ## 残っている課題
 - Android：検索の「その場で変形」はまだ自前のアニメーション。Material 3 の SearchBar（標準の展開・予測型戻る付き）に置き換えるか検討
 - 状態の札（発生元の近くに出る通知）は独自実装なので一旦なし（2026-11-27）。必要になったら標準の Snackbar で考える

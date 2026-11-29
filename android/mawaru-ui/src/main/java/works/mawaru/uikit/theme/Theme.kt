@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import works.mawaru.ui.R
 import androidx.compose.ui.unit.sp
 import works.mawaru.uikit.theme.MawaruTokens.Spring as S
@@ -144,10 +145,23 @@ object MawaruFonts {
     val sans: FontFamily get() = MawaruSansFamily
     val allo: FontFamily get() = AlloFamily
     const val sansFeatures = "palt"
+
+    /**
+     * 行の高さの配り方。キットの文字はすべてこれ（Material 3 標準と同じ）。
+     * 自前の TextStyle を組むときも lineHeight を付けるなら必ずこれを一緒に渡す。
+     * 付けないと Compose の既定（Proportional）になり、行を高くした分がフォントの上下の比率
+     * （まわるサンズは 上 77%：下 23%）で配られて、字が行の真ん中より 1〜2px 下に寄る。
+     */
+    val lineHeightStyle: LineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+    /** まわるサンズで文字の決まりを1つ作る（palt と行の高さの配り方込み）。Typography を通さない画面用 */
+    fun sansStyle(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: FontWeight = FontWeight.Normal): TextStyle =
+        TextStyle(fontSize = size, lineHeight = line, fontWeight = weight, letterSpacing = 0.sp, fontFamily = sans, fontFeatureSettings = sansFeatures, lineHeightStyle = lineHeightStyle)
 }
 
+// 増えた行の高さは上下に半分ずつ（MawaruFonts.lineHeightStyle）。字が行の真ん中に来る
 private fun baseStyle(size: androidx.compose.ui.unit.TextUnit, line: androidx.compose.ui.unit.TextUnit, weight: Int, family: FontFamily, features: String?) =
-    TextStyle(fontSize = size, lineHeight = line, fontWeight = FontWeight(weight), letterSpacing = 0.sp, fontFamily = family, fontFeatureSettings = features)
+    TextStyle(fontSize = size, lineHeight = line, fontWeight = FontWeight(weight), letterSpacing = 0.sp, fontFamily = family, fontFeatureSettings = features, lineHeightStyle = MawaruFonts.lineHeightStyle)
 
 // まわるサンズはかなと約物の詰め（palt）を効かせて使う前提で字間を決めてある
 private fun mawaruTypography(family: FontFamily, features: String? = null) = with(MawaruTokens.Type) {
