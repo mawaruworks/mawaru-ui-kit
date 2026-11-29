@@ -33,6 +33,7 @@ dependencies { implementation(project(":mawaru-ui")) }
 ```
 - ルートの `build.gradle.kts` に `id("com.android.library") version "…" apply false` が要ります。AGP 9（Kotlin 内蔵）でも AGP 8 でも動きます
 - 色を差し替えるときは `MawaruTheme(customize = { copy(accent = 利用者の色) })`
+- 文字は `MaterialTheme.typography` から `.copy()` して使う。自前の TextStyle を組むなら `MawaruFonts.sansStyle(…)` か、lineHeight と一緒に `lineHeightStyle = MawaruFonts.lineHeightStyle` を渡す（付けないと日本語が 1px ほど下がって見える。詳しくは spec 5.8）
 - キットを直したら、使う側は submodule を進めるだけ（Dependabot に任せられる）
 
 ルールは [../spec/README.md](../spec/README.md)。
