@@ -593,10 +593,10 @@ fun OneTimeCodeField(
                                     .weight(1f)
                                     .heightIn(min = MawaruTokens.Layout.fieldHeight + MawaruTokens.Space.xs)
                                     .clip(shape)
-                                    .background(c.card)
+                                    .background(c.field)
                                     .border(
                                         MawaruTokens.Layout.fieldBorder,
-                                        when { error != null -> c.danger; current -> c.ink; else -> c.card },
+                                        when { error != null -> c.danger; current -> c.ink; else -> c.field },
                                         shape,
                                     ),
                                 contentAlignment = Alignment.Center,
