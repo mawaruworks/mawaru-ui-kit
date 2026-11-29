@@ -46,6 +46,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -90,6 +91,8 @@ private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 /**
  * 下部のタブ：Claude の Android アプリ（動画の分析）と同じ見た目と動き。
+ * [originColor] は、なぞっているあいだ押し始めたタブに残る薄い残像の色（null なら印と同じ fill）。
+ * 印をアプリの色にしたときも、残像だけは元のグレーにしたい、という使い方のため。
  *
  * 見た目（寸法は tokens.json の layout）
  *   - タブの中心は、バーの幅をタブの数 + 1 に等分した境目（4 つなら 1/5・2/5・3/5・4/5）。動画の 412dp 幅では 82dp 間隔
@@ -112,7 +115,8 @@ fun MawaruDock(
     tabs: List<DockTab>,
     selected: Int,
     onSelect: (Int) -> Unit,
-) = MawaruTabStrip(tabs, selected, onSelect, vertical = false)
+    originColor: Color? = null,
+) = MawaruTabStrip(tabs, selected, onSelect, vertical = false, originColor = originColor)
 
 /**
  * ドックとレールで共通のタブの列。[vertical] = true でレール（縦に並べ、縦になぞって選ぶ。名前の札は指の右に出す）。
@@ -124,6 +128,7 @@ internal fun MawaruTabStrip(
     selected: Int,
     onSelect: (Int) -> Unit,
     vertical: Boolean,
+    originColor: Color? = null,
 ) {
     val L = MawaruTokens.Layout
     val density = LocalDensity.current
@@ -279,7 +284,7 @@ internal fun MawaruTabStrip(
                 Modifier
                     .offset { IntOffset.along(center(origin) - half, padPx) }
                     .size(L.dockIndicatorWidth, L.dockIndicatorHeight)
-                    .background(pill.copy(alpha = 0.45f), CircleShape),
+                    .background((originColor ?: pill).copy(alpha = 0.45f), CircleShape),
             )
         }
         // 伸びる印
