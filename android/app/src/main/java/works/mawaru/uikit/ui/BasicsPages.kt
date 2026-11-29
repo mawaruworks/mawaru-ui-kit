@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,12 +47,16 @@ import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.R
 import works.mawaru.uikit.containers.DockTab
 import works.mawaru.uikit.containers.MawaruDock
+import works.mawaru.uikit.containers.FloatingDockAction
+import works.mawaru.uikit.containers.MawaruFloatingDock
+import works.mawaru.uikit.containers.MawaruFloatingDockDefaults
 import works.mawaru.uikit.containers.MawaruFrame
 import works.mawaru.uikit.containers.LocalMawaruWindow
 import works.mawaru.uikit.containers.NavKind
 import works.mawaru.uikit.containers.Posture
 import works.mawaru.uikit.containers.WidthClass
 import works.mawaru.uikit.theme.MawaruIcons
+import works.mawaru.uikit.theme.MawaruMotion
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
@@ -76,6 +81,7 @@ fun BasicsPage(key: String, onBack: () -> Unit) {
     when (key) {
         "large-title" -> LargeTitlePage(title, back)
         "tab-bar" -> TabBarPage(title, back)
+        "floating-dock" -> FloatingDockPage(title, back)
         else -> MawaruFrame(title = title, topBar = back) {
             BasicsColumn {
                 when (key) {
@@ -258,6 +264,55 @@ private fun TabBarPage(title: String, back: @Composable androidx.compose.foundat
             Intro(stringResource(R.string.tab_bar_intro))
             SectionLabel(stringResource(R.string.tab_bar_selected, tabs[tab].label))
             Rules(listOf(stringResource(R.string.tab_bar_rule1), stringResource(R.string.tab_bar_rule2), stringResource(R.string.tab_bar_rule3)))
+        }
+    }
+}
+
+/**
+ * 浮かぶドックの見本：アイコンだけの浮かぶカプセルと、右に離した操作ボタン（spec 5.1）。
+ * 「聴く」のタブはそれ自体が操作なので、丸いボタンを隠す（Now Playing の録画と同じ）。中身はタブごとにフェードで替わる。
+ */
+@Composable
+private fun FloatingDockPage(title: String, back: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    var tab by rememberSaveable { mutableIntStateOf(2) }
+    val tabs = listOf(
+        DockTab(stringResource(R.string.tab_listen), MawaruIcons.Waveform, MawaruIcons.Waveform),
+        DockTab(stringResource(R.string.tab_history), MawaruIcons.History, MawaruIcons.History),
+        DockTab(stringResource(R.string.tab_saved), MawaruIcons.Heart, MawaruIcons.Heart),
+    )
+    val identify = stringResource(R.string.action_identify)
+    MawaruFrame(
+        title = title,
+        topBar = back,
+        floatingDock = {
+            MawaruFloatingDock(
+                tabs = tabs,
+                selected = tab,
+                onSelect = { tab = it },
+                action = if (tab == 0) null else FloatingDockAction(identify, MawaruIcons.Music) { tab = 0 },
+            )
+        },
+    ) {
+        androidx.compose.animation.Crossfade(targetState = tab, animationSpec = MawaruMotion.effectsFast(), label = "floatingDockContent") { t ->
+            BasicsColumn {
+                Intro(stringResource(R.string.floating_dock_intro))
+                SectionLabel(stringResource(R.string.tab_bar_selected, tabs[t].label))
+                if (t == 0) {
+                    Rules(listOf(stringResource(R.string.floating_dock_listen_hint)))
+                }
+                SectionLabel(stringResource(R.string.floating_dock_when))
+                Rules(listOf(stringResource(R.string.floating_dock_use1), stringResource(R.string.floating_dock_use2), stringResource(R.string.floating_dock_use3)))
+                SectionLabel(stringResource(R.string.floating_dock_rules))
+                Rules(listOf(stringResource(R.string.floating_dock_rule1), stringResource(R.string.floating_dock_rule2), stringResource(R.string.floating_dock_rule3), stringResource(R.string.floating_dock_rule4)))
+                Spacer(Modifier.height(MawaruTokens.Space.l))
+                // 中身がドックの後ろを通っていくのを見せるための行
+                repeat(8) { i ->
+                    Gapped(i > 0) {
+                        PlainRow(stringResource(R.string.row_n, i + 1), shape = groupShape(i, 8), onClick = {})
+                    }
+                }
+                Spacer(Modifier.navigationBarsPadding().height(MawaruFloatingDockDefaults.contentBottom))
+            }
         }
     }
 }

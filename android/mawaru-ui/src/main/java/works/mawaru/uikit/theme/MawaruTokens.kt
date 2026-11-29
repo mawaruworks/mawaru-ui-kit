@@ -150,6 +150,13 @@ object MawaruTokens {
         val tabHeight = 48.dp
         val tabIndicator = 3.dp
         val fabMenuItem = 56.dp
+        val floatingDockHeight = 64.dp
+        val floatingDockItem = 48.dp
+        val floatingDockIndicator = 40.dp
+        val floatingDockPadding = 8.dp
+        val floatingDockGap = 8.dp
+        val floatingDockAction = 56.dp
+        val floatingDockMargin = 16.dp
         val railWidth = 96.dp
         val railItemPitch = 64.dp
         val sidebarWidth = 280.dp

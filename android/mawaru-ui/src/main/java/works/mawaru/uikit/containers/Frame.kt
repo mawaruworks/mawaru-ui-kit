@@ -40,6 +40,7 @@ import works.mawaru.uikit.theme.Mw
  * 面の2層構造。
  *   frame（薄いグレー）… ステータスバーと上部バー
  *   panel（白・上角丸）… 中身。下部ドックもパネルの中に置く
+ * [floatingDock] を渡すと、中身の上に重ねて下中央に浮かべる（[MawaruFloatingDock]）。bottomDock とはどちらか一方
  *
  * [title] を渡すと、上部バーは Pixel の設定アプリと同じ「縮む見出し」になる（Material 3 の大きい上部バーと同じ動き）：
  *   - いちばん上では、左上のアイコンの段の下に大きいタイトル
@@ -55,6 +56,7 @@ fun MawaruFrame(
     modifier: Modifier = Modifier,
     title: String? = null,
     bottomDock: (@Composable () -> Unit)? = null,
+    floatingDock: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val L = MawaruTokens.Layout
@@ -154,6 +156,15 @@ fun MawaruFrame(
         ) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Column(Modifier.fillMaxSize(), content = content)
+                if (floatingDock != null) {
+                    // 浮かぶドック：中身の上に重ねて、下中央（ナビゲーションバーの上 16）に浮かべる
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                            .padding(bottom = L.floatingDockMargin),
+                    ) { floatingDock() }
+                }
             }
             if (bottomDock != null) {
                 Box(Modifier.navigationBarsPadding()) { bottomDock() }
