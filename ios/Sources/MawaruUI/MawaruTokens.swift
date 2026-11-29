@@ -54,6 +54,11 @@ public enum MawaruTokens {
         public static let effectsDefault = Animation.spring(response: 0.157, dampingFraction: 1)
         public static let effectsSlow = Animation.spring(response: 0.222, dampingFraction: 1)
     }
+    /// 影の層。SwiftUI の .shadow(radius:) は CSS のぼかしの半分なので blur / 2 にしてある
+    public enum Shadow {
+        public static let float: [(y: CGFloat, radius: CGFloat, light: Double, dark: Double)] = [(1, 1.5, 0.08, 0.4), (6, 10, 0.1, 0.45)]
+        public static let overlay: [(y: CGFloat, radius: CGFloat, light: Double, dark: Double)] = [(2, 3, 0.05, 0.35), (12, 18, 0.14, 0.55)]
+    }
 }
 
 extension SwiftUI.Color {
