@@ -34,6 +34,8 @@ const rules = [
   ["inkSub", "panel", 3], // 空の状態の大きいアイコン
   ["ink", "track", 4.5], // 行のスワイプの、境目の手前の操作名（灰色の面に文字色）
   ["panel", "danger", 4.5], // 行のスワイプで出る「削除」（赤地に白）
+  ["ink", "field", 4.5], // 入力欄の文字
+  ["inkSub", "field", 4.5], // 入力欄の見出しの代わりの薄い字・虫めがね
   ["ink", "track", 3], // スライダー：つまみ（文字色）と溝の見分け
 ];
 
@@ -44,6 +46,15 @@ for (const mode of ["light", "dark"]) {
     const ok = r >= min;
     if (!ok) failed++;
     console.log(`${ok ? "ok  " : "FAIL"} ${mode.padEnd(5)} ${fg} on ${bg}: ${r.toFixed(2)} (>= ${min})`);
+  }
+}
+// 入力欄の塗りが、置かれる面（地・シート・カード）に埋もれないか（枠線を使わないので、塗りの差だけで見分ける）
+for (const mode of ["light", "dark"]) {
+  for (const bg of ["frame", "panel", "raised"]) {
+    const r = ratio(c.field[mode], c[bg][mode]);
+    const ok = r >= 1.08;
+    if (!ok) failed++;
+    console.log(`${ok ? "ok  " : "FAIL"} ${mode.padEnd(5)} field vs ${bg}: ${r.toFixed(2)} (>= 1.08)`);
   }
 }
 if (failed) {

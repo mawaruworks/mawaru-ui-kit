@@ -9,6 +9,7 @@ public enum MawaruTokens {
         public static let raised = SwiftUI.Color(light: (1.000, 1.000, 1.000), dark: (0.165, 0.165, 0.165))
         public static let fill = SwiftUI.Color(light: (0.890, 0.890, 0.890), dark: (0.208, 0.208, 0.208))
         public static let track = SwiftUI.Color(light: (0.780, 0.780, 0.780), dark: (0.369, 0.369, 0.369))
+        public static let field = SwiftUI.Color(light: (0.890, 0.890, 0.890), dark: (0.259, 0.259, 0.259))
         public static let thumb = SwiftUI.Color(light: (1.000, 1.000, 1.000), dark: (0.369, 0.369, 0.369))
         public static let ink = SwiftUI.Color(light: (0.122, 0.122, 0.122), dark: (0.886, 0.886, 0.886))
         public static let inkSub = SwiftUI.Color(light: (0.278, 0.278, 0.278), dark: (0.776, 0.776, 0.776))
