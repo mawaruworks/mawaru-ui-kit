@@ -46,7 +46,6 @@ object PlatformTransitions {
     private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
     private const val PageMs = 450
-    private const val BackMs = 400
     /** AOSP の activity_open_enter：不透明になるまで 83ms、始まりは 50ms 後 */
     private const val EnterFadeMs = 83
     private const val EnterFadeDelayMs = 50
