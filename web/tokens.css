@@ -90,6 +90,13 @@
   --mw-tab-height: 48px;
   --mw-tab-indicator: 3px;
   --mw-fab-menu-item: 56px;
+  --mw-floating-dock-height: 64px;
+  --mw-floating-dock-item: 48px;
+  --mw-floating-dock-indicator: 40px;
+  --mw-floating-dock-padding: 8px;
+  --mw-floating-dock-gap: 8px;
+  --mw-floating-dock-action: 56px;
+  --mw-floating-dock-margin: 16px;
   --mw-rail-width: 96px;
   --mw-rail-item-pitch: 64px;
   --mw-sidebar-width: 280px;

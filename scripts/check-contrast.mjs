@@ -37,6 +37,8 @@ const rules = [
   ["ink", "field", 4.5], // 入力欄の文字
   ["inkSub", "field", 4.5], // 入力欄の見出しの代わりの薄い字・虫めがね
   ["ink", "track", 3], // スライダー：つまみ（文字色）と溝の見分け
+  // 浮かぶドック：選んでいないアイコン（inkSub on fill）・印の上のアイコン（panel on ink）・操作ボタン（ink on card）は上で検査ずみ
+  ["ink", "fill", 3], // 浮かぶドック：選んだタブの丸い印とカプセルの見分け
 ];
 
 let failed = 0;
@@ -47,6 +49,13 @@ for (const mode of ["light", "dark"]) {
     if (!ok) failed++;
     console.log(`${ok ? "ok  " : "FAIL"} ${mode.padEnd(5)} ${fg} on ${bg}: ${r.toFixed(2)} (>= ${min})`);
   }
+}
+// 浮かぶドックのカプセル（fill）が中身の地（panel）に埋もれないか。影も枠線もないので塗りの差だけで見せる
+for (const mode of ["light", "dark"]) {
+  const r = ratio(c.fill[mode], c.panel[mode]);
+  const ok = r >= 1.08;
+  if (!ok) failed++;
+  console.log(`${ok ? "ok  " : "FAIL"} ${mode.padEnd(5)} fill (floating dock) vs panel: ${r.toFixed(2)} (>= 1.08)`);
 }
 // 入力欄の塗りが、置かれる面（地・シート・カード）に埋もれないか（枠線を使わないので、塗りの差だけで見分ける）
 for (const mode of ["light", "dark"]) {
