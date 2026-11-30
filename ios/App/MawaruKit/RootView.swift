@@ -36,6 +36,8 @@ struct RootView: View {
                             onPick: { t, key in openFromSearch(tab: t, key: key) }
                         )
                         .opacity(tab == i ? 1 : 0)
+                        // 見えているタブをいちばん手前に（透明なタブが上にあると、読み上げやテストの「押せるか」の判定を横取りする）
+                        .zIndex(tab == i ? 1 : 0)
                         .allowsHitTesting(tab == i)
                         .accessibilityHidden(tab != i)
                     }
