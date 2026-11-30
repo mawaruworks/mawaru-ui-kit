@@ -102,6 +102,27 @@ class MenuSlide internal constructor() {
         rows.entries.firstOrNull { (_, c) ->
             c.isAttached && Rect(c.positionOnScreen(), c.size.toSize()).contains(screen)
         }?.key ?: -1
+
+    /**
+     * メニューの外で始まった指の動きを、メニューのなぞりにつなぐ（例：吹き出しを長押しした指を離さずにメニューへ滑らせる）。
+     * 指の位置を画面の座標で渡すと、その下の行が明るくなる。null は「どの行の上でもない」。
+     * 明るい行が別の行に移ったら true（呼び出し側で SegmentFrequentTick を鳴らす目安）
+     */
+    fun scrubTo(screen: androidx.compose.ui.geometry.Offset?): Boolean {
+        val hit = screen?.let(::rowAt) ?: -1
+        if (hit == highlighted) return false
+        highlighted = hit
+        return hit >= 0
+    }
+
+    /** [scrubTo] でなぞっていた指を離した。行の上なら、その行を選んで true。行の外なら何もしない */
+    fun scrubRelease(): Boolean {
+        val picked = highlighted
+        highlighted = -1
+        if (picked < 0) return false
+        select(picked)
+        return true
+    }
 }
 
 @Composable
