@@ -129,6 +129,8 @@ fun BoxScope.MawaruFabMenu(
     actions: List<FabAction>,
     modifier: Modifier = Modifier,
     expanded: Boolean = true,
+    /** FAB だけを包むもの。アプリの色（テーマカラー）を FAB にだけ当てたいとき用。操作のカプセルには効かない */
+    fabWrapper: @Composable (fab: @Composable () -> Unit) -> Unit = { it() },
 ) {
     require(actions.size in 2..6) { "FAB のメニューは2〜6項目" }
     val c = Mw.colors
@@ -188,14 +190,16 @@ fun BoxScope.MawaruFabMenu(
             }
             Box(Modifier.height(MawaruTokens.Space.xs))
         }
-        MawaruFab(
-            icon,
-            if (open) closeLabel else label,
-            onClick = { open = !open },
-            expanded = expanded,
-            open = open,
-            modifier = Modifier.slideToSelect(slide, openOnMove = true) { open = true },
-        )
+        fabWrapper {
+            MawaruFab(
+                icon,
+                if (open) closeLabel else label,
+                onClick = { open = !open },
+                expanded = expanded,
+                open = open,
+                modifier = Modifier.slideToSelect(slide, openOnMove = true) { open = true },
+            )
+        }
     }
 }
 

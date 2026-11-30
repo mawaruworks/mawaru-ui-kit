@@ -276,6 +276,73 @@ internal fun smoothCorner(path: Path, cx: Float, cy: Float, radius: Float, rotat
     path.cubicTo(c3.x, c3.y, c4.x, c4.y, e3.x, e3.y)
 }
 
+/**
+ * シートのヘッダー（[MawaruSheet] の上に付いているものと同じ）。左に丸い × か ←、中央にタイトル、右に任意の丸ボタン。
+ * [MawaruSheet] を使わない器（アプリ独自のリサイズシートなど）でも、キットと同じ見出しを付けたいときに使う。
+ * 上 4・左右 16・下 16 の余白込み。[back] で × と ← が入れ替わり、[forward] はタイトルの入れ替わる向き（進む＝下から上）。
+ */
+@Composable
+fun MawaruSheetHeader(
+    title: String,
+    onNav: () -> Unit,
+    modifier: Modifier = Modifier,
+    back: Boolean = false,
+    forward: Boolean = true,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(
+                start = MawaruTokens.Space.l,
+                end = MawaruTokens.Space.l,
+                top = MawaruTokens.Space.xs,
+                // ヘッダーと中身のあいだ：iOS 26 のシートに合わせて少しゆったり（8 → 16）
+                bottom = MawaruTokens.Space.l,
+            )
+            .height(MawaruTokens.Layout.iconButton),
+    ) {
+        SheetCircleButton(onClick = onNav, modifier = Modifier.align(Alignment.CenterStart)) {
+            Crossfade(back, animationSpec = MawaruMotion.effects(), label = "sheet-nav-icon") { isBack ->
+                if (isBack) {
+                    Icon(MawaruIcons.ArrowBack, contentDescription = stringResource(R.string.back), modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+                } else {
+                    Icon(MawaruIcons.Close, contentDescription = stringResource(R.string.close), modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+                }
+            }
+        }
+        // タイトルは縦に入れ替わる：進むと新しい文字が下から上がってきて古い文字は上へ抜ける。戻るときは逆
+        AnimatedContent(
+            targetState = title,
+            transitionSpec = {
+                val dir = if (forward) 1 else -1
+                (slideInVertically(MawaruMotion.spatial()) { h -> dir * h * 3 / 5 } + fadeIn(MawaruMotion.effects())) togetherWith
+                    (slideOutVertically(MawaruMotion.spatial()) { h -> -dir * h * 3 / 5 } + fadeOut(MawaruMotion.effectsFast())) using
+                    SizeTransform(clip = false)
+            },
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.Center)
+                // 左右の丸ボタンに重ならない幅に収める
+                .padding(horizontal = MawaruTokens.Layout.iconButton + MawaruTokens.Space.s),
+            label = "sheet-title",
+        ) { t ->
+            Text(t, style = Mw.barTitle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        androidx.compose.animation.AnimatedVisibility(
+            visible = trailing != null,
+            enter = fadeIn(MawaruMotion.effects()) + scaleIn(MawaruMotion.spatial(), initialScale = 0.8f),
+            exit = fadeOut(MawaruMotion.effectsFast()) + scaleOut(MawaruMotion.spatial(), targetScale = 0.8f),
+            modifier = Modifier.align(Alignment.CenterEnd),
+        ) {
+            // 消える動きのあいだも、さっきまでのボタンを描く
+            val last = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(trailing) }
+            if (trailing != null) last.value = trailing
+            last.value?.invoke()
+        }
+    }
+}
+
 /** シートのヘッダーの丸いボタン（iOS 26 のシートの丸ボタンに当たる。押したときは標準の波紋） */
 @Composable
 private fun SheetCircleButton(
@@ -312,6 +379,11 @@ fun <T> MawaruSheet(
      * false：いつも中身の高さで開き、引き伸ばしの段を持たない（日付・時刻などのピッカー。高さはちょうど中身ぶん）
      */
     halfStep: Boolean = true,
+    /**
+     * そのページの右上に、✓ の代わりに置く丸いボタン（編集の鉛筆など。押しても閉じない）。
+     * 使う側の色（テーマカラー）で描きたいときもこれを使う。null なら [confirm] の ✓（または何もなし）
+     */
+    trailing: (T) -> (@Composable () -> Unit)? = { null },
     page: @Composable (T) -> Unit,
 ) {
     // 半分の段（部分展開）も使う：中身が画面の半分より長いときは半分で止まり、上へ引くか上にスクロールすると広がる（iOS の medium に当たる）
@@ -443,75 +515,34 @@ fun <T> MawaruSheet(
                 // sheetBottomPadding() で取るので、最後の項目までスクロールで届き、途中で切れて見えない（iOS と同じ）
                 .then(if (detents) Modifier else Modifier.navigationBarsPadding()),
         ) {
-            // ---- ヘッダー（固定）：iOS 26 のシートと同じ並べ方 ----
-            // 左：丸い × か ‹、中央：タイトル、右：丸い ✓（そのページに確定があるときだけ）
+            // ---- ヘッダー（固定）：iOS 26 のシートと同じ並べ方（MawaruSheetHeader） ----
             val onConfirm = confirm(nav.current)
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(
-                        start = MawaruTokens.Space.l,
-                        end = MawaruTokens.Space.l,
-                        top = MawaruTokens.Space.xs,
-                        // ヘッダーと中身のあいだ：iOS 26 のシートに合わせて少しゆったり（8 → 16）
-                        bottom = MawaruTokens.Space.l,
-                    )
-                    .height(MawaruTokens.Layout.iconButton),
-            ) {
-                SheetCircleButton(
-                    onClick = { if (nav.canPop) nav.pop() else close() },
-                    modifier = Modifier.align(Alignment.CenterStart),
-                ) {
-                    Crossfade(nav.canPop, animationSpec = MawaruMotion.effects(), label = "sheet-nav-icon") { back ->
-                        if (back) {
-                            Icon(MawaruIcons.ArrowBack, contentDescription = stringResource(R.string.back), modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
-                        } else {
-                            Icon(MawaruIcons.Close, contentDescription = stringResource(R.string.close), modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+            val customTrailing = trailing(nav.current)
+            MawaruSheetHeader(
+                title = title(nav.current),
+                onNav = { if (nav.canPop) nav.pop() else close() },
+                back = nav.canPop,
+                forward = nav.forward,
+                trailing = when {
+                    customTrailing != null -> customTrailing
+                    onConfirm != null -> {
+                        {
+                            // 確定は主ボタンの色（文字色の面）で目立たせる（iOS の色付きの ✓ に当たる）
+                            SheetCircleButton(
+                                onClick = {
+                                    onConfirm.invoke()
+                                    close() // 確定したら閉じる（標準の閉じる動き）
+                                },
+                                container = Mw.colors.ink,
+                                content = Mw.colors.panel,
+                            ) {
+                                Icon(MawaruIcons.Check, contentDescription = stringResource(R.string.done), modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
+                            }
                         }
                     }
-                }
-                // タイトルは縦に入れ替わる：進むと新しい文字が下から上がってきて古い文字は上へ抜ける。戻るときは逆
-                AnimatedContent(
-                    targetState = title(nav.current),
-                    transitionSpec = {
-                        val dir = if (nav.forward) 1 else -1
-                        (slideInVertically(MawaruMotion.spatial()) { h -> dir * h * 3 / 5 } + fadeIn(MawaruMotion.effects())) togetherWith
-                            (slideOutVertically(MawaruMotion.spatial()) { h -> -dir * h * 3 / 5 } + fadeOut(MawaruMotion.effectsFast())) using
-                            SizeTransform(clip = false)
-                    },
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        // 左右の丸ボタンに重ならない幅に収める
-                        .padding(horizontal = MawaruTokens.Layout.iconButton + MawaruTokens.Space.s),
-                    label = "sheet-title",
-                ) { t ->
-                    Text(
-                        t,
-                        style = Mw.barTitle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = onConfirm != null,
-                    enter = fadeIn(MawaruMotion.effects()) + scaleIn(MawaruMotion.spatial(), initialScale = 0.8f),
-                    exit = fadeOut(MawaruMotion.effectsFast()) + scaleOut(MawaruMotion.spatial(), targetScale = 0.8f),
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                ) {
-                    // 確定は主ボタンの色（文字色の面）で目立たせる（iOS の色付きの ✓ に当たる）
-                    SheetCircleButton(
-                        onClick = {
-                            onConfirm?.invoke()
-                            close() // 確定したら閉じる（標準の閉じる動き）
-                        },
-                        container = Mw.colors.ink,
-                        content = Mw.colors.panel,
-                    ) {
-                        Icon(MawaruIcons.Check, contentDescription = stringResource(R.string.done), modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
-                    }
-                }
-            }
+                    else -> null
+                },
+            )
 
             // ---- 中身（シート内ページ） ----
             // 中のスクロールとシートの引っぱりの切り分け（下の SheetScrollSplit）

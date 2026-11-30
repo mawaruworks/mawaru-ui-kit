@@ -12,6 +12,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -22,8 +24,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
@@ -117,6 +124,65 @@ fun MawaruButton(
 }
 
 /**
+ * 丸いアイコンボタン（アイコンだけのボタン）。上部バーの [works.mawaru.uikit.ui.BarIcon] もこれで描く。
+ *   Secondary … 灰色の塗り（fill）に薄い文字色のアイコン。ふだんはこれ（設定アプリの戻るボタンと同じ）
+ *   Primary   … 主ボタンと同じ文字色（ink）の塗り。確定の ✓ など、その場でいちばん大事な1つだけ（シートの ✓ と同じ）
+ *   Plain     … 塗りなし。ツールバーの中など、まわりにすでに面があるところ
+ *   Floating  … カードの色（ライトは白）の塗りに、薄くぼけた影。写真や一覧の上に浮かせて置くボタン（右下の「広げる」など）
+ * 大きさは [ButtonSize] と同じ段（小 32・中 44・大 52）。長押しで名前の札（ツールチップ）が出る。
+ * loading = true のあいだはアイコンの代わりにくるくるを出し、押しても何もしない。
+ */
+enum class IconButtonKind { Secondary, Primary, Plain, Floating }
+
+@Composable
+fun MawaruIconButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: IconButtonKind = IconButtonKind.Secondary,
+    size: ButtonSize = ButtonSize.Medium,
+    shape: Shape = CircleShape,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+) {
+    val c = Mw.colors
+    val (container, content) = when (kind) {
+        IconButtonKind.Secondary -> c.fill to c.inkSub
+        IconButtonKind.Primary -> c.ink to c.panel
+        IconButtonKind.Plain -> Color.Transparent to c.inkSub
+        IconButtonKind.Floating -> c.card to c.ink
+    }
+    // modifier は外側（札の器）に付ける。Box の中で align などを渡したときに、ちゃんと効くように
+    MawaruTooltip(label, modifier) {
+        IconButton(
+            onClick = if (loading) ({}) else onClick,
+            enabled = enabled,
+            shape = shape,
+            colors = IconButtonDefaults.iconButtonColors(
+                containerColor = container,
+                contentColor = content,
+                disabledContainerColor = if (kind == IconButtonKind.Plain) Color.Transparent else c.fill,
+                disabledContentColor = c.inkFaint,
+            ),
+            modifier = Modifier
+                .then(if (kind == IconButtonKind.Floating) Modifier.dropShadow(shape, floatingShadow()) else Modifier)
+                .size(size.height),
+        ) {
+            if (loading) {
+                MawaruSpinner(small = true, color = content)
+            } else {
+                Icon(
+                    icon,
+                    contentDescription = label,
+                    modifier = Modifier.size(if (size == ButtonSize.Small) MawaruTokens.Layout.buttonIcon else MawaruTokens.Layout.iconButtonIcon),
+                )
+            }
+        }
+    }
+}
+
+/**
  * スイッチ。動き（押すとつまみが大きくなる・指で引っぱれる）は Android 標準の Switch のまま。
  * 見た目だけ iOS 寄りにする：つまみの中のアイコンなし、枠線なし、切れているときは灰色の溝。
  * 入っているときは主ボタンと同じ文字色（ink）の溝に、カードの色のつまみ。
@@ -195,5 +261,17 @@ fun MawaruRadio(
             disabledSelectedColor = c.inkFaint,
             disabledUnselectedColor = c.inkFaint,
         ),
+    )
+}
+
+/** 浮かせるボタンの影：メニューと同じ考え方の、小さめで薄くぼけた影。暗い画面では濃くして見えるようにする。 */
+@Composable
+private fun floatingShadow(): androidx.compose.ui.graphics.shadow.Shadow {
+    val dark = Mw.colors.raised.luminance() < 0.5f
+    return androidx.compose.ui.graphics.shadow.Shadow(
+        radius = 12.dp,
+        color = Color.Black,
+        offset = androidx.compose.ui.unit.DpOffset(0.dp, 3.dp),
+        alpha = if (dark) 0.5f else 0.16f,
     )
 }

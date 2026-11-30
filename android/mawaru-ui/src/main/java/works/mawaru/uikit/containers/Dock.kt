@@ -46,6 +46,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -90,6 +91,10 @@ private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
 /**
  * 下部のタブ：Claude の Android アプリ（動画の分析）と同じ見た目と動き。
+ * [originColor] は、なぞっているあいだ押し始めたタブに残る薄い残像の色（null なら印と同じ fill）。
+ * 印をアプリの色にしたときも、残像だけは元のグレーにしたい、という使い方のため。
+ * [iconSize] はアイコンの大きさ（標準 24）。[spread] を渡すと、タブの中心を「バーの幅の spread 割をタブの数で等分した
+ * それぞれの真ん中」に置く（例：0.87。タブが少ないときに左右へ広がる）。null なら幅をタブの数 + 1 に等分した境目。
  *
  * 見た目（寸法は tokens.json の layout）
  *   - タブの中心は、バーの幅をタブの数 + 1 に等分した境目（4 つなら 1/5・2/5・3/5・4/5）。動画の 412dp 幅では 82dp 間隔
@@ -112,7 +117,10 @@ fun MawaruDock(
     tabs: List<DockTab>,
     selected: Int,
     onSelect: (Int) -> Unit,
-) = MawaruTabStrip(tabs, selected, onSelect, vertical = false)
+    originColor: Color? = null,
+    iconSize: Dp = 24.dp,
+    spread: Float? = null,
+) = MawaruTabStrip(tabs, selected, onSelect, vertical = false, originColor = originColor, iconSize = iconSize, spread = spread)
 
 /**
  * ドックとレールで共通のタブの列。[vertical] = true でレール（縦に並べ、縦になぞって選ぶ。名前の札は指の右に出す）。
@@ -124,6 +132,9 @@ internal fun MawaruTabStrip(
     selected: Int,
     onSelect: (Int) -> Unit,
     vertical: Boolean,
+    originColor: Color? = null,
+    iconSize: Dp = 24.dp,
+    spread: Float? = null,
 ) {
     val L = MawaruTokens.Layout
     val density = LocalDensity.current
@@ -144,7 +155,11 @@ internal fun MawaruTabStrip(
     var barWidth by remember { mutableFloatStateOf(0f) }
     // 各タブの中心（このバーの左端からの横位置）。バーの幅をタブの数 + 1 に等分した境目に置く
     // （4 つなら幅の 1/5・2/5・3/5・4/5。動画の 412dp 幅ではちょうど 82dp 間隔になる）
-    fun center(i: Int): Float = if (vertical) pitchPx * i + pitchPx / 2f else barWidth * (i + 1) / (tabs.size + 1)
+    fun center(i: Int): Float = when {
+        vertical -> pitchPx * i + pitchPx / 2f
+        spread != null -> barWidth * (1f - spread) / 2f + barWidth * spread * (i + 0.5f) / tabs.size
+        else -> barWidth * (i + 1) / (tabs.size + 1)
+    }
     fun IntOffset.Companion.along(main: Float, cross: Float) =
         if (vertical) IntOffset(cross.roundToInt(), main.roundToInt()) else IntOffset(main.roundToInt(), cross.roundToInt())
     fun nearest(x: Float): Int = tabs.indices.minByOrNull { abs(center(it) - x) } ?: 0
@@ -279,7 +294,7 @@ internal fun MawaruTabStrip(
                 Modifier
                     .offset { IntOffset.along(center(origin) - half, padPx) }
                     .size(L.dockIndicatorWidth, L.dockIndicatorHeight)
-                    .background(pill.copy(alpha = 0.45f), CircleShape),
+                    .background((originColor ?: pill).copy(alpha = 0.45f), CircleShape),
             )
         }
         // 伸びる印
@@ -298,7 +313,7 @@ internal fun MawaruTabStrip(
         }
 
         // タブ1つ分の幅：バーの幅をタブの数 + 1 に等分した幅。中央寄せで並べると、中心が等分の境目に来る
-        val slot = with(density) { (barWidth / (tabs.size + 1)).toDp() }
+        val slot = with(density) { (if (spread != null) barWidth * spread / tabs.size else barWidth / (tabs.size + 1)).toDp() }
         val item: @Composable (Int, DockTab) -> Unit = { i, tab ->
             DockItem(
                 tab = tab,
@@ -307,6 +322,7 @@ internal fun MawaruTabStrip(
                 fast = scrubbing,
                 lifted = (pressing || scrubbing) && i == hovered,
                 squashKey = if (i == committed) commitTick else 0,
+                iconSize = iconSize,
                 size = if (vertical) Modifier.width(L.railWidth).height(L.railItemPitch) else Modifier.width(slot).height(L.dockIndicatorHeight),
                 onClick = { select(i) },
             )
@@ -369,6 +385,7 @@ private fun DockItem(
     squashKey: Int,
     size: Modifier,
     onClick: () -> Unit,
+    iconSize: Dp = 24.dp,
 ) {
     val L = MawaruTokens.Layout
     val interaction = remember { MutableInteractionSource() }
@@ -427,7 +444,7 @@ private fun DockItem(
             }
         }
         val iconModifier = Modifier
-            .size(24.dp)
+            .size(iconSize)
             .graphicsLayer {
                 // 下端を軸に大きくするので、上へふわっと浮き上がって見える
                 transformOrigin = TransformOrigin(0.5f, 1f)

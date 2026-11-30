@@ -94,6 +94,28 @@ object PlatformTransitions {
             scaleOut(back(OutScale), targetScale = 0.88f) +
             fadeOut(back(OutFade))
 
+    /** 戻る動きの長さ（ms）。アプリが自分で重ねた画面を、キットの戻ると同じ時間で動かすとき用 */
+    const val BACK_MS = BackMs
+
+    /** 戻るジェスチャーの指の進み（0〜1）を、戻る動きの時間の割合に直したもの（引いているあいだは 0〜0.6） */
+    fun backGestureFraction(gesture: Float): Float = gesture.coerceIn(0f, 1f) * PeekAt
+
+    /**
+     * 戻るときの前の画面の見え方（[pagePopEnter] と同じ値）。アプリが自分で重ねた画面の下の画面を動かすとき用。
+     * [fraction] は戻る動きの時間の割合（0 = 戻り始め、1 = 戻り終わり）。
+     */
+    fun popUnder(fraction: Float): PopUnder {
+        val f = fraction.coerceIn(0f, 1f)
+        return PopUnder(
+            slide = -0.13f * (1f - InSlide.transform(f)),
+            scale = 0.92f + 0.08f * InScale.transform(f),
+            alpha = InFade.transform(f),
+        )
+    }
+
+    /** 戻るときの今の画面の濃さ（[pagePopExit] と同じ。1 = 見えている） */
+    fun popOutAlpha(fraction: Float): Float = 1f - OutFade.transform(fraction.coerceIn(0f, 1f))
+
     // ---- 下のタブの切り替え（M3 のタブ切り替えと同じくその場のフェード。横には動かない）----
     // 古い中身はすぐ消え（約33ms）、新しい中身が少し遅れて現れる（約70ms）。合計およそ100ms
     val tabEnter: EnterTransition = fadeIn(tween(70, delayMillis = 30, easing = LinearEasing))
@@ -173,3 +195,6 @@ internal class Curve(vararg points: Pair<Float, Float>) : Easing {
             (-2 * t3 + 3 * t2) * y[i + 1] + (t3 - t2) * h * m[i + 1]
     }
 }
+
+/** 戻るときの前の画面：横ずれ（画面幅に対する割合、左がマイナス）・大きさ・濃さ */
+class PopUnder(val slide: Float, val scale: Float, val alpha: Float)
