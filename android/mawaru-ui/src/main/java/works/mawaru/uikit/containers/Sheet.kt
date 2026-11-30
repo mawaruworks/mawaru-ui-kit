@@ -189,11 +189,11 @@ private data class SheetShape(
         val r = size.width - inset
         val b = size.height - inset
         val t = 0f
-        // 全画面（余白 0）で画面の外形をなぞるときは、下の角は画面そのものの角と重なるので描く必要がない。
-        // ここで画面の外形をなぞった細かい線の形を返すと、当たり判定（指が形の中か）の計算が失敗して空になり、
-        // 全画面のシートの中身（一覧・ボタン）にだけ指が届かなくなっていた（Pixel 9 Pro 実機、2026-11-28）。
-        // そのため上の角だけ丸い、単純な形にする（見た目は画面の角で切れるので同じ）
-        if (display != null && inset < 0.5f && offset < 0.5f) {
+        // 余白 0（画面の端にくっついている）ときは、上の角だけ丸い単純な形にする（Android 標準のシートと同じ）。
+        // 下の角は丸い画面ならガラスの角で切れ、四角い画面なら四角のまま。
+        // 画面の外形をなぞった細かい線の形を返すと、当たり判定（指が形の中か）の計算が失敗して空になり、
+        // シートの中身（一覧・ボタン）にだけ指が届かなくなる（Pixel 9 Pro 実機、2026-11-28）
+        if (inset < 0.5f && offset < 0.5f && pad < 0.5f) {
             val c = CornerRadius(top)
             return Outline.Rounded(RoundRect(0f, 0f, size.width, size.height, topLeftCornerRadius = c, topRightCornerRadius = c))
         }
