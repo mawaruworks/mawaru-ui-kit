@@ -146,30 +146,26 @@ enum Catalog {
     }
 }
 
-/// 「小見出し → カードでまとめた行（右に ›）」の一覧
-struct CatalogList<Header: View>: View {
+/// 「小見出し → カードでまとめた行（右に ›）」の一覧。スクロールは MawaruFrame が持つ
+struct CatalogList: View {
     let groups: [CatalogGroup]
     let onOpen: (String) -> Void
-    @ViewBuilder var header: Header
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                header
-                ForEach(groups) { group in
-                    SectionLabel(group.label)
-                    ForEach(Array(group.rows.enumerated()), id: \.element.key) { i, row in
-                        PlainRow(row.title, supporting: row.supporting, shape: groupShape(i, group.rows.count), action: { onOpen(row.key) }) {
-                            EmptyView()
-                        } trailing: {
-                            RowValue()
-                        }
-                        .accessibilityIdentifier("row-\(row.key)")
-                        .padding(.bottom, MawaruTokens.Layout.groupGap)
+        LazyVStack(spacing: 0) {
+            ForEach(groups) { group in
+                SectionLabel(group.label)
+                ForEach(Array(group.rows.enumerated()), id: \.element.key) { i, row in
+                    PlainRow(row.title, supporting: row.supporting, shape: groupShape(i, group.rows.count), action: { onOpen(row.key) }) {
+                        EmptyView()
+                    } trailing: {
+                        RowValue()
                     }
+                    .accessibilityIdentifier("row-\(row.key)")
+                    .padding(.bottom, MawaruTokens.Layout.groupGap)
                 }
             }
-            .padding(.bottom, MawaruTokens.Space.xxxl)
         }
+        .padding(.bottom, MawaruTokens.Space.xxxl)
     }
 }

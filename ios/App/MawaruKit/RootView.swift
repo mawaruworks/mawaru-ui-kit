@@ -57,9 +57,7 @@ private struct TabStack: View {
                 BarIcon(.search, label: t("search_kit")) {}
                 BarIcon(.moreVert, label: t("settings"), action: onSettings)
             } content: {
-                CatalogList(groups: groups, onOpen: { path.append($0) }) {
-                    LargeTitle(title)
-                }
+                CatalogList(groups: groups, onOpen: { path.append($0) })
             }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { key in
