@@ -32,20 +32,20 @@ final class ScreensTests: XCTestCase {
                         while !row.isHittable && tries < 4 { app.swipeUp(); tries += 1 }
                         tapAnyway(app, row, "\(tag)-\(key)")
                         save(app, "\(tag)-page-\(key)")
-                        app.buttons.matching(identifier: "bar-back").firstMatch.tap()
+                        visible(app, "bar-back").tap()
                     }
                 }
                 // 器：検索（その場で変形）・シートの中で進む・ドロワー・設定
                 app.buttons.matching(identifier: "dock-tab-1").firstMatch.tap()
-                app.buttons.matching(identifier: "bar-search").firstMatch.tap()
+                visible(app, "bar-search").tap()
                 app.typeText("sh")
                 save(app, "\(tag)-search")
-                app.buttons.matching(identifier: "search-cancel").firstMatch.tap()
+                visible(app, "search-cancel").tap()
                 let steps = app.buttons.matching(identifier: "row-k-steps").firstMatch
                 if steps.waitForExistence(timeout: 5) {
                     steps.tap()
                     save(app, "\(tag)-sheet-steps")
-                    app.buttons.matching(identifier: "sheet-close").firstMatch.tap()
+                    visible(app, "sheet-close").tap()
                 }
                 let drawer = app.buttons.matching(identifier: "row-k-drawer").firstMatch
                 if drawer.waitForExistence(timeout: 5) {
@@ -55,11 +55,19 @@ final class ScreensTests: XCTestCase {
                     save(app, "\(tag)-drawer")
                     app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
                 }
-                app.buttons.matching(identifier: "bar-settings").firstMatch.tap()
+                visible(app, "bar-settings").tap()
                 save(app, "\(tag)-settings")
                 app.terminate()
             }
         }
+    }
+
+    /// 同じ名前のボタンが隠れたタブにもあるので、いま押せるものを選ぶ（なければ最初のもの）
+    private func visible(_ app: XCUIApplication, _ id: String) -> XCUIElement {
+        let all = app.buttons.matching(identifier: id)
+        _ = all.firstMatch.waitForExistence(timeout: 5)
+        for i in 0..<all.count where all.element(boundBy: i).isHittable { return all.element(boundBy: i) }
+        return all.firstMatch
     }
 
     /// 押せないと判定されても座標で押す。そのときは画面の部品の木を書き出して、何が上に重なっているか後で調べられるようにする
