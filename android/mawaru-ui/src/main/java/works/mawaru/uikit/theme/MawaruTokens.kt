@@ -111,7 +111,7 @@ object MawaruTokens {
         const val drawerPush = 0.82f
         val dockTabHeight = 56.dp
         val sheetHeaderHeight = 64.dp
-        val sheetInset = 8.dp
+        val sheetInset = 0.dp
         val iconButton = 44.dp
         val iconButtonIcon = 24.dp
         val dialogButtonHeight = 48.dp
