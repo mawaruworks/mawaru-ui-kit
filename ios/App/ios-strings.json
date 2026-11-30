@@ -1,0 +1,27 @@
+{
+  "$description": "iOS だけの文言と、Android と言い方を変える文言。scripts/build-ios.mjs が Android の strings.xml の上に重ねる",
+  "en": {
+    "language_footer": "Fonts switch with the language: Allo for English, Mawaru Sans for Japanese.",
+    "appearance": "Appearance",
+    "appearance_system": "System",
+    "appearance_light": "Light",
+    "appearance_dark": "Dark",
+    "kit_fonts": "Kit fonts",
+    "kit_fonts_row": "Off uses the system font",
+    "ios_coming": "Coming soon on iOS",
+    "ios_coming_row": "This page is being built. The Android version already has it.",
+    "entry_page_rule": "Go one level deeper. Enters from the side, swipe from the left edge to go back"
+  },
+  "ja": {
+    "language_footer": "言語に合わせてフォントも変わります。英語は Allo、日本語はまわるサンズ。",
+    "appearance": "見た目",
+    "appearance_system": "端末に合わせる",
+    "appearance_light": "ライト",
+    "appearance_dark": "ダーク",
+    "kit_fonts": "キットのフォント",
+    "kit_fonts_row": "オフで端末の標準フォント",
+    "ios_coming": "iOS 版は準備中",
+    "ios_coming_row": "このページは作っているところです。Android 版にはもうあります。",
+    "entry_page_rule": "一段深く進む。横から入り、左の端からスワイプで戻る"
+  }
+}

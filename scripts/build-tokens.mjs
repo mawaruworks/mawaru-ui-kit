@@ -86,6 +86,10 @@ const write = (p, s) => { mkdirSync(dirname(join(root, p)), { recursive: true })
     const response = (2 * Math.PI / Math.sqrt(v.stiffness)).toFixed(3);
     L.push(`        public static let ${g}${cap(s)} = Animation.spring(response: ${response}, dampingFraction: ${v.damping})`);
   }
+  L.push("    }", "    /// 文字の段（字の大きさ・行の高さ・太さ）。行の高さは lineSpacing で行と行のあいだにだけ足す（spec 5.8 の Center＋Trim.Both と同じ）", "    public enum TypeScale {");
+  for (const [k, v] of clean(t.type)) L.push(`        public static let ${k} = (size: CGFloat(${v.size}), line: CGFloat(${v.line}), weight: ${v.weight})`);
+  L.push("    }", "    public enum Layout {");
+  for (const [k, v] of clean(t.layout)) L.push(`        public static let ${k}: CGFloat = ${v}`);
   L.push("    }", "    /// 影の層。SwiftUI の .shadow(radius:) は CSS のぼかしの半分なので blur / 2 にしてある", "    public enum Shadow {");
   for (const [k, v] of clean(t.shadow)) L.push(`        public static let ${k}: [(y: CGFloat, radius: CGFloat, light: Double, dark: Double)] = [${v.layers.map((l) => `(${l.y}, ${l.blur / 2}, ${l.opacity.light}, ${l.opacity.dark})`).join(", ")}]`);
   L.push("    }", "}", "",

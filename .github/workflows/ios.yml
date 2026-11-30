@@ -1,0 +1,72 @@
+name: iOS
+
+# iOS 版（ios/）のビルドと検査。Mac の実行時間は Linux より多く無料枠を使うので、iOS に関わるファイルが変わったときだけ動かす
+on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "tokens/**", "scripts/**", ".github/workflows/ios.yml", "android/**/res/values*/strings.xml", "android/**/theme/*Icons.kt"]
+  pull_request:
+    paths: ["ios/**", "tokens/**", "scripts/**", ".github/workflows/ios.yml", "android/**/res/values*/strings.xml", "android/**/theme/*Icons.kt"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # 生成ファイル（トークン・アイコン・文言）が元とそろっているか。そろっていなければ生成し直してコミットする
+      - name: Check generated files
+        run: |
+          node scripts/build-tokens.mjs
+          node scripts/build-ios.mjs
+          git diff --exit-code -- ios web android/mawaru-ui/src/main/java/works/mawaru/uikit/theme/MawaruTokens.kt
+      - name: Check token contrast
+        run: node scripts/check-contrast.mjs
+      - name: Pick simulator
+        id: sim
+        run: |
+          xcodebuild -version
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; ids=[x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]; print(ids[0])")
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices available | grep "$ID"
+      - name: Install XcodeGen
+        run: brew install xcodegen; command -v xcbeautify || brew install xcbeautify
+      - name: Generate Xcode project
+        working-directory: ios/App
+        run: xcodegen
+      # ライブラリのテスト（アイコンの読み取り・色の組み合わせ）
+      - name: Test MawaruUI
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild test -scheme MawaruUI -destination "id=${{ steps.sim.outputs.id }}" -skipPackagePluginValidation | xcbeautify || \
+          xcodebuild test -scheme MawaruUI-Package -destination "id=${{ steps.sim.outputs.id }}" -skipPackagePluginValidation | xcbeautify
+      # 見本アプリをビルドし、画面をライト・ダーク × 英語・日本語で撮る
+      - name: Build and capture screens
+        working-directory: ios/App
+        env:
+          SCREENS_DIR: ${{ github.workspace }}/ios/build/screens
+          TEST_RUNNER_SCREENS_DIR: ${{ github.workspace }}/ios/build/screens
+        run: |
+          set -o pipefail
+          xcodebuild test -project MawaruKit.xcodeproj -scheme MawaruKit \
+            -destination "id=${{ steps.sim.outputs.id }}" \
+            -derivedDataPath ../build/dd \
+            CODE_SIGNING_ALLOWED=NO | xcbeautify
+      - name: Upload screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: ios-screens
+          retention-days: 3
+          path: ios/build/screens/
+          if-no-files-found: ignore

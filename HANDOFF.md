@@ -9,7 +9,7 @@
 - リポジトリ：`mawaruworks/mawaru-ui-kit`（private、main）
 - Android：Jetpack Compose の見本アプリ。push すると GitHub Actions でビルドされ、Releases の `android-latest` に `mawaru-ui-kit.apk` が置かれる（ビルド成功済み）
 - Web：同じトークンで動く見本ページ（`web/index.html`）。claude.ai のアーティファクト「MAWARU UI Kit」でも公開中（非公開・本人のみ）
-- iOS：トークン（`ios/Sources/MawaruUI/MawaruTokens.swift`）のみ。実装はまだ
+- iOS：SwiftUI 版を作っているところ（2026-11-30〜）。構成と段階は ios/README.md。段階1＝トークン・フォント・アイコン・見本アプリの骨組み・CI（.github/workflows/ios.yml）
 
 ## 構成
 - 2026-11-28：部品をライブラリ `android/mawaru-ui/` に切り分けた。Nook（kinariku/nook の native/）がキットを git submodule で参照し、キットの修正は submodule を進める PR で届く。使い方は android/README.md

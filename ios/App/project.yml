@@ -1,0 +1,61 @@
+# 見本アプリ「MAWARU UI Kit」の Xcode プロジェクトの設計図。
+# Xcode のプロジェクトファイルは持たず、これから作る：
+#   brew install xcodegen && cd ios/App && xcodegen && open MawaruKit.xcodeproj
+name: MawaruKit
+options:
+  bundleIdPrefix: works.mawaru
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: en
+packages:
+  MawaruUI:
+    path: ..
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+targets:
+  MawaruKit:
+    type: application
+    platform: iOS
+    sources:
+      - path: MawaruKit
+    dependencies:
+      - package: MawaruUI
+    info:
+      path: MawaruKit/Info.plist
+      properties:
+        CFBundleDisplayName: まわる UI Kit
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, ja]
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: works.mawaru.uikit
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+  MawaruKitUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: MawaruKitUITests
+    dependencies:
+      - target: MawaruKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: works.mawaru.uikit.uitests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  MawaruKit:
+    build:
+      targets:
+        MawaruKit: all
+    test:
+      targets:
+        - MawaruKitUITests
