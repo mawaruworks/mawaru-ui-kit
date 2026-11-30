@@ -12,7 +12,7 @@ struct CatalogPage: View {
             BarIcon(.arrowBack, label: t("back")) { dismiss() }
                 .accessibilityIdentifier("bar-back")
         } content: {
-        VStack(spacing: 0) {
+            VStack(spacing: 0) {
                 if let row {
                     Text(row.supporting)
                         .mawaruFont(.supporting)
@@ -20,7 +20,7 @@ struct CatalogPage: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, MawaruTokens.Space.l + MawaruTokens.Space.xs)
                         .padding(.vertical, MawaruTokens.Space.l)
-                    }
+                }
                 page
             }
             .padding(.bottom, MawaruTokens.Space.xxxl)
