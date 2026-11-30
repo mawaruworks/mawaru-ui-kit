@@ -1,5 +1,6 @@
 package works.mawaru.uikit.containers
 
+import works.mawaru.uikit.theme.action
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -137,7 +138,7 @@ fun MawaruSegmented(
                 ) {
                     Text(
                         label,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelLarge.action,
                         color = if (i == shown) c.ink else c.inkSub,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

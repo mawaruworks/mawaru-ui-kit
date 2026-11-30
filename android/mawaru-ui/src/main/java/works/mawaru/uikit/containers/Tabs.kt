@@ -1,5 +1,6 @@
 package works.mawaru.uikit.containers
 
+import works.mawaru.uikit.theme.action
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -58,7 +59,7 @@ fun MawaruTabRow(titles: List<String>, pagerState: PagerState, modifier: Modifie
                     selectedContentColor = c.ink,
                     unselectedContentColor = c.inkSub,
                     text = {
-                        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(title, style = MaterialTheme.typography.titleSmall.action, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     },
                 )
             }

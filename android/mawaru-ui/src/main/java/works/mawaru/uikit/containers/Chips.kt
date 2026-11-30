@@ -1,5 +1,6 @@
 package works.mawaru.uikit.containers
 
+import works.mawaru.uikit.theme.action
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -47,7 +48,7 @@ fun MawaruFilterChip(
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
+        label = { Text(label, style = MaterialTheme.typography.labelLarge.action, maxLines = 1) },
         modifier = modifier.height(MawaruTokens.Layout.chipHeight),
         enabled = enabled,
         leadingIcon = lead?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(MawaruTokens.Layout.chipIcon)) } },
@@ -90,7 +91,7 @@ fun MawaruInputChip(
     InputChip(
         selected = false,
         onClick = onRemove,
-        label = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
+        label = { Text(label, style = MaterialTheme.typography.labelLarge.action, maxLines = 1) },
         modifier = modifier
             .height(MawaruTokens.Layout.chipHeight)
             .semantics { contentDescription = removeLabel },

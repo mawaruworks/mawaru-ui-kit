@@ -1,5 +1,6 @@
 package works.mawaru.uikit.containers
 
+import works.mawaru.uikit.theme.action
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
@@ -236,7 +237,7 @@ fun MawaruActionSheet(
                 horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.m),
             ) {
                 if (a.icon != null) Icon(a.icon, contentDescription = null, tint = color, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
-                Text(a.label, style = MaterialTheme.typography.bodyLarge, color = color)
+                Text(a.label, style = MaterialTheme.typography.bodyLarge.action, color = color)
             }
         }
     }
