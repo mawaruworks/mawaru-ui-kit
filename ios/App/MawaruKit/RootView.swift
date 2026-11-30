@@ -9,6 +9,8 @@ struct RootView: View {
     @State private var drawerOpen = false
     @State private var demo: ContainerDemo? = nil
     @State private var undo = UndoCenter()
+    /// キーボードが出ている間はドックを隠す（iOS のタブバーと同じく、キーボードの下に隠れる。上に乗って浮かない）
+    @State private var keyboardUp = false
 
     private var tabs: [DockTab] {
         [
@@ -45,13 +47,16 @@ struct RootView: View {
                 // 中身は約 100ms のフェードで切り替わる（spec 5）
                 .animation(.easeInOut(duration: 0.1), value: tab)
                 // ページに入ったらタブは隠す
-                if paths[tab].isEmpty {
+                if paths[tab].isEmpty && !keyboardUp {
                     MawaruDock(tabs: tabs, selected: $tab)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .background(Mw.frame.ignoresSafeArea())
             .animation(MawaruTokens.Spring.spatialDefault, value: paths[tab].isEmpty)
+            .animation(MawaruTokens.Spring.spatialFast, value: keyboardUp)
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
             .mawaruUndoHost(undo)
         }
         .sheet(isPresented: $settingsOpen) { SettingsSheet() }

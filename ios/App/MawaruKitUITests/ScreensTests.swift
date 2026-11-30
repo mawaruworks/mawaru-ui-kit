@@ -38,17 +38,20 @@ final class ScreensTests: XCTestCase {
                 // 器：検索（その場で変形）・シートの中で進む・ドロワー・設定
                 app.buttons.matching(identifier: "dock-tab-1").firstMatch.tap()
                 visible(app, "bar-search").tap()
+                // シミュレーターで初めてキーボードを出したときの案内を閉じる
+                let intro = app.buttons["Continue"]
+                if intro.waitForExistence(timeout: 2) { intro.tap() }
                 app.typeText("sh")
                 save(app, "\(tag)-search")
                 visible(app, "search-cancel").tap()
-                let steps = app.buttons.matching(identifier: "row-k-steps").firstMatch
-                if steps.waitForExistence(timeout: 5) {
-                    steps.tap()
+                let steps = visible(app, "row-k-steps")
+                if steps.exists {
+                    tapAnyway(app, steps, "\(tag)-k-steps")
                     save(app, "\(tag)-sheet-steps")
                     visible(app, "sheet-close").tap()
                 }
-                let drawer = app.buttons.matching(identifier: "row-k-drawer").firstMatch
-                if drawer.waitForExistence(timeout: 5) {
+                let drawer = visible(app, "row-k-drawer")
+                if drawer.exists {
                     var tries = 0
                     while !drawer.isHittable && tries < 4 { app.swipeUp(); tries += 1 }
                     tapAnyway(app, drawer, "\(tag)-k-drawer")
