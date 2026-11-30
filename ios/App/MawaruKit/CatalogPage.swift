@@ -32,6 +32,7 @@ struct CatalogPage: View {
         switch key {
         case "icons": IconsPage()
         case "type": TypePage()
+        case "k-page": NextPageDemo()
         default: ComingSoon()
         }
     }
@@ -89,5 +90,17 @@ private struct TypePage: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, MawaruTokens.Space.xxl)
+    }
+}
+
+/// 次のページの見本：横から入り、左端からのスワイプか ← で戻る（iOS 標準の push）
+private struct NextPageDemo: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<12, id: \.self) { i in
+                PlainRow(t("place_n", i + 1), supporting: t("meters_away", (i + 1) * 120), shape: groupShape(i, 12), action: {})
+                    .padding(.bottom, MawaruTokens.Layout.groupGap)
+            }
+        }
     }
 }

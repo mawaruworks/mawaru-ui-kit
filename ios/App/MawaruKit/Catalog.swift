@@ -156,10 +156,26 @@ struct CatalogList: View {
             ForEach(groups) { group in
                 SectionLabel(group.label)
                 ForEach(Array(group.rows.enumerated()), id: \.element.key) { i, row in
-                    PlainRow(row.title, supporting: row.supporting, shape: groupShape(i, group.rows.count), action: { onOpen(row.key) }) {
-                        EmptyView()
-                    } trailing: {
-                        RowValue()
+                    Group {
+                        if row.key == "k-menu" {
+                            // メニュー：iOS 標準の Menu（押して開く・押したまま滑らせて離した項目を選ぶ・触覚も標準）。アイコンは文字の右（iOS）
+                            Menu {
+                                SampleMenuItems()
+                            } label: {
+                                PlainRow(row.title, supporting: row.supporting, shape: groupShape(i, group.rows.count)) {
+                                    EmptyView()
+                                } trailing: {
+                                    RowValue()
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            PlainRow(row.title, supporting: row.supporting, shape: groupShape(i, group.rows.count), action: { onOpen(row.key) }) {
+                                EmptyView()
+                            } trailing: {
+                                RowValue()
+                            }
+                        }
                     }
                     .accessibilityIdentifier("row-\(row.key)")
                     .padding(.bottom, MawaruTokens.Layout.groupGap)
@@ -167,5 +183,19 @@ struct CatalogList: View {
             }
         }
         .padding(.bottom, MawaruTokens.Space.xxxl)
+    }
+}
+
+/// メニューの見本の項目：共有・複製・名前を変更｜削除（赤、まとまりを分ける）
+struct SampleMenuItems: View {
+    var body: some View {
+        Section {
+            Button { } label: { Label { Text(t("share")) } icon: { MawaruIcon.share.image } }
+            Button { } label: { Label { Text(t("duplicate")) } icon: { MawaruIcon.copy.image } }
+            Button { } label: { Label { Text(t("rename")) } icon: { MawaruIcon.pencil.image } }
+        }
+        Section {
+            Button(role: .destructive) { } label: { Label { Text(t("delete")) } icon: { MawaruIcon.trash.image } }
+        }
     }
 }

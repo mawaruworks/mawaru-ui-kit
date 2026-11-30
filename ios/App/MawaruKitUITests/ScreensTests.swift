@@ -32,6 +32,26 @@ final class ScreensTests: XCTestCase {
                         app.buttons.matching(identifier: "bar-back").firstMatch.tap()
                     }
                 }
+                // 器：検索（その場で変形）・シートの中で進む・ドロワー・設定
+                app.buttons.matching(identifier: "dock-tab-1").firstMatch.tap()
+                app.buttons.matching(identifier: "bar-search").firstMatch.tap()
+                app.typeText("sh")
+                save(app, "\(tag)-search")
+                app.buttons.matching(identifier: "search-cancel").firstMatch.tap()
+                let steps = app.buttons.matching(identifier: "row-k-steps").firstMatch
+                if steps.waitForExistence(timeout: 5) {
+                    steps.tap()
+                    save(app, "\(tag)-sheet-steps")
+                    app.buttons.matching(identifier: "sheet-close").firstMatch.tap()
+                }
+                let drawer = app.buttons.matching(identifier: "row-k-drawer").firstMatch
+                if drawer.waitForExistence(timeout: 5) {
+                    drawer.tap()
+                    save(app, "\(tag)-drawer")
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+                }
+                app.buttons.matching(identifier: "bar-settings").firstMatch.tap()
+                save(app, "\(tag)-settings")
                 app.terminate()
             }
         }
