@@ -5,6 +5,7 @@ import SwiftUI
 struct CatalogPage: View {
     let key: String
     @Environment(\.dismiss) private var dismiss
+    @State private var dockTab = 2
 
     var body: some View {
         let row = Catalog.find(key)
@@ -26,6 +27,27 @@ struct CatalogPage: View {
             .padding(.bottom, MawaruTokens.Space.xxxl)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .overlay(alignment: .bottom) {
+            if key == "floating-dock" { floatingDock }
+        }
+    }
+
+    private var dockTabs: [DockTab] {
+        [
+            DockTab(id: 0, label: t("tab_listen"), icon: .waveform, selectedIcon: .waveform),
+            DockTab(id: 1, label: t("tab_history"), icon: .history, selectedIcon: .history),
+            DockTab(id: 2, label: t("tab_saved"), icon: .heart, selectedIcon: .heart),
+        ]
+    }
+
+    /// 浮かぶドックの見本：「聴く」のタブはそれ自体が操作なので丸いボタンを隠す（Now Playing の録画と同じ）
+    private var floatingDock: some View {
+        MawaruFloatingDock(
+            tabs: dockTabs,
+            selected: $dockTab,
+            action: dockTab == 0 ? nil : FloatingDockAction(label: t("action_identify"), icon: .music) { dockTab = 0 }
+        )
+        .padding(.bottom, MawaruTokens.Layout.floatingDockMargin)
     }
 
     @ViewBuilder private var page: some View {
@@ -33,6 +55,7 @@ struct CatalogPage: View {
         case "icons": IconsPage()
         case "type": TypePage()
         case "k-page": NextPageDemo()
+        case "floating-dock": FloatingDockDemo(selected: dockTabs[dockTab].label, listen: dockTab == 0)
         default: ComingSoon()
         }
     }
@@ -100,6 +123,44 @@ private struct NextPageDemo: View {
             ForEach(0..<12, id: \.self) { i in
                 PlainRow(t("place_n", i + 1), supporting: t("meters_away", (i + 1) * 120), shape: groupShape(i, 12), action: {})
                     .padding(.bottom, MawaruTokens.Layout.groupGap)
+            }
+        }
+    }
+}
+
+/// 浮かぶドックの見本の中身：使いどころと決まり、ドックの後ろを通っていく行
+private struct FloatingDockDemo: View {
+    let selected: String
+    let listen: Bool
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(t("floating_dock_intro")).mawaruFont(.body).foregroundStyle(Mw.inkSub)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, MawaruTokens.Space.l + MawaruTokens.Space.xs)
+            SectionLabel(t("tab_bar_selected", selected))
+            if listen { Rules(keys: ["floating_dock_listen_hint"]) }
+            SectionLabel(t("floating_dock_when"))
+            Rules(keys: ["floating_dock_use1", "floating_dock_use2", "floating_dock_use3"])
+            SectionLabel(t("floating_dock_rules"))
+            Rules(keys: ["floating_dock_rule1", "floating_dock_rule2", "floating_dock_rule3", "floating_dock_rule4"])
+            Spacer().frame(height: MawaruTokens.Space.l)
+            ForEach(0..<8, id: \.self) { i in
+                PlainRow(t("row_n", i + 1), shape: groupShape(i, 8), action: {})
+                    .padding(.bottom, MawaruTokens.Layout.groupGap)
+            }
+            Spacer().frame(height: MawaruFloatingDock.contentBottom)
+        }
+        .animation(MawaruTokens.Spring.effectsFast, value: selected)
+    }
+}
+
+/// 決まりごとの箇条書き（押せないカードにまとめる）
+struct Rules: View {
+    let keys: [String]
+    var body: some View {
+        VStack(spacing: MawaruTokens.Layout.groupGap) {
+            ForEach(Array(keys.enumerated()), id: \.offset) { i, k in
+                PlainRow(t(k), shape: groupShape(i, keys.count))
             }
         }
     }
