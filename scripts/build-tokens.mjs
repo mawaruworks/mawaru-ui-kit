@@ -25,10 +25,13 @@ const write = (p, s) => { mkdirSync(dirname(join(root, p)), { recursive: true })
   for (const [k, v] of clean(t.space)) L.push(`  --mw-space-${k}: ${v}px;`);
   for (const [k, v] of clean(t.type)) L.push(`  --mw-type-${k}: ${v.weight} ${v.size}px/${v.line}px var(--mw-font);`);
   for (const [k, v] of clean(t.layout)) L.push(`  --mw-${kebab(k)}: ${RATIO.has(k) ? v : v + "px"};`);
+  const shadows = (mode) => clean(t.shadow).map(([k, v]) =>
+    `--mw-shadow-${k}: ${v.layers.map((l) => `0 ${l.y}px ${l.blur}px ${l.spread}px rgb(0 0 0 / ${l.opacity[mode]})`).join(", ")};`).join(" ");
+  for (const [k, v] of clean(t.shadow)) L.push(`  --mw-shadow-${k}: ${v.layers.map((l) => `0 ${l.y}px ${l.blur}px ${l.spread}px rgb(0 0 0 / ${l.opacity.light})`).join(", ")};`);
   L.push(`  --mw-font: "Noto Sans JP", system-ui, sans-serif;`, "}");
-  L.push(`@media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: ${t.scrim.opacity.dark}; } }`);
-  L.push(`:root[data-theme=light] { color-scheme: light; --mw-scrim-opacity: ${t.scrim.opacity.light}; }`);
-  L.push(`:root[data-theme=dark] { color-scheme: dark; --mw-scrim-opacity: ${t.scrim.opacity.dark}; }`);
+  L.push(`@media (prefers-color-scheme: dark) { :root { --mw-scrim-opacity: ${t.scrim.opacity.dark}; ${shadows("dark")} } }`);
+  L.push(`:root[data-theme=light] { color-scheme: light; --mw-scrim-opacity: ${t.scrim.opacity.light}; ${shadows("light")} }`);
+  L.push(`:root[data-theme=dark] { color-scheme: dark; --mw-scrim-opacity: ${t.scrim.opacity.dark}; ${shadows("dark")} }`);
   write("web/tokens.css", L.join("\n") + "\n");
   // JS 側（バネ）
   write("web/tokens.motion.js", `// ${header}\nexport const motion = ${JSON.stringify(t.motion, (k, v) => (k.startsWith("$") ? undefined : v), 2)};\n`);
@@ -38,7 +41,7 @@ const write = (p, s) => { mkdirSync(dirname(join(root, p)), { recursive: true })
 {
   const hex = (h) => "0xFF" + h.slice(1).toUpperCase();
   const L = [`// ${header}`, "package works.mawaru.uikit.theme", "",
-    "import androidx.compose.ui.graphics.Color", "import androidx.compose.ui.unit.dp", "import androidx.compose.ui.unit.sp", "",
+    "import androidx.compose.ui.graphics.Color", "import androidx.compose.ui.unit.Dp", "import androidx.compose.ui.unit.dp", "import androidx.compose.ui.unit.sp", "",
     "object MawaruTokens {"];
   L.push("    object Light {");
   for (const [k, v] of clean(t.color)) L.push(`        val ${k} = Color(${hex(v.light)})`);
@@ -60,7 +63,9 @@ const write = (p, s) => { mkdirSync(dirname(join(root, p)), { recursive: true })
   }
   L.push("    }", "    object Layout {");
   for (const [k, v] of clean(t.layout)) L.push(RATIO.has(k) ? `        const val ${k} = ${v}f` : `        val ${k} = ${v}.dp`);
-  L.push("    }", "}");
+  L.push("    }", "    /** 影の層（y・blur・spread は dp、不透明度はライトとダーク）。描くのは theme/Shadow.kt の mawaruShadow */", "    object Shadow {");
+  for (const [k, v] of clean(t.shadow)) L.push(`        val ${k} = listOf(${v.layers.map((l) => `ShadowLayer(${l.y}.dp, ${l.blur}.dp, ${l.spread}.dp, ${l.opacity.light}f, ${l.opacity.dark}f)`).join(", ")})`);
+  L.push("    }", "}", "", "data class ShadowLayer(val y: Dp, val blur: Dp, val spread: Dp, val light: Float, val dark: Float)");
   write("android/mawaru-ui/src/main/java/works/mawaru/uikit/theme/MawaruTokens.kt", L.join("\n") + "\n");
 }
 
@@ -81,6 +86,8 @@ const write = (p, s) => { mkdirSync(dirname(join(root, p)), { recursive: true })
     const response = (2 * Math.PI / Math.sqrt(v.stiffness)).toFixed(3);
     L.push(`        public static let ${g}${cap(s)} = Animation.spring(response: ${response}, dampingFraction: ${v.damping})`);
   }
+  L.push("    }", "    /// 影の層。SwiftUI の .shadow(radius:) は CSS のぼかしの半分なので blur / 2 にしてある", "    public enum Shadow {");
+  for (const [k, v] of clean(t.shadow)) L.push(`        public static let ${k}: [(y: CGFloat, radius: CGFloat, light: Double, dark: Double)] = [${v.layers.map((l) => `(${l.y}, ${l.blur / 2}, ${l.opacity.light}, ${l.opacity.dark})`).join(", ")}]`);
   L.push("    }", "}", "",
     "extension SwiftUI.Color {",
     "    init(light: (Double, Double, Double), dark: (Double, Double, Double)) {",

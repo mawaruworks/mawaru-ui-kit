@@ -2,6 +2,7 @@
 package works.mawaru.uikit.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -110,7 +111,7 @@ object MawaruTokens {
         const val drawerPush = 0.82f
         val dockTabHeight = 56.dp
         val sheetHeaderHeight = 64.dp
-        val sheetInset = 8.dp
+        val sheetInset = 0.dp
         val iconButton = 44.dp
         val iconButtonIcon = 24.dp
         val dialogButtonHeight = 48.dp
@@ -151,6 +152,13 @@ object MawaruTokens {
         val tabHeight = 48.dp
         val tabIndicator = 3.dp
         val fabMenuItem = 56.dp
+        val floatingDockHeight = 64.dp
+        val floatingDockItem = 48.dp
+        val floatingDockIndicator = 40.dp
+        val floatingDockPadding = 8.dp
+        val floatingDockGap = 8.dp
+        val floatingDockAction = 56.dp
+        val floatingDockMargin = 16.dp
         val railWidth = 96.dp
         val railItemPitch = 64.dp
         val sidebarWidth = 280.dp
@@ -169,4 +177,11 @@ object MawaruTokens {
         val bpExtraLarge = 1600.dp
         val bpLowHeight = 480.dp
     }
+    /** 影の層（y・blur・spread は dp、不透明度はライトとダーク）。描くのは theme/Shadow.kt の mawaruShadow */
+    object Shadow {
+        val float = listOf(ShadowLayer(1.dp, 3.dp, 0.dp, 0.08f, 0.4f), ShadowLayer(6.dp, 20.dp, 0.dp, 0.1f, 0.45f))
+        val overlay = listOf(ShadowLayer(2.dp, 6.dp, 0.dp, 0.05f, 0.35f), ShadowLayer(12.dp, 36.dp, 0.dp, 0.14f, 0.55f))
+    }
 }
+
+data class ShadowLayer(val y: Dp, val blur: Dp, val spread: Dp, val light: Float, val dark: Float)

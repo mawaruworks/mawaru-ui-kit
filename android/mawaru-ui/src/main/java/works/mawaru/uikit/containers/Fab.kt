@@ -34,19 +34,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -55,6 +51,8 @@ import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruMotion
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
+import works.mawaru.uikit.theme.MawaruShadow
+import works.mawaru.uikit.theme.mawaruShadow
 
 /**
  * 浮かぶボタン（FAB）。その画面でいちばん大事な操作（新しく作る など）を1つだけ、右下に浮かべる。
@@ -98,11 +96,13 @@ fun MawaruFab(
         onClick = onClick,
         expanded = showLabel,
         // 縮んで丸だけのときも、読み上げでは何のボタンか分かるように
-        modifier = if (showLabel) modifier else modifier.semantics { contentDescription = label },
+        // 影はキットの Float（FAB 標準の elevation は使わない。spec 5.9）
+        modifier = (if (showLabel) modifier else modifier.semantics { contentDescription = label })
+            .mawaruShadow(MawaruShadow.Float, CircleShape),
         shape = CircleShape,
         containerColor = c.ink,
         contentColor = c.panel,
-        elevation = FloatingActionButtonDefaults.elevation(),
+        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
     )
 }
 
@@ -212,7 +212,6 @@ private fun FabMenuItem(
     register: (androidx.compose.ui.layout.LayoutCoordinates?) -> Unit,
 ) {
     val c = Mw.colors
-    val dark = c.raised.luminance() < 0.5f
     DisposableEffect(Unit) { onDispose { register(null) } }
     Row(
         Modifier
@@ -226,10 +225,7 @@ private fun FabMenuItem(
                 translationY = (1f - p) * 24.dp.toPx()
                 transformOrigin = TransformOrigin(1f, 1f)
             }
-            .dropShadow(
-                CircleShape,
-                Shadow(radius = 24.dp, color = Color.Black, offset = DpOffset(0.dp, 6.dp), alpha = if (dark) 0.45f else 0.12f),
-            )
+            .mawaruShadow(MawaruShadow.Overlay, CircleShape)
             .clip(CircleShape)
             .background(if (highlighted) c.fill else c.raised)
             .clickable(role = Role.Button, onClick = onClick)

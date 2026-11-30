@@ -116,7 +116,9 @@ private fun DetailStack(stack: SnapshotStateList<String>, push: (String) -> Unit
         transitionSpec = {
             when {
                 targetState.size > initialState.size -> T.pageEnter togetherWith T.pageExit
-                targetState.size < initialState.size -> T.pagePopEnter togetherWith T.pagePopExit
+                // 戻るときは消えていく今の画面を上に重ねる（NavHost と同じ）
+                targetState.size < initialState.size ->
+                    (T.pagePopEnter togetherWith T.pagePopExit).apply { targetContentZIndex = -1f }
                 else -> fadeIn(MawaruMotion.effects()) togetherWith fadeOut(MawaruMotion.effectsFast())
             }
         },

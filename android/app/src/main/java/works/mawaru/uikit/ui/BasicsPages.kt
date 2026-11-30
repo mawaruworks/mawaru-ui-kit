@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,12 +47,18 @@ import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.R
 import works.mawaru.uikit.containers.DockTab
 import works.mawaru.uikit.containers.MawaruDock
+import works.mawaru.uikit.containers.FloatingDockAction
+import works.mawaru.uikit.containers.MawaruFloatingDock
+import works.mawaru.uikit.containers.MawaruFloatingDockDefaults
 import works.mawaru.uikit.containers.MawaruFrame
 import works.mawaru.uikit.containers.LocalMawaruWindow
 import works.mawaru.uikit.containers.NavKind
 import works.mawaru.uikit.containers.Posture
 import works.mawaru.uikit.containers.WidthClass
 import works.mawaru.uikit.theme.MawaruIcons
+import works.mawaru.uikit.theme.MawaruMotion
+import works.mawaru.uikit.theme.MawaruShadow
+import works.mawaru.uikit.theme.mawaruShadow
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
@@ -76,6 +83,7 @@ fun BasicsPage(key: String, onBack: () -> Unit) {
     when (key) {
         "large-title" -> LargeTitlePage(title, back)
         "tab-bar" -> TabBarPage(title, back)
+        "floating-dock" -> FloatingDockPage(title, back)
         else -> MawaruFrame(title = title, topBar = back) {
             BasicsColumn {
                 when (key) {
@@ -85,6 +93,7 @@ fun BasicsPage(key: String, onBack: () -> Unit) {
                     "type" -> TypeDemo()
                     "icons" -> IconsDemo()
                     "shape" -> ShapeDemo()
+                    "shadows" -> ShadowsDemo()
                 }
             }
         }
@@ -258,6 +267,55 @@ private fun TabBarPage(title: String, back: @Composable androidx.compose.foundat
             Intro(stringResource(R.string.tab_bar_intro))
             SectionLabel(stringResource(R.string.tab_bar_selected, tabs[tab].label))
             Rules(listOf(stringResource(R.string.tab_bar_rule1), stringResource(R.string.tab_bar_rule2), stringResource(R.string.tab_bar_rule3)))
+        }
+    }
+}
+
+/**
+ * 浮かぶドックの見本：アイコンだけの浮かぶカプセルと、右に離した操作ボタン（spec 5.1）。
+ * 「聴く」のタブはそれ自体が操作なので、丸いボタンを隠す（Now Playing の録画と同じ）。中身はタブごとにフェードで替わる。
+ */
+@Composable
+private fun FloatingDockPage(title: String, back: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    var tab by rememberSaveable { mutableIntStateOf(2) }
+    val tabs = listOf(
+        DockTab(stringResource(R.string.tab_listen), MawaruIcons.Waveform, MawaruIcons.Waveform),
+        DockTab(stringResource(R.string.tab_history), MawaruIcons.History, MawaruIcons.History),
+        DockTab(stringResource(R.string.tab_saved), MawaruIcons.Heart, MawaruIcons.Heart),
+    )
+    val identify = stringResource(R.string.action_identify)
+    MawaruFrame(
+        title = title,
+        topBar = back,
+        floatingDock = {
+            MawaruFloatingDock(
+                tabs = tabs,
+                selected = tab,
+                onSelect = { tab = it },
+                action = if (tab == 0) null else FloatingDockAction(identify, MawaruIcons.Music) { tab = 0 },
+            )
+        },
+    ) {
+        androidx.compose.animation.Crossfade(targetState = tab, animationSpec = MawaruMotion.effectsFast(), label = "floatingDockContent") { t ->
+            BasicsColumn {
+                Intro(stringResource(R.string.floating_dock_intro))
+                SectionLabel(stringResource(R.string.tab_bar_selected, tabs[t].label))
+                if (t == 0) {
+                    Rules(listOf(stringResource(R.string.floating_dock_listen_hint)))
+                }
+                SectionLabel(stringResource(R.string.floating_dock_when))
+                Rules(listOf(stringResource(R.string.floating_dock_use1), stringResource(R.string.floating_dock_use2), stringResource(R.string.floating_dock_use3)))
+                SectionLabel(stringResource(R.string.floating_dock_rules))
+                Rules(listOf(stringResource(R.string.floating_dock_rule1), stringResource(R.string.floating_dock_rule2), stringResource(R.string.floating_dock_rule3), stringResource(R.string.floating_dock_rule4)))
+                Spacer(Modifier.height(MawaruTokens.Space.l))
+                // 中身がドックの後ろを通っていくのを見せるための行
+                repeat(8) { i ->
+                    Gapped(i > 0) {
+                        PlainRow(stringResource(R.string.row_n, i + 1), shape = groupShape(i, 8), onClick = {})
+                    }
+                }
+                Spacer(Modifier.navigationBarsPadding().height(MawaruFloatingDockDefaults.contentBottom))
+            }
         }
     }
 }
@@ -486,6 +544,45 @@ private fun IconsDemo() {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ShadowsDemo() {
+    Intro(stringResource(R.string.shadows_intro))
+    // 左：Android 標準の elevation（比べるためだけに Material の Surface を直接使う）、右：キットの影
+    @Composable
+    fun pair(title: Int, use: Int, androidDp: Int, level: MawaruShadow, shape: Shape, w: Dp, h: Dp) {
+        SectionLabel(stringResource(title))
+        Text(
+            stringResource(use),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Mw.colors.inkSub,
+            modifier = Modifier.padding(horizontal = MawaruTokens.Space.l + MawaruTokens.Space.xs),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = MawaruTokens.Space.xl),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.size(w, h),
+                    shape = shape,
+                    color = Mw.colors.raised,
+                    shadowElevation = androidDp.dp,
+                ) {}
+                Spacer(Modifier.height(MawaruTokens.Space.l))
+                Text(stringResource(R.string.shadow_android, androidDp), style = MaterialTheme.typography.labelLarge, color = Mw.colors.inkSub)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(w, h).mawaruShadow(level, shape).clip(shape).background(Mw.colors.raised))
+                Spacer(Modifier.height(MawaruTokens.Space.l))
+                Text(stringResource(R.string.shadow_kit), style = MaterialTheme.typography.labelLarge, color = Mw.colors.inkSub)
+            }
+        }
+    }
+    pair(R.string.shadow_float, R.string.shadow_float_use, 6, MawaruShadow.Float, CircleShape, MawaruTokens.Layout.floatingDockAction, MawaruTokens.Layout.floatingDockAction)
+    pair(R.string.shadow_overlay, R.string.shadow_overlay_use, 3, MawaruShadow.Overlay, RoundedCornerShape(MawaruTokens.Radius.menu), 140.dp, 96.dp)
+    Rules(listOf(stringResource(R.string.shadow_rule1), stringResource(R.string.shadow_rule2), stringResource(R.string.shadow_rule3)))
+}
+
 @Composable
 private fun ShapeDemo() {
     val r = MawaruTokens.Radius

@@ -85,6 +85,7 @@ val BasicsGroups: List<CatalogGroup>
                 CatalogRow("layers", stringResource(R.string.basics_layers), stringResource(R.string.basics_layers_row)),
                 CatalogRow("large-title", stringResource(R.string.basics_large_title), stringResource(R.string.basics_large_title_row)),
                 CatalogRow("tab-bar", stringResource(R.string.basics_tab_bar), stringResource(R.string.basics_tab_bar_row)),
+                CatalogRow("floating-dock", stringResource(R.string.basics_floating_dock), stringResource(R.string.basics_floating_dock_row)),
                 // 折りたたみ・タブレットのスレッドが中身を作る（それまでは今の画面の大きさだけ出す）
                 CatalogRow("screen-sizes", stringResource(R.string.basics_screen_sizes), stringResource(R.string.basics_screen_sizes_row)),
             ),
@@ -96,6 +97,7 @@ val BasicsGroups: List<CatalogGroup>
                 CatalogRow("type", stringResource(R.string.basics_type), stringResource(R.string.basics_type_row)),
                 CatalogRow("icons", stringResource(R.string.basics_icons), stringResource(R.string.basics_icons_row)),
                 CatalogRow("shape", stringResource(R.string.basics_shape), stringResource(R.string.basics_shape_row)),
+                CatalogRow("shadows", stringResource(R.string.basics_shadows), stringResource(R.string.basics_shadows_row)),
             ),
         ),
     )

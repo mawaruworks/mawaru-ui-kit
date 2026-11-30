@@ -68,6 +68,11 @@ object MawaruIcons {
     val FileText: ImageVector by lazy { line("FileText", "M14 3v4a1 1 0 0 0 1 1h4 M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2 M9 9l1 0 M9 13l6 0 M9 17l6 0") }
     val Star: ImageVector by lazy { line("Star", "M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245") }
     val Pin: ImageVector by lazy { line("Pin", "M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4 M9 15l-4.5 4.5 M14.5 4l5.5 5.5") }
+    // 浮かぶドックの見本（Tabler: waveform / history / heart / music）
+    val Waveform: ImageVector by lazy { line("Waveform", "M4 10.5v3 M8 7v10 M12 8v8 M16 4v16 M20 10v4") }
+    val History: ImageVector by lazy { line("History", "M12 8l0 4l2 2 M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5") }
+    val Heart: ImageVector by lazy { line("Heart", "M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572") }
+    val Music: ImageVector by lazy { line("Music", "M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0 M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0 M9 17v-13h10v13 M9 8h10") }
 
     private fun builder(name: String, autoMirror: Boolean) = ImageVector.Builder(
         name = "Mawaru.$name",

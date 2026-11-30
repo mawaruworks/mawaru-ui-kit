@@ -42,11 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.dropShadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -69,12 +65,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import works.mawaru.uikit.theme.MawaruMotion
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
+import works.mawaru.uikit.theme.MawaruShadow
+import works.mawaru.uikit.theme.mawaruShadow
 
 /** アイコンを置く側。ふつうは iOS と同じく文字の右（[End]）。Android らしく左に置きたいアプリは [Start] */
 enum class MenuIconPosition { Start, End }
@@ -434,7 +431,6 @@ fun MawaruMenuPanel(
     val select by rememberUpdatedState(onSelect)
     SideEffect { slide.select = { i -> if (i >= FOOTER_BASE) slide.footerPicks[i]?.invoke() else select(i) } }
     val shape = RoundedCornerShape(MawaruTokens.Radius.menu)
-    val dark = Mw.colors.raised.luminance() < 0.5f
     Column(
         modifier
             .then(
@@ -446,15 +442,7 @@ fun MawaruMenuPanel(
                     Modifier.width(MawaruTokens.Layout.menuWidth)
                 },
             )
-            .dropShadow(
-                shape,
-                Shadow(
-                    radius = 24.dp,
-                    color = Color.Black,
-                    offset = DpOffset(0.dp, 6.dp),
-                    alpha = if (dark) 0.45f else 0.12f,
-                ),
-            )
+            .mawaruShadow(MawaruShadow.Overlay, shape)
             .clip(shape)
             .background(Mw.colors.raised)
             .padding(vertical = MenuVerticalPadding)
