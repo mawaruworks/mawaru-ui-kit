@@ -57,6 +57,8 @@ import works.mawaru.uikit.containers.Posture
 import works.mawaru.uikit.containers.WidthClass
 import works.mawaru.uikit.theme.MawaruIcons
 import works.mawaru.uikit.theme.MawaruMotion
+import works.mawaru.uikit.theme.MawaruShadow
+import works.mawaru.uikit.theme.mawaruShadow
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 
@@ -91,6 +93,7 @@ fun BasicsPage(key: String, onBack: () -> Unit) {
                     "type" -> TypeDemo()
                     "icons" -> IconsDemo()
                     "shape" -> ShapeDemo()
+                    "shadows" -> ShadowsDemo()
                 }
             }
         }
@@ -541,6 +544,45 @@ private fun IconsDemo() {
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ShadowsDemo() {
+    Intro(stringResource(R.string.shadows_intro))
+    // 左：Android 標準の elevation（比べるためだけに Material の Surface を直接使う）、右：キットの影
+    @Composable
+    fun pair(title: Int, use: Int, androidDp: Int, level: MawaruShadow, shape: Shape, w: Dp, h: Dp) {
+        SectionLabel(stringResource(title))
+        Text(
+            stringResource(use),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Mw.colors.inkSub,
+            modifier = Modifier.padding(horizontal = MawaruTokens.Space.l + MawaruTokens.Space.xs),
+        )
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = MawaruTokens.Space.xl),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.size(w, h),
+                    shape = shape,
+                    color = Mw.colors.raised,
+                    shadowElevation = androidDp.dp,
+                ) {}
+                Spacer(Modifier.height(MawaruTokens.Space.l))
+                Text(stringResource(R.string.shadow_android, androidDp), style = MaterialTheme.typography.labelLarge, color = Mw.colors.inkSub)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(w, h).mawaruShadow(level, shape).clip(shape).background(Mw.colors.raised))
+                Spacer(Modifier.height(MawaruTokens.Space.l))
+                Text(stringResource(R.string.shadow_kit), style = MaterialTheme.typography.labelLarge, color = Mw.colors.inkSub)
+            }
+        }
+    }
+    pair(R.string.shadow_float, R.string.shadow_float_use, 6, MawaruShadow.Float, CircleShape, MawaruTokens.Layout.floatingDockAction, MawaruTokens.Layout.floatingDockAction)
+    pair(R.string.shadow_overlay, R.string.shadow_overlay_use, 3, MawaruShadow.Overlay, RoundedCornerShape(MawaruTokens.Radius.menu), 140.dp, 96.dp)
+    Rules(listOf(stringResource(R.string.shadow_rule1), stringResource(R.string.shadow_rule2), stringResource(R.string.shadow_rule3)))
+}
+
 @Composable
 private fun ShapeDemo() {
     val r = MawaruTokens.Radius

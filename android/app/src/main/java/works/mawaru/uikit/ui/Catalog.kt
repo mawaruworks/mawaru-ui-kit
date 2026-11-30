@@ -97,6 +97,7 @@ val BasicsGroups: List<CatalogGroup>
                 CatalogRow("type", stringResource(R.string.basics_type), stringResource(R.string.basics_type_row)),
                 CatalogRow("icons", stringResource(R.string.basics_icons), stringResource(R.string.basics_icons_row)),
                 CatalogRow("shape", stringResource(R.string.basics_shape), stringResource(R.string.basics_shape_row)),
+                CatalogRow("shadows", stringResource(R.string.basics_shadows), stringResource(R.string.basics_shadows_row)),
             ),
         ),
     )

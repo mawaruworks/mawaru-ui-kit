@@ -40,6 +40,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.theme.MawaruMotion
+import works.mawaru.uikit.theme.MawaruShadow
+import works.mawaru.uikit.theme.mawaruShadow
 import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 import kotlin.math.abs
@@ -58,9 +60,10 @@ data class FloatingDockAction(
  * iOS 26 の浮かぶタブバー（右に離れた検索の丸）を見比べて決めた（spec/README.md の「5.1 浮かぶドック」）。
  *
  * 見た目（寸法は tokens.json の layout.floatingDock*）
- *   - 画面の下中央に浮かぶカプセル。高さ 64、左右の内側 8、タブ 1 つの幅 48（動画は約 46）。面は fill、影なし
+ *   - 画面の下中央に浮かぶカプセル。高さ 64、左右の内側 8、タブ 1 つの幅 48（動画は約 46）。面は fill
+ *   - 影はカプセルと操作ボタンで同じ（[MawaruShadow.Float]）。ドック全体を「浮いた1つのもの」に見せる
  *   - 選んでいるタブには直径 40 の丸い印（ink の塗り）。その上のアイコンは panel 色に反転。ほかのアイコンは inkSub
- *   - 名前は出さない。[action] を渡すと、カプセルの右に 8 空けて 56 の丸いボタン（card 色＋FAB 標準の影）
+ *   - 名前は出さない。[action] を渡すと、カプセルの右に 8 空けて 56 の丸いボタン（card 色）
  * 動き
  *   - 指が触れると、そのタブに直径 40 の丸い波紋（Android 標準）。離すと印が新しいタブへ滑る（spatialFast のバネ。動画は約 170ms で減速）
  *   - アイコンの色は印の位置から決める（印が重なったぶんだけ反転する）ので、印より先に色だけ変わることはない
@@ -98,6 +101,7 @@ fun MawaruFloatingDock(
         Box(
             Modifier
                 .height(L.floatingDockHeight)
+                .mawaruShadow(MawaruShadow.Float, CircleShape)
                 .clip(CircleShape)
                 .background(c.fill)
                 .padding(horizontal = L.floatingDockPadding),
@@ -129,9 +133,9 @@ fun MawaruFloatingDock(
         // 右に離した操作ボタン。消えるときは幅ごと縮むので、カプセルは中央へ寄り直す
         AnimatedVisibility(
             visible = action != null,
-            enter = expandHorizontally(MawaruMotion.spatial(), expandFrom = Alignment.Start) +
+            enter = expandHorizontally(MawaruMotion.spatial(), expandFrom = Alignment.Start, clip = false) +
                 scaleIn(MawaruMotion.spatial(), initialScale = 0.6f) + fadeIn(MawaruMotion.effectsFast()),
-            exit = shrinkHorizontally(MawaruMotion.spatialFast(), shrinkTowards = Alignment.Start) +
+            exit = shrinkHorizontally(MawaruMotion.spatialFast(), shrinkTowards = Alignment.Start, clip = false) +
                 scaleOut(MawaruMotion.spatialFast(), targetScale = 0.6f) + fadeOut(MawaruMotion.effectsFast()),
             label = "floatingDockAction",
         ) {
@@ -144,11 +148,15 @@ fun MawaruFloatingDock(
                 MawaruTooltip(a.label) {
                     FloatingActionButton(
                         onClick = a.onClick,
-                        modifier = Modifier.size(L.floatingDockAction).semantics { contentDescription = a.label },
+                        modifier = Modifier
+                            .size(L.floatingDockAction)
+                            .mawaruShadow(MawaruShadow.Float, CircleShape)
+                            .semantics { contentDescription = a.label },
                         shape = CircleShape,
                         containerColor = c.card,
                         contentColor = c.ink,
-                        elevation = FloatingActionButtonDefaults.elevation(),
+                        // 影はカプセルと同じ mawaruShadow で付けるので、FAB 標準の影は消す
+                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
                     ) {
                         Icon(a.icon, contentDescription = null, modifier = Modifier.size(L.iconButtonIcon))
                     }
