@@ -1,5 +1,6 @@
 package works.mawaru.uikit.containers
 
+import works.mawaru.uikit.theme.action
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -81,7 +82,7 @@ fun MawaruButton(
         }
         Text(
             label,
-            style = if (size == ButtonSize.Large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
+            style = (if (size == ButtonSize.Large) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge).action,
             maxLines = 1,
         )
     }

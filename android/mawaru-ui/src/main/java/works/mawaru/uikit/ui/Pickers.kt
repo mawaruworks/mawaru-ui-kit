@@ -1,5 +1,6 @@
 package works.mawaru.uikit.ui
 
+import works.mawaru.uikit.theme.action
 import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -244,7 +245,7 @@ fun SelectField(
         if (label != null) {
             Text(
                 label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.action,
                 color = c.inkSub,
                 modifier = Modifier.padding(start = MawaruTokens.Space.l, bottom = MawaruTokens.Space.s),
             )
@@ -260,7 +261,7 @@ fun SelectField(
                     .padding(start = MawaruTokens.Space.l, end = MawaruTokens.Space.l),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(options[selected], style = MaterialTheme.typography.bodyLarge, color = c.ink, modifier = Modifier.weight(1f), maxLines = 1)
+                Text(options[selected], style = MaterialTheme.typography.bodyLarge.action, color = c.ink, modifier = Modifier.weight(1f), maxLines = 1)
                 Icon(MawaruIcons.Selector, contentDescription = null, tint = c.inkSub, modifier = Modifier.size(MawaruTokens.Layout.buttonIcon))
             }
             SelectMenu(open, { open = false }, options, selected, { i -> onSelect(i); open = false }, slide)
@@ -281,7 +282,7 @@ fun ValuePill(text: String) {
             .padding(horizontal = MawaruTokens.Space.m),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = Mw.colors.ink, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.bodyLarge.action, color = Mw.colors.ink, maxLines = 1)
     }
 }
 
@@ -331,7 +332,7 @@ fun ListPickerSheet(
                         item {
                             Text(
                                 stringResource(R.string.no_results),
-                                style = MaterialTheme.typography.bodyLarge,
+                                style = MaterialTheme.typography.bodyLarge.action,
                                 color = Mw.colors.inkSub,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth().padding(vertical = MawaruTokens.Space.xl),

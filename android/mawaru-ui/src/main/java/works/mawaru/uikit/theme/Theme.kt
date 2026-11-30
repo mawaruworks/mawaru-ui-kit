@@ -58,6 +58,27 @@ data class MawaruColors(
 
 val LocalMawaruColors = staticCompositionLocalOf<MawaruColors> { error("MawaruTheme の外で使われています") }
 
+/**
+ * 文字の太さの使い分けを、キットを使うアプリが決める口（[MawaruTheme] の weights）。null ならキットの標準のまま。
+ * - action：押せる文字（ボタン・チップ・タブ・メニューの項目・押せる行の見出し・ダイアログの操作）
+ * - heading：見出し（大きいタイトル・上部バーやシートのタイトル）
+ * - label：読むだけの小さな見出し（一覧のまとまりの見出しなど）
+ * weights を渡すと、MaterialTheme の見出しの段（display・headline・titleLarge/Medium）は heading、
+ * ラベルの段（titleSmall・label*）は action の太さになる。本文の段（body*）はそのまま
+ * 例：Nook は「押せる・強調＝太字 700、読むだけ＝レギュラー 400」なので MawaruWeights(700, 700, 400)。
+ */
+data class MawaruWeights(val action: FontWeight, val heading: FontWeight, val label: FontWeight)
+
+val LocalMawaruWeights = staticCompositionLocalOf<MawaruWeights?> { null }
+
+/** 押せる文字に付ける。アプリが weights を渡していれば action の太さにする */
+val androidx.compose.ui.text.TextStyle.action: androidx.compose.ui.text.TextStyle
+    @Composable get() = LocalMawaruWeights.current?.let { copy(fontWeight = it.action) } ?: this
+
+/** 読むだけの小さな見出しに付ける。アプリが weights を渡していれば label の太さにする */
+val androidx.compose.ui.text.TextStyle.readLabel: androidx.compose.ui.text.TextStyle
+    @Composable get() = LocalMawaruWeights.current?.let { copy(fontWeight = it.label) } ?: this
+
 /** 画面側からは Mw.colors.frame のように使う */
 object Mw {
     val colors: MawaruColors
@@ -68,7 +89,7 @@ object Mw {
         @Composable get() = androidx.compose.material3.MaterialTheme.typography.titleLarge.copy(
             fontSize = MawaruTokens.Type.barTitleSize,
             lineHeight = MawaruTokens.Type.barTitleLine,
-            fontWeight = androidx.compose.ui.text.font.FontWeight(MawaruTokens.Type.barTitleWeight),
+            fontWeight = LocalMawaruWeights.current?.heading ?: androidx.compose.ui.text.font.FontWeight(MawaruTokens.Type.barTitleWeight),
         )
 }
 
@@ -209,17 +230,33 @@ fun MawaruTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     useAllo: Boolean = false,
     customize: MawaruColors.() -> MawaruColors = { this },
+    weights: MawaruWeights? = null,
     content: @Composable () -> Unit,
 ) {
     val colors = mawaruColors(darkTheme).customize()
     // 表示の言語が日本語なら、Allo（英数字だけ）の代わりにまわるサンズを使う
     val japanese = LocalConfiguration.current.locales[0].language == "ja"
-    val typography = when {
+    val base = when {
         !useAllo -> DefaultTypography
         japanese -> MawaruSansTypography
         else -> AlloTypography
     }
-    CompositionLocalProvider(LocalMawaruColors provides colors) {
+    val typography = if (weights == null) base else base.copy(
+        displayLarge = base.displayLarge.copy(fontWeight = weights.heading),
+        displayMedium = base.displayMedium.copy(fontWeight = weights.heading),
+        displaySmall = base.displaySmall.copy(fontWeight = weights.heading),
+        headlineLarge = base.headlineLarge.copy(fontWeight = weights.heading),
+        headlineMedium = base.headlineMedium.copy(fontWeight = weights.heading),
+        headlineSmall = base.headlineSmall.copy(fontWeight = weights.heading),
+        titleLarge = base.titleLarge.copy(fontWeight = weights.heading),
+        titleMedium = base.titleMedium.copy(fontWeight = weights.heading),
+        // ラベルの段（ボタン・チップ・タブなど、ほとんどが押せる文字）は action の太さに
+        titleSmall = base.titleSmall.copy(fontWeight = weights.action),
+        labelLarge = base.labelLarge.copy(fontWeight = weights.action),
+        labelMedium = base.labelMedium.copy(fontWeight = weights.action),
+        labelSmall = base.labelSmall.copy(fontWeight = weights.action),
+    )
+    CompositionLocalProvider(LocalMawaruColors provides colors, LocalMawaruWeights provides weights) {
         MaterialTheme(
             colorScheme = materialScheme(colors, darkTheme),
             typography = typography,

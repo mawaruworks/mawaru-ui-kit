@@ -1,5 +1,6 @@
 package works.mawaru.uikit.containers
 
+import works.mawaru.uikit.theme.action
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
@@ -418,7 +419,7 @@ private fun MenuRow(
         }
         Text(
             item.label,
-            style = MaterialTheme.typography.bodyLarge.let { if (labelWeight != null) it.copy(fontWeight = labelWeight) else it },
+            style = MaterialTheme.typography.bodyLarge.action.let { if (labelWeight != null) it.copy(fontWeight = labelWeight) else it },
             color = color,
             modifier = Modifier.weight(1f),
         )

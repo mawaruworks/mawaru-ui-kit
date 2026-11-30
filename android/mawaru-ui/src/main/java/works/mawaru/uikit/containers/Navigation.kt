@@ -1,5 +1,6 @@
 package works.mawaru.uikit.containers
 
+import works.mawaru.uikit.theme.action
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -192,7 +193,7 @@ fun MawaruSidebar(
         Spacer(Modifier.height(MawaruTokens.Space.s))
         tabs.forEachIndexed { i, tab ->
             NavigationDrawerItem(
-                label = { Text(tab.label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
+                label = { Text(tab.label, style = MaterialTheme.typography.labelLarge.action, maxLines = 1) },
                 icon = { Icon(if (i == selected) tab.selectedIcon else tab.icon, contentDescription = null, modifier = Modifier.size(24.dp)) },
                 selected = i == selected,
                 onClick = { onSelect(i) },

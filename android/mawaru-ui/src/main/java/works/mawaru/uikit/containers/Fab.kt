@@ -1,5 +1,6 @@
 package works.mawaru.uikit.containers
 
+import works.mawaru.uikit.theme.action
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -79,7 +80,7 @@ fun MawaruFab(
     val turn by animateFloatAsState(if (open) 1f else 0f, MawaruMotion.spatial(), label = "fabTurn")
     val showLabel = expanded && !open
     ExtendedFloatingActionButton(
-        text = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
+        text = { Text(label, style = MaterialTheme.typography.labelLarge.action, maxLines = 1) },
         icon = {
             // 元のアイコンは回りながら消え、× が回りながら出る（M3 Expressive の FAB メニューと同じ向き）
             Box(Modifier.size(MawaruTokens.Layout.iconButtonIcon)) {
@@ -235,6 +236,6 @@ private fun FabMenuItem(
         horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.m),
     ) {
         Icon(action.icon, contentDescription = null, tint = c.ink, modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon))
-        Text(action.label, style = MaterialTheme.typography.labelLarge, color = c.ink, maxLines = 1)
+        Text(action.label, style = MaterialTheme.typography.labelLarge.action, color = c.ink, maxLines = 1)
     }
 }

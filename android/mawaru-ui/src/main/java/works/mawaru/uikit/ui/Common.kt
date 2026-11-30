@@ -1,5 +1,7 @@
 package works.mawaru.uikit.ui
 
+import works.mawaru.uikit.theme.action
+import works.mawaru.uikit.theme.readLabel
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.foundation.layout.PaddingValues
@@ -79,7 +81,7 @@ fun BarTextButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
             .padding(horizontal = MawaruTokens.Space.s)
             .height(MawaruTokens.Layout.iconButton),
     ) {
-        Text(label, style = MaterialTheme.typography.labelLarge)
+        Text(label, style = MaterialTheme.typography.labelLarge.action)
     }
 }
 
@@ -175,7 +177,7 @@ fun PlainRow(
     ) {
         if (leading != null) leading()
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = if (destructive) Mw.colors.danger else Mw.colors.ink)
+            Text(title, style = MaterialTheme.typography.bodyLarge.let { if (onClick != null) it.action else it }, color = if (destructive) Mw.colors.danger else Mw.colors.ink)
             if (supporting != null) {
                 Text(supporting, style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub)
             }
@@ -194,7 +196,7 @@ private const val DisabledAlpha = 0.38f
 fun SectionLabel(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleSmall.readLabel,
         color = Mw.colors.inkSub,
         modifier = Modifier.padding(
             start = MawaruTokens.Space.l + MawaruTokens.Space.xs,

@@ -33,6 +33,7 @@ Web / Android / iOS で共通の決まり。見た目の値は `tokens/tokens.js
 - Containers タブの並び：軽いものから重いものへ、まとまりごとに小見出しを付ける。Stay on this screen（Search・Menu）→ Rise from the bottom（Resizable sheet・Steps in a sheet・Full-screen editor）→ Come in from the side（Next page・Drawer）→ Confirm or undo（Undo bar・Confirm dialog）。項目の名前も、作る側の言葉ではなく使う人から見た言い方にする。小見出しは部品の種類ではなく「どう出てくるか」で書く
 - 見本アプリの分類（2026-11-27）：下のタブは Components（部品）→ Containers（器）→ Basics（基本：画面の組み立てと見た目の土台）→ Motion（動き）。Components は Material 3・Apple HIG と同じく用途で分ける：Actions（Buttons・Icon buttons）／Choose（Switches・Checkboxes・Radio buttons・Segmented control・Chips・Sliders・Pickers）／Type（Text fields・Forms）／Lists（List rows）／Status（Badges・Loading・Empty and error states）。Basics は Screen layout（Ground and panel・Large title・Tab bar・Screen sizes）／Look（Colors・Text styles・Icons・Corners and spacing）。どちらも一覧の行からその項目のページに進む（android/.../ui/Catalog.kt）。Motion はタブの中で値ごとに試す（Speed・Feel・Open and close・Between screens・Touch・Reduce motion）。器の見本は Containers にだけ置き、Motion からは実物を開く。上部バーの検索はキット全体（部品・器・基本）から探す
 - 見出しは太字：画面の見出し（上部バー・タブのトップ・ダイアログ・シート・小見出し）は 600、一画面に一つの大見出しは 700。本文と一覧の行は普通の太さ（400）
+- 太さの方針はアプリが選べる：`MawaruTheme(weights = MawaruWeights(action, heading, label))` を渡すと、キットの部品は押せる文字（ボタン・メニュー・チップ・タブ・押せる行）に `action`、見出しに `heading`、読むだけの小見出し（SectionLabel）に `label` を使う。渡さなければ上の既定のまま。部品を作るときは押せる文字に `style.action`、読むだけのラベルに `style.readLabel` を付ける
 - 目立つ表示（display）は1画面に1つまで
 
 ## 3. 遷移の優先順位
