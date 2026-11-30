@@ -44,11 +44,14 @@ public struct MawaruDrawer<Drawer: View, Content: View>: View {
                     .allowsHitTesting(!isOpen)
                     .accessibilityHidden(isOpen)
 
-                Color.black.opacity(0.25 * fraction)
-                    .ignoresSafeArea()
-                    .allowsHitTesting(isOpen)
-                    .onTapGesture { close() }
-                    .accessibilityHidden(true)
+                // 幕は開いている（または指で動かしている）ときだけ置く。透明でも置いたままだと、読み上げやテストから見て画面全体を覆ってしまう
+                if isOpen || drag != 0 {
+                    Color.black.opacity(0.25 * fraction)
+                        .ignoresSafeArea()
+                        .onTapGesture { close() }
+                        .accessibilityHidden(true)
+                        .transition(.opacity)
+                }
 
                 drawer
                     .frame(width: width)
