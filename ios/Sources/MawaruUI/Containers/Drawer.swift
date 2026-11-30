@@ -36,7 +36,10 @@ public struct MawaruDrawer<Drawer: View, Content: View>: View {
             ZStack(alignment: .leading) {
                 content
                     .scaleEffect(1 - (1 - 0.92) * fraction)
-                    .clipShape(RoundedRectangle(cornerRadius: Self.corner * fraction, style: .continuous))
+                    .mask {
+                        // 安全領域（上のステータスバー・下のホームバー）まで中身を見せたまま角を丸める
+                        RoundedRectangle(cornerRadius: Self.corner * fraction, style: .continuous).ignoresSafeArea()
+                    }
                     .background(Color.black.ignoresSafeArea())
                     .allowsHitTesting(!isOpen)
                     .accessibilityHidden(isOpen)

@@ -27,6 +27,9 @@ final class ScreensTests: XCTestCase {
                 for key in ["type", "icons"] {
                     let row = app.buttons.matching(identifier: "row-\(key)").firstMatch
                     if row.waitForExistence(timeout: 5) {
+                        // ドックの下に隠れていたら上へスクロールしてから押す
+                        var tries = 0
+                        while !row.isHittable && tries < 4 { app.swipeUp(); tries += 1 }
                         row.tap()
                         save(app, "\(tag)-page-\(key)")
                         app.buttons.matching(identifier: "bar-back").firstMatch.tap()
@@ -46,6 +49,8 @@ final class ScreensTests: XCTestCase {
                 }
                 let drawer = app.buttons.matching(identifier: "row-k-drawer").firstMatch
                 if drawer.waitForExistence(timeout: 5) {
+                    var tries = 0
+                    while !drawer.isHittable && tries < 4 { app.swipeUp(); tries += 1 }
                     drawer.tap()
                     save(app, "\(tag)-drawer")
                     app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
