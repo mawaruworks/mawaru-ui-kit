@@ -9,6 +9,9 @@ on:
     paths: ["ios/**", "tokens/**", "scripts/**", ".github/workflows/ios.yml", "android/**/res/values*/strings.xml", "android/**/theme/*Icons.kt"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
@@ -70,3 +73,16 @@ jobs:
           retention-days: 3
           path: ios/build/screens/
           if-no-files-found: ignore
+      # 画面の画像を枝 ci/ios-screens に置く（Actions の成果物が開けない環境からも git で取れるように。毎回上書き）
+      - name: Push screens to branch
+        if: always() && github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        run: |
+          [ -d ios/build/screens ] || exit 0
+          cd ios/build/screens
+          git init -q -b screens
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "iOS の画面（${GITHUB_HEAD_REF:-$GITHUB_REF_NAME} ${GITHUB_SHA::7}）"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/ci/ios-screens
