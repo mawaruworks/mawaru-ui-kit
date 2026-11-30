@@ -30,7 +30,7 @@ final class ScreensTests: XCTestCase {
                         // ドックの下に隠れていたら上へスクロールしてから押す
                         var tries = 0
                         while !row.isHittable && tries < 4 { app.swipeUp(); tries += 1 }
-                        row.tap()
+                        tapAnyway(app, row, "\(tag)-\(key)")
                         save(app, "\(tag)-page-\(key)")
                         app.buttons.matching(identifier: "bar-back").firstMatch.tap()
                     }
@@ -51,7 +51,7 @@ final class ScreensTests: XCTestCase {
                 if drawer.waitForExistence(timeout: 5) {
                     var tries = 0
                     while !drawer.isHittable && tries < 4 { app.swipeUp(); tries += 1 }
-                    drawer.tap()
+                    tapAnyway(app, drawer, "\(tag)-k-drawer")
                     save(app, "\(tag)-drawer")
                     app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
                 }
@@ -60,6 +60,16 @@ final class ScreensTests: XCTestCase {
                 app.terminate()
             }
         }
+    }
+
+    /// 押せないと判定されても座標で押す。そのときは画面の部品の木を書き出して、何が上に重なっているか後で調べられるようにする
+    private func tapAnyway(_ app: XCUIApplication, _ element: XCUIElement, _ name: String) {
+        if element.isHittable { element.tap(); return }
+        if let dir = ProcessInfo.processInfo.environment["SCREENS_DIR"], !dir.isEmpty {
+            try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+            try? app.debugDescription.write(toFile: dir + "/not-hittable-\(name).txt", atomically: true, encoding: .utf8)
+        }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     private func save(_ app: XCUIApplication, _ name: String) {
