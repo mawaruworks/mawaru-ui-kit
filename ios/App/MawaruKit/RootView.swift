@@ -46,7 +46,6 @@ struct RootView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         // 言語・フォントを変えたら、バーの文字をキットのフォントで作り直す
         .id("\(settings.language.rawValue)-\(settings.kitFonts)")
-        .mawaruUndoHost(undo)
         .sheet(isPresented: $settingsOpen) { SettingsSheet() }
         .containerDemos($demo, undo: undo)
     }
@@ -69,6 +68,8 @@ struct RootView: View {
                 }
                 .navigationDestination(for: String.self) { CatalogPage(key: $0) }
         }
+        // タブの中に置くと、取り消し札がタブバーの上に出る（タブバーに重ならない）
+        .mawaruUndoHost(undo)
     }
 
     private func groups(_ i: Int) -> [CatalogGroup] {
