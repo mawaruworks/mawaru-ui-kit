@@ -245,6 +245,7 @@ fun MawaruMenu(
     /** [fitWidth] のときの幅の下限・上限（[MawaruMenuPanel] と同じ） */
     minWidth: Dp = MawaruTokens.Layout.menuMinWidth,
     maxWidth: Dp = MawaruTokens.Layout.menuWidth,
+    endRoom: Dp = 0.dp,
 ) {
     require(items.size in 3..7) { "メニューは3〜7項目" }
     val pick by rememberUpdatedState(onSelect)
@@ -288,7 +289,7 @@ fun MawaruMenu(
                 .pointerInput(Unit) { detectTapGestures { onDismiss() } }
                 .padding(ShadowRoom),
         ) {
-        MawaruMenuPanel(items = items, onSelect = { i -> pick(i) }, slide = slide, dividers = dividers, iconPosition = iconPosition, fitWidth = fitWidth, labelWeight = labelWeight, iconSize = iconSize, minWidth = minWidth, maxWidth = maxWidth)
+        MawaruMenuPanel(items = items, onSelect = { i -> pick(i) }, slide = slide, dividers = dividers, iconPosition = iconPosition, fitWidth = fitWidth, labelWeight = labelWeight, iconSize = iconSize, minWidth = minWidth, maxWidth = maxWidth, endRoom = endRoom)
         }
         }
     }
@@ -425,6 +426,7 @@ private fun MenuRow(
     iconPosition: MenuIconPosition,
     labelWeight: FontWeight?,
     iconSize: Dp,
+    endRoom: Dp,
     highlighted: Boolean,
     onClick: () -> Unit,
     register: (LayoutCoordinates?) -> Unit,
@@ -454,7 +456,7 @@ private fun MenuRow(
             item.label,
             style = MaterialTheme.typography.bodyLarge.action.let { if (labelWeight != null) it.copy(fontWeight = labelWeight) else it },
             color = color,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).padding(end = endRoom),
         )
         if (item.icon != null && iconPosition == MenuIconPosition.End) {
             Spacer(Modifier.width(MawaruTokens.Space.m - MawaruTokens.Space.xs))
@@ -487,6 +489,8 @@ fun MawaruMenuPanel(
     minWidth: Dp = MawaruTokens.Layout.menuMinWidth,
     /** [fitWidth] のときの幅の上限。長い項目を折り返さずに広げたいアプリは大きくする */
     maxWidth: Dp = MawaruTokens.Layout.menuWidth,
+    /** [fitWidth] のとき、いちばん長い項目の文字のうしろに足すゆとり。幅を項目に合わせても詰まって見えないように */
+    endRoom: Dp = 0.dp,
 ) {
     val select by rememberUpdatedState(onSelect)
     SideEffect { slide.select = { i -> if (i >= FOOTER_BASE) slide.footerPicks[i]?.invoke() else select(i) } }
@@ -524,7 +528,7 @@ fun MawaruMenuPanel(
                     Spacer(Modifier.fillMaxWidth().height(MawaruTokens.Layout.menuGroupGap))
                 }
             }
-            MenuRow(item, iconPosition, labelWeight, iconSize, highlighted = slide.highlighted == i, onClick = { select(i) }, register = { c ->
+            MenuRow(item, iconPosition, labelWeight, iconSize, if (fitWidth) endRoom else 0.dp, highlighted = slide.highlighted == i, onClick = { select(i) }, register = { c ->
                 if (c == null) slide.rows.remove(i) else slide.rows[i] = c
             })
         }
