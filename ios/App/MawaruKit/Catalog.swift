@@ -190,6 +190,9 @@ struct RowText: View {
             Text(row.title).mawaruFont(.body).foregroundStyle(Mw.ink)
             Text(row.supporting).mawaruFont(.supporting).foregroundStyle(Mw.inkSub)
         }
+        // Menu のラベルは中央寄せになるので、左寄せにそろえる
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 2)
     }
 }

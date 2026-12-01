@@ -45,6 +45,13 @@ final class ScreensTests: XCTestCase {
                     app.alerts.buttons.element(boundBy: 1).tap()
                     save(app, "\(tag)-undo")
                 }
+                // 設定
+                let settings = app.buttons["bar-settings"].firstMatch
+                if settings.waitForExistence(timeout: 5) {
+                    settings.tap()
+                    save(app, "\(tag)-settings")
+                    app.buttons["sheet-close"].firstMatch.tap()
+                }
                 // 検索タブ
                 let search = tabBar.buttons.element(boundBy: tabBar.buttons.count - 1)
                 search.tap()
@@ -56,13 +63,6 @@ final class ScreensTests: XCTestCase {
                     app.typeText("sh")
                     save(app, "\(tag)-search")
                 }
-                // 設定
-                tabBar.buttons.element(boundBy: 0).tap()
-                let settings = app.buttons["bar-settings"].firstMatch
-                if settings.waitForExistence(timeout: 5) {
-                    settings.tap()
-                    save(app, "\(tag)-settings")
-                }
                 app.terminate()
             }
         }
@@ -71,9 +71,13 @@ final class ScreensTests: XCTestCase {
     /// その id の行を、見えるまでスクロールしてから押す
     private func open(_ app: XCUIApplication, _ id: String) -> Bool {
         let row = app.descendants(matching: .any).matching(identifier: id).firstMatch
-        guard row.waitForExistence(timeout: 5) else { return false }
+        // List は画面の外の行をまだ作らないので、見つかるまで上へスクロールする
         var tries = 0
-        while !row.isHittable && tries < 5 { app.swipeUp(); tries += 1 }
+        while !(row.exists && row.isHittable) && tries < 6 {
+            if tries == 0 { _ = row.waitForExistence(timeout: 3) } else { app.swipeUp() }
+            tries += 1
+        }
+        guard row.exists else { return false }
         row.tap()
         return true
     }
