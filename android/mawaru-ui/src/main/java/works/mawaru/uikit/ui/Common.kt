@@ -159,6 +159,8 @@ fun PlainRow(
 ) {
     val bg = when {
         selected -> Mw.colors.fill
+        // 取り返しのつかない操作のカードは、うっすら赤い面にする（2026-12-01 Kinari）
+        shape != null && destructive -> Mw.colors.danger.copy(alpha = DangerFillAlpha)
         shape != null -> Mw.colors.card
         else -> Mw.colors.card.copy(alpha = 0f)
     }
@@ -185,6 +187,9 @@ fun PlainRow(
         if (trailing != null) trailing()
     }
 }
+
+/** 削除・ログアウトなどのカードの面：危険の赤を 12% だけ重ねる */
+private const val DangerFillAlpha = 0.12f
 
 /** 押せない行の薄さ（Material 3 の無効な部品と同じ 38%） */
 private const val DisabledAlpha = 0.38f

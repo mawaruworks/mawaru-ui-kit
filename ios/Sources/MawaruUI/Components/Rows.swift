@@ -128,6 +128,8 @@ public struct PlainRow<Leading: View, Trailing: View>: View {
 
     private var background: Color {
         if selected { return Mw.fill }
+        // 取り返しのつかない操作のカードは、危険の赤を 12% だけ重ねた面（Android と同じ。2026-12-01 Kinari）
+        if shape != nil && destructive { return Mw.danger.opacity(0.12) }
         return shape != nil ? Mw.card : .clear
     }
 }
