@@ -18,7 +18,8 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Liquid Glass（iOS 26 の標準部品の見た目）は Xcode 26 の SDK でビルドしたときだけ出る
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -33,10 +34,14 @@ jobs:
           git diff --exit-code -- ios web android/mawaru-ui/src/main/java/works/mawaru/uikit/theme/MawaruTokens.kt
       - name: Check token contrast
         run: node scripts/check-contrast.mjs
+      - name: Select newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode_2[6-9]*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$X" ] && sudo xcode-select -s "$X"
+          xcodebuild -version
       - name: Pick simulator
         id: sim
         run: |
-          xcodebuild -version
           ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; ids=[x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')]; print(ids[0])")
           echo "id=$ID" >> "$GITHUB_OUTPUT"
           xcrun simctl list devices available | grep "$ID"

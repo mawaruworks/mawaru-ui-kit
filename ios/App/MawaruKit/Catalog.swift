@@ -5,6 +5,7 @@ import SwiftUI
  * 見本アプリの分類ツリー（Android の ui/Catalog.kt と同じ。2026-11-27 Kinari 承認）。
  * 下のタブ：Components / Containers / Basics / Motion。
  * 部品を足すときは、ここに CatalogRow を1行と、CatalogPage.swift のページの中身を足す。
+ * iOS ではドロワーと浮かぶドックの行を出さない（iOS に標準がなく、タブバーそのものが Liquid Glass で浮かぶため）。
  */
 struct CatalogRow: Identifiable, Hashable {
     let key: String
@@ -76,7 +77,6 @@ enum Catalog {
             ]),
             CatalogGroup(label: t("section_from_side"), rows: [
                 row("k-page", "entry_page", "entry_page_rule"),
-                row("k-drawer", "entry_drawer", "entry_drawer_rule"),
             ]),
             CatalogGroup(label: t("section_confirm"), rows: [
                 row("k-dialog", "entry_dialog", "entry_dialog_rule"),
@@ -94,7 +94,6 @@ enum Catalog {
                 row("layers", "basics_layers", "basics_layers_row"),
                 row("large-title", "basics_large_title", "basics_large_title_row"),
                 row("tab-bar", "basics_tab_bar", "basics_tab_bar_row"),
-                row("floating-dock", "basics_floating_dock", "basics_floating_dock_row"),
                 row("screen-sizes", "basics_screen_sizes", "basics_screen_sizes_row"),
             ]),
             CatalogGroup(label: t("group_look"), rows: [
@@ -146,26 +145,68 @@ enum Catalog {
     }
 }
 
-/// 「小見出し → カードでまとめた行（右に ›）」の一覧。スクロールは MawaruFrame が持つ
+/// 一覧：iOS 標準の List（設定アプリと同じ角丸のまとまり）。ページへ進む行は NavigationLink（右に ›）、
+/// その場で開く器（シート・確認など）はボタンの行（› なし）、メニューは標準の Menu
 struct CatalogList: View {
     let groups: [CatalogGroup]
-    let onOpen: (String) -> Void
+    let onDemo: (ContainerDemo) -> Void
+    let onSearch: () -> Void
 
     var body: some View {
-        LazyVStack(spacing: 0) {
+        List {
             ForEach(groups) { group in
-                SectionLabel(group.label)
-                ForEach(Array(group.rows.enumerated()), id: \.element.key) { i, row in
-                    PlainRow(row.title, supporting: row.supporting, shape: groupShape(i, group.rows.count), action: { onOpen(row.key) }) {
-                        EmptyView()
-                    } trailing: {
-                        RowValue()
+                Section {
+                    ForEach(group.rows) { row in
+                        item(row).accessibilityIdentifier("row-\(row.key)")
                     }
-                    .accessibilityIdentifier("row-\(row.key)")
-                    .padding(.bottom, MawaruTokens.Layout.groupGap)
+                } header: {
+                    Text(group.label).mawaruFont(.label)
                 }
+                .listRowBackground(Mw.card)
             }
         }
-        .padding(.bottom, MawaruTokens.Space.xxxl)
+        .scrollContentBackground(.hidden)
+        .background(Mw.frame)
+    }
+
+    @ViewBuilder private func item(_ row: CatalogRow) -> some View {
+        if row.key == "k-menu" {
+            Menu { SampleMenuItems() } label: { RowText(row: row) }
+        } else if row.key == "k-search" {
+            Button(action: onSearch) { RowText(row: row) }
+        } else if let demo = ContainerDemo(rawValue: row.key) {
+            Button { onDemo(demo) } label: { RowText(row: row) }
+        } else {
+            NavigationLink(value: row.key) { RowText(row: row) }
+        }
+    }
+}
+
+/// 行の中身：見出しと説明の2行
+struct RowText: View {
+    let row: CatalogRow
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(row.title).mawaruFont(.body).foregroundStyle(Mw.ink)
+            Text(row.supporting).mawaruFont(.supporting).foregroundStyle(Mw.inkSub)
+        }
+        // Menu のラベルは中央寄せになるので、左寄せにそろえる
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 2)
+    }
+}
+
+/// メニューの見本の項目：共有・複製・名前を変更｜削除（赤、まとまりを分ける）
+struct SampleMenuItems: View {
+    var body: some View {
+        Section {
+            Button { } label: { Label { Text(t("share")) } icon: { MawaruIcon.share.image } }
+            Button { } label: { Label { Text(t("duplicate")) } icon: { MawaruIcon.copy.image } }
+            Button { } label: { Label { Text(t("rename")) } icon: { MawaruIcon.pencil.image } }
+        }
+        Section {
+            Button(role: .destructive) { } label: { Label { Text(t("delete")) } icon: { MawaruIcon.trash.image } }
+        }
     }
 }
