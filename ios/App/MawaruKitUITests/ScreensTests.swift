@@ -43,11 +43,11 @@ final class ScreensTests: XCTestCase {
                 tabBar.buttons.element(boundBy: 1).tap()
                 if open(app, "row-k-steps") {
                     save(app, "\(tag)-sheet-steps")
-                    app.buttons["sheet-close"].firstMatch.tap()
+                    closeSheet(app)
                 }
                 if open(app, "row-k-detent") {
                     save(app, "\(tag)-sheet-detent")
-                    app.buttons["sheet-close"].firstMatch.tap()
+                    closeSheet(app)
                 }
                 if open(app, "row-k-dialog") {
                     save(app, "\(tag)-dialog")
@@ -59,7 +59,7 @@ final class ScreensTests: XCTestCase {
                 if settings.waitForExistence(timeout: 5) {
                     settings.tap()
                     save(app, "\(tag)-settings")
-                    app.buttons["sheet-close"].firstMatch.tap()
+                    closeSheet(app)
                 }
                 // 検索タブ
                 let search = tabBar.buttons.element(boundBy: tabBar.buttons.count - 1)
@@ -75,6 +75,13 @@ final class ScreensTests: XCTestCase {
                 app.terminate()
             }
         }
+    }
+
+    /// シートを閉じる：ガラスの × を待って押す。読み上げの情報が遅れて × が見つからないときは下へはらって閉じる
+    private func closeSheet(_ app: XCUIApplication) {
+        let close = app.buttons["sheet-close"].firstMatch
+        if close.waitForExistence(timeout: 5) { close.tap() } else { app.swipeDown(velocity: .fast) }
+        sleep(1)
     }
 
     /// その id の行を、見えるまでスクロールしてから押す
