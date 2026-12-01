@@ -1,5 +1,7 @@
 package works.mawaru.uikit.containers
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -251,7 +253,7 @@ internal fun FieldColumn(
     }
 }
 
-/** 欄の面：カードの色の角丸、選択中は文字色の枠、エラーは赤の枠。左右に飾り、打っている間は × */
+/** 欄の面：灰色の塗りの角丸、選択中は文字色の細い枠（太さは変わらず色だけ変わる）、エラーは赤の枠。左右に飾り、打っている間は × */
 @Composable
 internal fun FieldSurface(
     singleLine: Boolean,
@@ -268,11 +270,15 @@ internal fun FieldSurface(
 ) {
     val c = Mw.colors
     val shape = RoundedCornerShape(if (singleLine) MawaruTokens.Radius.field else MawaruTokens.Radius.group)
-    val borderColor = when {
-        isError -> c.danger
-        focused -> c.ink
-        else -> c.field
-    }
+    val borderColor by animateColorAsState(
+        when {
+            isError -> c.danger
+            focused -> c.ink
+            else -> c.field
+        },
+        tween(150),
+        label = "fieldBorder",
+    )
     Row(
         Modifier
             .fillMaxWidth()
