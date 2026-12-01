@@ -6,3 +6,11 @@ local.properties
 .DS_Store
 captures/
 .kotlin/
+# iOS：Xcode のプロジェクトは ios/App/project.yml から XcodeGen で作る
+ios/App/MawaruKit.xcodeproj/
+ios/App/MawaruKit/Info.plist
+ios/.build/
+ios/.swiftpm/
+ios/build/
+xcuserdata/
+DerivedData/

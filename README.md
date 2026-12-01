@@ -8,7 +8,7 @@ spec/      器や骨格のルール（プラットフォーム共通）
 scripts/   tokens.json から各プラットフォーム用のコードを書き出す
 web/       Web 版（見本ページを兼ねる）
 android/   Android 版（Jetpack Compose）
-ios/       iOS 版（SwiftUI・準備中）
+ios/       iOS 版（SwiftUI・作っているところ。ios/README.md）
 ```
 
 ## トークンを変えたら
@@ -16,6 +16,7 @@ ios/       iOS 版（SwiftUI・準備中）
 node scripts/build-tokens.mjs
 ```
 `web/tokens.css`、`android/.../MawaruTokens.kt`、`ios/.../MawaruTokens.swift` が書き換わります。
+iOS のアイコンと文言は `node scripts/build-ios.mjs`（Android の `*Icons.kt` と `strings.xml` から作る）。
 
 ## Android の APK
 main に push すると GitHub Actions がビルドし、Releases の「Android 最新ビルド」に `mawaru-ui-kit.apk` を置きます。

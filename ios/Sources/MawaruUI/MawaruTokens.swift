@@ -54,6 +54,86 @@ public enum MawaruTokens {
         public static let effectsDefault = Animation.spring(response: 0.157, dampingFraction: 1)
         public static let effectsSlow = Animation.spring(response: 0.222, dampingFraction: 1)
     }
+    /// 文字の段（字の大きさ・行の高さ・太さ）。行の高さは lineSpacing で行と行のあいだにだけ足す（spec 5.8 の Center＋Trim.Both と同じ）
+    public enum TypeScale {
+        public static let display = (size: CGFloat(28), line: CGFloat(36), weight: 700)
+        public static let title = (size: CGFloat(22), line: CGFloat(28), weight: 600)
+        public static let barTitle = (size: CGFloat(18), line: CGFloat(24), weight: 600)
+        public static let body = (size: CGFloat(16), line: CGFloat(24), weight: 400)
+        public static let label = (size: CGFloat(14), line: CGFloat(20), weight: 500)
+        public static let caption = (size: CGFloat(12), line: CGFloat(16), weight: 400)
+    }
+    public enum Layout {
+        public static let barHeight: CGFloat = 64
+        public static let drawerWidth: CGFloat = 360
+        public static let drawerPush: CGFloat = 0.82
+        public static let dockTabHeight: CGFloat = 56
+        public static let sheetHeaderHeight: CGFloat = 64
+        public static let sheetInset: CGFloat = 8
+        public static let iconButton: CGFloat = 44
+        public static let iconButtonIcon: CGFloat = 24
+        public static let dialogButtonHeight: CGFloat = 48
+        public static let menuWidth: CGFloat = 250
+        public static let menuItemHeight: CGFloat = 48
+        public static let menuGroupGap: CGFloat = 8
+        public static let wheelRow: CGFloat = 36
+        public static let pill: CGFloat = 34
+        public static let groupGap: CGFloat = 2
+        public static let rowHeight: CGFloat = 56
+        public static let rowHeightTwoLine: CGFloat = 72
+        public static let scrubLabelHeight: CGFloat = 32
+        public static let scrubLabelGap: CGFloat = 13
+        public static let dockIndicatorWidth: CGFloat = 68
+        public static let dockIndicatorHeight: CGFloat = 44
+        public static let dockPadding: CGFloat = 8
+        public static let backdropPeek: CGFloat = 12
+        public static let largeTitleHeight: CGFloat = 88
+        public static let buttonSmall: CGFloat = 32
+        public static let buttonMedium: CGFloat = 44
+        public static let buttonLarge: CGFloat = 52
+        public static let fieldHeight: CGFloat = 52
+        public static let buttonIcon: CGFloat = 20
+        public static let fieldBorder: CGFloat = 2
+        public static let chipHeight: CGFloat = 32
+        public static let chipIcon: CGFloat = 18
+        public static let segmentedHeight: CGFloat = 40
+        public static let segmentedInset: CGFloat = 3
+        public static let emptyIcon: CGFloat = 48
+        public static let spinner: CGFloat = 32
+        public static let spinnerSmall: CGFloat = 20
+        public static let badgeInset: CGFloat = 6
+        public static let badgeDrop: CGFloat = 8
+        public static let avatarSmall: CGFloat = 32
+        public static let avatar: CGFloat = 40
+        public static let avatarLarge: CGFloat = 56
+        public static let tabHeight: CGFloat = 48
+        public static let tabIndicator: CGFloat = 3
+        public static let fabMenuItem: CGFloat = 56
+        public static let floatingDockHeight: CGFloat = 64
+        public static let floatingDockItem: CGFloat = 48
+        public static let floatingDockIndicator: CGFloat = 40
+        public static let floatingDockPadding: CGFloat = 8
+        public static let floatingDockGap: CGFloat = 8
+        public static let floatingDockAction: CGFloat = 56
+        public static let floatingDockMargin: CGFloat = 16
+        public static let railWidth: CGFloat = 96
+        public static let railItemPitch: CGFloat = 64
+        public static let sidebarWidth: CGFloat = 280
+        public static let listPaneWidth: CGFloat = 360
+        public static let listPaneMin: CGFloat = 280
+        public static let detailPaneMin: CGFloat = 320
+        public static let paneHandleWidth: CGFloat = 24
+        public static let sheetMaxWidth: CGFloat = 640
+        public static let formSheetMargin: CGFloat = 48
+        public static let undoMaxWidth: CGFloat = 560
+        public static let feedMaxWidth: CGFloat = 640
+        public static let bpMedium: CGFloat = 600
+        public static let bpTwoPane: CGFloat = 720
+        public static let bpExpanded: CGFloat = 840
+        public static let bpLarge: CGFloat = 1200
+        public static let bpExtraLarge: CGFloat = 1600
+        public static let bpLowHeight: CGFloat = 480
+    }
     /// 影の層。SwiftUI の .shadow(radius:) は CSS のぼかしの半分なので blur / 2 にしてある
     public enum Shadow {
         public static let float: [(y: CGFloat, radius: CGFloat, light: Double, dark: Double)] = [(1, 1.5, 0.08, 0.4), (6, 10, 0.1, 0.45)]
