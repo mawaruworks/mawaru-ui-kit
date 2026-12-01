@@ -2,8 +2,8 @@ import XCTest
 
 /*
  * 見本アプリの画面をライト・ダーク × 英語・日本語で開いて画面の画像を残す。
- * CI（.github/workflows/ios.yml）が SCREENS_DIR に書いた PNG を成果物として上げる。
- * 段階4で、この画像から文字と背景のコントラストを機械で調べる検査に広げる。
+ * CI（.github/workflows/ios.yml）が SCREENS_DIR に書いた PNG を、枝 ci/ios-screens に置く。
+ * 骨組みは iOS 標準（TabView・NavigationStack・List・シート）なので、タブバーやナビゲーションバーの標準の要素で操作する。
  */
 final class ScreensTests: XCTestCase {
     override func setUp() { continueAfterFailure = true }
@@ -15,26 +15,67 @@ final class ScreensTests: XCTestCase {
                 app.launchArguments = ["-appearance", appearance, "-language", language]
                 app.launch()
                 let tag = "\(appearance)-\(language)"
-                let tabs = ["Components", "Containers", "Basics", "Motion"]
-                for (i, _) in tabs.enumerated() {
-                    // ドックのボタンは並び順で押す（名前は言語で変わる）
-                    let dock = app.buttons.matching(identifier: "dock-tab-\(i)").firstMatch
-                    if dock.waitForExistence(timeout: 5) { dock.tap() }
+                let tabBar = app.tabBars.firstMatch
+                _ = tabBar.waitForExistence(timeout: 10)
+                save(app, "\(tag)-tab0")
+                for i in 1..<4 {
+                    tabBar.buttons.element(boundBy: i).tap()
                     save(app, "\(tag)-tab\(i)")
                 }
-                // Basics の Text styles と Icons を開く
-                app.buttons.matching(identifier: "dock-tab-2").firstMatch.tap()
+                // Basics の Text styles と Icons を開く（左上の ‹ で戻る）
+                tabBar.buttons.element(boundBy: 2).tap()
                 for key in ["type", "icons"] {
-                    let row = app.buttons.matching(identifier: "row-\(key)").firstMatch
-                    if row.waitForExistence(timeout: 5) {
-                        row.tap()
+                    if open(app, "row-\(key)") {
                         save(app, "\(tag)-page-\(key)")
-                        app.buttons.matching(identifier: "bar-back").firstMatch.tap()
+                        app.navigationBars.buttons.element(boundBy: 0).tap()
                     }
+                }
+                // 器：シートの中で進む・高さが変わるシート・確認
+                tabBar.buttons.element(boundBy: 1).tap()
+                if open(app, "row-k-steps") {
+                    save(app, "\(tag)-sheet-steps")
+                    app.buttons["sheet-close"].firstMatch.tap()
+                }
+                if open(app, "row-k-detent") {
+                    save(app, "\(tag)-sheet-detent")
+                    app.buttons["sheet-close"].firstMatch.tap()
+                }
+                if open(app, "row-k-dialog") {
+                    save(app, "\(tag)-dialog")
+                    app.alerts.buttons.element(boundBy: 1).tap()
+                    save(app, "\(tag)-undo")
+                }
+                // 検索タブ
+                let search = tabBar.buttons.element(boundBy: tabBar.buttons.count - 1)
+                search.tap()
+                let field = app.searchFields.firstMatch
+                if field.waitForExistence(timeout: 5) {
+                    field.tap()
+                    let intro = app.buttons["Continue"]
+                    if intro.waitForExistence(timeout: 2) { intro.tap() }
+                    app.typeText("sh")
+                    save(app, "\(tag)-search")
+                }
+                // 設定
+                tabBar.buttons.element(boundBy: 0).tap()
+                let settings = app.buttons["bar-settings"].firstMatch
+                if settings.waitForExistence(timeout: 5) {
+                    settings.tap()
+                    save(app, "\(tag)-settings")
                 }
                 app.terminate()
             }
         }
+    }
+
+    /// その id の行を、見えるまでスクロールしてから押す
+    private func open(_ app: XCUIApplication, _ id: String) -> Bool {
+        let row = app.descendants(matching: .any).matching(identifier: id).firstMatch
+        guard row.waitForExistence(timeout: 5) else { return false }
+        var tries = 0
+        while !row.isHittable && tries < 5 { app.swipeUp(); tries += 1 }
+        row.tap()
+        return true
     }
 
     private func save(_ app: XCUIApplication, _ name: String) {

@@ -1,57 +1,52 @@
 import MawaruUI
 import SwiftUI
 
-/// 一覧の行から進むページ。部品を足したら、ここの switch に1つ足す
+/// 一覧の行から進むページ（iOS 標準の push：横から入り、左端スワイプか ‹ で戻る）。部品を足したら、ここの switch に1つ足す
 struct CatalogPage: View {
     let key: String
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let row = Catalog.find(key)
-        MawaruFrame(title: row?.title ?? key, largeTitle: false) {
-            BarIcon(.arrowBack, label: t("back")) { dismiss() }
-                .accessibilityIdentifier("bar-back")
-        } content: {
-            VStack(spacing: 0) {
-                if let row {
-                    Text(row.supporting)
-                        .mawaruFont(.supporting)
-                        .foregroundStyle(Mw.inkSub)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, MawaruTokens.Space.l + MawaruTokens.Space.xs)
-                        .padding(.vertical, MawaruTokens.Space.l)
-                }
-                page
-            }
-            .padding(.bottom, MawaruTokens.Space.xxxl)
-        }
-        .toolbar(.hidden, for: .navigationBar)
+        page(intro: row?.supporting ?? "")
+            .navigationTitle(row?.title ?? key)
+            .background(Mw.frame)
     }
 
-    @ViewBuilder private var page: some View {
+    @ViewBuilder private func page(intro: String) -> some View {
         switch key {
-        case "icons": IconsPage()
-        case "type": TypePage()
+        case "icons": ScrollView { Intro(text: intro); IconsPage() }
+        case "type": ScrollView { Intro(text: intro); TypePage() }
+        case "k-page": NextPageDemo(intro: intro)
         default: ComingSoon()
         }
     }
 }
 
-/// まだ iOS で作っていないページ
-private struct ComingSoon: View {
+/// ページのいちばん上の説明
+private struct Intro: View {
+    let text: String
     var body: some View {
-        VStack(spacing: MawaruTokens.Space.s) {
-            MawaruIconView(.info, size: MawaruTokens.Layout.emptyIcon).foregroundStyle(Mw.inkSub)
-            Text(t("ios_coming")).mawaruFont(.heading)
-            Text(t("ios_coming_row")).mawaruFont(.supporting).foregroundStyle(Mw.inkSub).multilineTextAlignment(.center)
-        }
-        .padding(MawaruTokens.Space.xl)
-        .frame(maxWidth: .infinity)
-        .padding(.top, MawaruTokens.Space.xxl)
+        Text(text)
+            .mawaruFont(.supporting)
+            .foregroundStyle(Mw.inkSub)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, MawaruTokens.Space.xl)
+            .padding(.vertical, MawaruTokens.Space.s)
     }
 }
 
-/// Basics › Icons：キットのアイコンを全部並べる（段階1の確認用。Tabler が Android と同じに描けているか）
+/// まだ iOS で作っていないページ（iOS 標準の「中身がない」表示）
+private struct ComingSoon: View {
+    var body: some View {
+        ContentUnavailableView {
+            Label { Text(t("ios_coming")).mawaruFont(.heading) } icon: { MawaruIcon.info.image }
+        } description: {
+            Text(t("ios_coming_row")).mawaruFont(.supporting)
+        }
+    }
+}
+
+/// Basics › Icons：キットのアイコンを全部並べる（Tabler が Android と同じに描けているか）
 private struct IconsPage: View {
     private let columns = [GridItem(.adaptive(minimum: 72), spacing: MawaruTokens.Space.s)]
     var body: some View {
@@ -69,7 +64,7 @@ private struct IconsPage: View {
     }
 }
 
-/// Basics › Text styles：文字の段を並べる（段階1の確認用。行の高さと字の位置）
+/// Basics › Text styles：文字の段を並べる（行の高さと字の位置）
 private struct TypePage: View {
     private let styles: [(String, MawaruTextStyle)] = [
         ("Display 28/36", .display), ("Title 22/28", .title), ("Bar title 18/24", .barTitle),
@@ -88,6 +83,27 @@ private struct TypePage: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, MawaruTokens.Space.xxl)
+        .padding(.horizontal, MawaruTokens.Space.xl)
+    }
+}
+
+/// 次のページの見本：標準の List を一段深く
+private struct NextPageDemo: View {
+    let intro: String
+    var body: some View {
+        List {
+            Section {
+                ForEach(0..<12, id: \.self) { i in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t("place_n", i + 1)).mawaruFont(.body)
+                        Text(t("meters_away", (i + 1) * 120)).mawaruFont(.supporting).foregroundStyle(Mw.inkSub)
+                    }
+                }
+            } header: {
+                Text(intro).mawaruFont(.supporting).textCase(nil)
+            }
+            .listRowBackground(Mw.card)
+        }
+        .scrollContentBackground(.hidden)
     }
 }

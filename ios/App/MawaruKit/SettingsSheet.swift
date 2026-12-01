@@ -1,58 +1,54 @@
 import MawaruUI
 import SwiftUI
 
-/// ⋮ → Settings：言語・見た目・フォント。段階2でキットのシートのヘッダー（つまみ・丸い ×・中央のタイトル）にする
+/// 設定：言語・見た目・フォント。iOS 標準のシート＋Form（選択肢は inline の Picker、切り替えは Toggle、閉じるはガラスの ×）
 struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     private var settings: AppSettings { AppSettings.shared }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                HStack {
-                    BarIcon(.close, label: t("close")) { dismiss() }
-                    Spacer()
+        NavigationStack {
+            Form {
+                Section {
+                    Picker(selection: Binding(get: { settings.languageChoice }, set: { settings.languageChoice = $0 })) {
+                        Text(t("language_system")).tag(MawaruLanguage?.none)
+                        Text("English").tag(MawaruLanguage?.some(.en))
+                        Text("日本語").tag(MawaruLanguage?.some(.ja))
+                    } label: {
+                        Text(t("language"))
+                    }
+                    .pickerStyle(.inline)
+                } footer: {
+                    Text(t("language_footer"))
                 }
-                .overlay { Text(t("settings")).mawaruFont(.barTitle) }
-                .padding(.horizontal, MawaruTokens.Space.l)
-                .padding(.top, MawaruTokens.Space.l)
 
-                SectionLabel(t("language"))
-                choice(t("language_system"), settings.languageChoice == nil, 0, 3) { settings.languageChoice = nil }
-                choice("English", settings.languageChoice == .en, 1, 3) { settings.languageChoice = .en }
-                choice("日本語", settings.languageChoice == .ja, 2, 3) { settings.languageChoice = .ja }
-                SectionFooter(t("language_footer"))
+                Section {
+                    Picker(selection: Binding(get: { settings.appearance }, set: { settings.appearance = $0 })) {
+                        Text(t("appearance_system")).tag(AppSettings.Appearance.system)
+                        Text(t("appearance_light")).tag(AppSettings.Appearance.light)
+                        Text(t("appearance_dark")).tag(AppSettings.Appearance.dark)
+                    } label: {
+                        Text(t("appearance"))
+                    }
+                    .pickerStyle(.inline)
+                }
 
-                SectionLabel(t("appearance"))
-                choice(t("appearance_system"), settings.appearance == .system, 0, 3) { settings.appearance = .system }
-                choice(t("appearance_light"), settings.appearance == .light, 1, 3) { settings.appearance = .light }
-                choice(t("appearance_dark"), settings.appearance == .dark, 2, 3) { settings.appearance = .dark }
-
-                SectionLabel(t("kit_fonts"))
-                PlainRow(t("kit_fonts"), supporting: t("kit_fonts_row"), shape: groupShape(0, 1)) {
-                    EmptyView()
-                } trailing: {
-                    Toggle("", isOn: Binding(get: { settings.kitFonts }, set: { settings.kitFonts = $0 }))
-                        .labelsHidden()
-                        .tint(Mw.ink)
+                Section {
+                    Toggle(isOn: Binding(get: { settings.kitFonts }, set: { settings.kitFonts = $0 })) {
+                        Text(t("kit_fonts"))
+                        Text(t("kit_fonts_row"))
+                    }
                 }
             }
-            .padding(.bottom, MawaruTokens.Space.xxxl)
+            .navigationTitle(t("settings"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .close) { dismiss() }
+                        .accessibilityIdentifier("sheet-close")
+                }
+            }
         }
-        .background(Mw.raised)
         .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(Mw.raised)
-        .presentationCornerRadius(MawaruTokens.Radius.sheet)
-    }
-
-    private func choice(_ title: String, _ on: Bool, _ i: Int, _ n: Int, _ pick: @escaping () -> Void) -> some View {
-        PlainRow(title, shape: groupShape(i, n), action: pick) {
-            EmptyView()
-        } trailing: {
-            if on { MawaruIconView(.check).foregroundStyle(Mw.ink) }
-        }
-        .padding(.bottom, MawaruTokens.Layout.groupGap)
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
