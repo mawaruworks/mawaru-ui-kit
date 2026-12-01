@@ -93,7 +93,7 @@ public enum MawaruTokens {
         public static let buttonLarge: CGFloat = 52
         public static let fieldHeight: CGFloat = 52
         public static let buttonIcon: CGFloat = 20
-        public static let fieldBorder: CGFloat = 2
+        public static let fieldBorder: CGFloat = 1.5
         public static let chipHeight: CGFloat = 32
         public static let chipIcon: CGFloat = 18
         public static let segmentedHeight: CGFloat = 40

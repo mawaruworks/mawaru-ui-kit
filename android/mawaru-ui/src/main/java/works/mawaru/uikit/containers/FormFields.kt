@@ -596,7 +596,7 @@ fun OneTimeCodeField(
                                     .background(c.field)
                                     .border(
                                         MawaruTokens.Layout.fieldBorder,
-                                        when { error != null -> c.danger; current -> c.ink; else -> c.field },
+                                        when { error != null -> c.danger; current -> c.accent; else -> c.field },
                                         shape,
                                     ),
                                 contentAlignment = Alignment.Center,
