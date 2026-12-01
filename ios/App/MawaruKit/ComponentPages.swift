@@ -318,7 +318,7 @@ private struct FormsPage: View {
             .listRowBackground(Mw.card)
             Section {
                 TextField(t("verification_code"), text: $code).textContentType(.oneTimeCode).keyboardType(.numberPad)
-            } header: { header("verify_email") } footer: { Text(t("enter_code_sent")) }
+            } header: { header("verify_email") } footer: { Text(t("enter_code_sent", t("your_email"))) }
             .listRowBackground(Mw.card)
         }
     }
