@@ -5,7 +5,7 @@ import PackageDescription
 let package = Package(
     name: "MawaruUI",
     defaultLocalization: "en",
-    platforms: [.iOS(.v17)],
+    platforms: [.iOS("26.0")],
     products: [
         .library(name: "MawaruUI", targets: ["MawaruUI"]),
     ],
