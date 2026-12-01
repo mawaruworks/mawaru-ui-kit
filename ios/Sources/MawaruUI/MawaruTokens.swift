@@ -69,11 +69,12 @@ public enum MawaruTokens {
         public static let drawerPush: CGFloat = 0.82
         public static let dockTabHeight: CGFloat = 56
         public static let sheetHeaderHeight: CGFloat = 64
-        public static let sheetInset: CGFloat = 8
+        public static let sheetInset: CGFloat = 0
         public static let iconButton: CGFloat = 44
         public static let iconButtonIcon: CGFloat = 24
         public static let dialogButtonHeight: CGFloat = 48
         public static let menuWidth: CGFloat = 250
+        public static let menuMinWidth: CGFloat = 160
         public static let menuItemHeight: CGFloat = 48
         public static let menuGroupGap: CGFloat = 8
         public static let wheelRow: CGFloat = 36
