@@ -310,33 +310,63 @@ private class OverlapPosition(
         layoutDirection: LayoutDirection,
         popupContentSize: IntSize,
     ): IntOffset {
-        val w = popupContentSize.width - 2 * room
-        val h = popupContentSize.height - 2 * room
-        val alignRight = anchorBounds.center.x > windowSize.width / 2
-        var x = (if (alignRight) anchorBounds.right - w else anchorBounds.left)
-            .coerceIn(margin, max(margin, windowSize.width - margin - w))
-        val growUp = anchorBounds.top + h > windowSize.height - margin
-        var y = (if (growUp) anchorBounds.bottom - h else anchorBounds.top)
-            .coerceIn(margin, max(margin, windowSize.height - margin - h))
-        // 折れ目にかかるときは、ボタンのある側の内側に収める
-        if (hinge != null) {
-            if (hingeVertical && x < hinge.right && x + w > hinge.left) {
-                x = if (anchorBounds.center.x < hinge.left) max(margin, hinge.left - margin - w) else hinge.right + margin
-            }
-            if (!hingeVertical && y < hinge.bottom && y + h > hinge.top) {
-                y = if (anchorBounds.center.y < hinge.top) max(margin, hinge.top - margin - h) else hinge.bottom + margin
-            }
-        }
-        val px = ((if (alignRight) anchorBounds.right else anchorBounds.left) - (x - room)).toFloat()
-        val py = ((if (growUp) anchorBounds.bottom else anchorBounds.top) - (y - room)).toFloat()
+        val face = IntSize(popupContentSize.width - 2 * room, popupContentSize.height - 2 * room)
+        val p = menuPlacement(anchorBounds, IntRect(0, 0, windowSize.width, windowSize.height), face, margin, hinge, hingeVertical)
+        val px = p.pivot.x + room
+        val py = p.pivot.y + room
         onOrigin(
             TransformOrigin(
                 (px / popupContentSize.width.coerceAtLeast(1)).coerceIn(0f, 1f),
                 (py / popupContentSize.height.coerceAtLeast(1)).coerceIn(0f, 1f),
             ),
         )
-        return IntOffset(x - room, y - room)
+        return IntOffset(p.offset.x - room, p.offset.y - room)
     }
+}
+
+/** [menuPlacement] の答え。[offset] は見える面の左上、[pivot] は面の中で広がり始める点（ボタンの角） */
+data class MenuPlacement(val offset: IntOffset, val pivot: androidx.compose.ui.geometry.Offset) {
+    /** 面の大きさ [size] に対する広がり始めの点（graphicsLayer の transformOrigin 用） */
+    fun origin(size: IntSize): TransformOrigin = TransformOrigin(
+        (pivot.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f),
+        (pivot.y / size.height.coerceAtLeast(1)).coerceIn(0f, 1f),
+    )
+}
+
+/**
+ * メニューの置き場所（[MawaruMenu] と同じ決まり）。Popup を使わず自前の重なりにメニューを描くアプリも、これで同じ位置に出せる。
+ * 見える面の上端をボタン [anchor] の上端に、横はボタンの端（画面の中央に近い側）にそろえる（iOS 26：ボタンに重ねて角から出す）。
+ * 下に収まらなければ、下端をボタンの下端にそろえて上へ出す。置ける範囲 [bounds]（窓、またはシステムバーを除いた範囲）の端から [margin] 空ける。
+ * 折れ目 [hinge] にかかるときは、ボタンのある側に寄せる。[face] は影の余白を含まない、見える面の大きさ
+ */
+fun menuPlacement(
+    anchor: IntRect,
+    bounds: IntRect,
+    face: IntSize,
+    margin: Int,
+    hinge: IntRect? = null,
+    hingeVertical: Boolean = false,
+): MenuPlacement {
+    val w = face.width
+    val h = face.height
+    val alignRight = anchor.center.x > bounds.center.x
+    var x = (if (alignRight) anchor.right - w else anchor.left)
+        .coerceIn(bounds.left + margin, max(bounds.left + margin, bounds.right - margin - w))
+    val growUp = anchor.top + h > bounds.bottom - margin
+    var y = (if (growUp) anchor.bottom - h else anchor.top)
+        .coerceIn(bounds.top + margin, max(bounds.top + margin, bounds.bottom - margin - h))
+    // 折れ目にかかるときは、ボタンのある側の内側に収める
+    if (hinge != null) {
+        if (hingeVertical && x < hinge.right && x + w > hinge.left) {
+            x = if (anchor.center.x < hinge.left) max(bounds.left + margin, hinge.left - margin - w) else hinge.right + margin
+        }
+        if (!hingeVertical && y < hinge.bottom && y + h > hinge.top) {
+            y = if (anchor.center.y < hinge.top) max(bounds.top + margin, hinge.top - margin - h) else hinge.bottom + margin
+        }
+    }
+    val px = ((if (alignRight) anchor.right else anchor.left) - x).toFloat()
+    val py = ((if (growUp) anchor.bottom else anchor.top) - y).toFloat()
+    return MenuPlacement(IntOffset(x, y), androidx.compose.ui.geometry.Offset(px, py))
 }
 
 /** 影のぼけを切らないために、見える面のまわりに取る透明な余白 */
