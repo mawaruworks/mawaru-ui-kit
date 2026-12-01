@@ -242,6 +242,9 @@ fun MawaruMenu(
     labelWeight: FontWeight? = null,
     /** アイコンの置き場の大きさ */
     iconSize: Dp = 20.dp,
+    /** [fitWidth] のときの幅の下限・上限（[MawaruMenuPanel] と同じ） */
+    minWidth: Dp = MawaruTokens.Layout.menuMinWidth,
+    maxWidth: Dp = MawaruTokens.Layout.menuWidth,
 ) {
     require(items.size in 3..7) { "メニューは3〜7項目" }
     val pick by rememberUpdatedState(onSelect)
@@ -285,7 +288,7 @@ fun MawaruMenu(
                 .pointerInput(Unit) { detectTapGestures { onDismiss() } }
                 .padding(ShadowRoom),
         ) {
-        MawaruMenuPanel(items = items, onSelect = { i -> pick(i) }, slide = slide, dividers = dividers, iconPosition = iconPosition, fitWidth = fitWidth, labelWeight = labelWeight, iconSize = iconSize)
+        MawaruMenuPanel(items = items, onSelect = { i -> pick(i) }, slide = slide, dividers = dividers, iconPosition = iconPosition, fitWidth = fitWidth, labelWeight = labelWeight, iconSize = iconSize, minWidth = minWidth, maxWidth = maxWidth)
         }
         }
     }
@@ -480,6 +483,10 @@ fun MawaruMenuPanel(
     labelWeight: FontWeight? = null,
     /** アイコンの置き場の大きさ。ふつうは 20。字形が枠いっぱいのアイコンを大きく見せたいアプリ用 */
     iconSize: Dp = 20.dp,
+    /** [fitWidth] のときの幅の下限。iOS と同じゆとりを残したいアプリは 250（[MawaruTokens.Layout.menuWidth]） */
+    minWidth: Dp = MawaruTokens.Layout.menuMinWidth,
+    /** [fitWidth] のときの幅の上限。長い項目を折り返さずに広げたいアプリは大きくする */
+    maxWidth: Dp = MawaruTokens.Layout.menuWidth,
 ) {
     val select by rememberUpdatedState(onSelect)
     SideEffect { slide.select = { i -> if (i >= FOOTER_BASE) slide.footerPicks[i]?.invoke() else select(i) } }
@@ -489,7 +496,7 @@ fun MawaruMenuPanel(
             .then(
                 if (fitWidth) {
                     Modifier
-                        .widthIn(min = MawaruTokens.Layout.menuMinWidth, max = MawaruTokens.Layout.menuWidth)
+                        .widthIn(min = minWidth, max = maxOf(minWidth, maxWidth))
                         .width(IntrinsicSize.Max)
                 } else {
                     Modifier.width(MawaruTokens.Layout.menuWidth)
