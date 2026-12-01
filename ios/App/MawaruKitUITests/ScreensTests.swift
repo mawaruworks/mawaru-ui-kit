@@ -30,6 +30,15 @@ final class ScreensTests: XCTestCase {
                         app.navigationBars.buttons.element(boundBy: 0).tap()
                     }
                 }
+                // 部品のページ（標準の部品をそのまま）
+                tabBar.buttons.element(boundBy: 0).tap()
+                for key in ["buttons", "switches", "pickers", "forms", "swipe-rows", "empty"] {
+                    if open(app, "row-\(key)") {
+                        save(app, "\(tag)-comp-\(key)")
+                        app.navigationBars.buttons.element(boundBy: 0).tap()
+                    }
+                }
+                app.swipeDown(); app.swipeDown(); app.swipeDown()
                 // 器：シートの中で進む・高さが変わるシート・確認
                 tabBar.buttons.element(boundBy: 1).tap()
                 if open(app, "row-k-steps") {
