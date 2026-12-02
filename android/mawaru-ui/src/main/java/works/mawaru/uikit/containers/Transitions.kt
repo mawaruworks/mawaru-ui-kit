@@ -18,6 +18,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.animateDp
+import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.theme.MawaruTokens
+import works.mawaru.uikit.theme.Mw
 
 /**
  * 画面と画面のあいだの動き（Android の作法）。
@@ -35,10 +37,10 @@ import works.mawaru.uikit.theme.MawaruTokens
  *     前の画面は 0.97 倍へわずかに沈みながら約 120ms で消え、新しい画面は 1.15 倍の大きさから
  *     1 倍へ吸い付くように縮みながら現れる（全体 280ms。大きさは 210ms でほぼ止まり、濃さは最後まで）。
  *     横には動かない。途中で一瞬背景の色が見えるのは録画どおり
- *   - 戻る：今の画面が右へすべりながら少し縮み、早めに消える（角は端末の画面の角の丸さへ）。
- *     前の画面は少し左から、縮んで薄い状態でのぞき、指を離すと元の大きさ・濃さに戻る。
- *     Claude アプリの戻る（2026-11-30 の動画を 120fps で測った値）に合わせた。Android 本体のアプリどうしの
- *     予測型戻る（前の画面が縮んで暗くのぞく）とも同じ考え方。戻るジェスチャー中は指の位置に合わせて進む
+ *   - 戻る：Android 本体のアプリどうしの予測型戻る（同じ録画の戻るを測った値）。
+ *     今の画面は引き始めてすぐ 0.9 倍のカードに縮み（角は端末の画面の角の丸さへ）、指について右へ動く。
+ *     前の画面は大きさも位置もそのままで、少し暗く（濃さ 7 割で）のぞく。指を離すとカードが右へ抜け、
+ *     前の画面が元の濃さに戻る（約 120ms）。カード自体は薄くならない
  * 全画面シートは Material の「全画面ダイアログ」と同じく、下から入って下へ抜ける。
  */
 object PlatformTransitions {
@@ -66,38 +68,30 @@ object PlatformTransitions {
     val pageExit: ExitTransition =
         scaleOut(page(PushOutScale), targetScale = 0.97f) + fadeOut(page(PushOutFade))
 
-    // 戻る：Claude アプリの戻ると同じ見え方（spec「ページ遷移」）。
+    // 戻る：Android 本体のアプリどうしの予測型戻る（spec「ページ遷移」）。
     //   NavHost は戻るジェスチャーの進み具合をこの動きの「時間の割合」として当てはめる。
     //   そこで 0〜60% を「引いているあいだ」、60〜100% を「指を離したあとの確定」にして、
     //   各値の進み方を [Curve] で割合ごとに決める（ボタンで戻るときは 0〜100% を通しで再生）。
-    //   引いているあいだ：今の画面は右へ画面幅の 47% まで・0.90 倍まで縮み・45% あたりで消える。
-    //                     前の画面は左 13% → 4%、0.92 倍のまま、濃さ 0 → 60%
-    //   確定：前の画面が 1 倍・ずれ 0・濃さ 100% へ（約 140ms）
-    private const val BackMs = 360
+    //   引いているあいだ：今の画面はすぐ 0.9 倍に縮み、右へ画面幅の 30% まで指について動く。
+    //                     前の画面は等倍・ずれなしで、濃さ 70%
+    //   確定：カードが右へ抜け（画面幅の 100% まで）、前の画面が濃さ 100% へ（約 120ms）
+    private const val BackMs = 300
     private const val PeekAt = 0.6f
     private fun <T> back(curve: Easing): FiniteAnimationSpec<T> = tween(BackMs, easing = curve)
 
-    /** 今の画面の横ずれ（右へ。最後は画面幅の 50%） */
-    private val OutSlide = Curve(0f to 0f, 0.2f to 0.36f, 0.33f to 0.72f, 0.45f to 0.88f, PeekAt to 0.95f, 1f to 1f)
-    /** 今の画面の縮み（1 → 0.88。0.6 の時点で 0.90） */
-    private val OutScale = Curve(0f to 0f, 0.2f to 0.30f, 0.33f to 0.50f, PeekAt to 0.83f, 1f to 1f)
-    /** 今の画面の消え方（早めに消える：0.2 で 6 割、0.33 で 2 割、0.5 でほぼ 0） */
-    private val OutFade = Curve(0f to 0f, 0.1f to 0.12f, 0.2f to 0.40f, 0.33f to 0.78f, 0.45f to 0.93f, 0.55f to 1f, 1f to 1f)
-    /** 前の画面の横ずれ（左 13% → 0.6 で 4% → 0） */
-    private val InSlide = Curve(0f to 0f, 0.2f to 0.30f, 0.4f to 0.55f, PeekAt to 0.69f, 1f to 1f)
-    /** 前の画面の大きさ（0.92 のまま、確定で 1 倍へ） */
-    private val InScale = Curve(0f to 0f, PeekAt to 0f, 0.8f to 0.75f, 1f to 1f)
-    /** 前の画面の濃さ（0.6 で 6 割、確定で 100%） */
-    private val InFade = Curve(0f to 0f, 0.15f to 0.04f, 0.33f to 0.30f, 0.45f to 0.50f, PeekAt to 0.60f, 0.8f to 0.92f, 1f to 1f)
+    /** 今の画面の横ずれ（右へ。引いているあいだは 30% まで、確定で画面の外へ） */
+    private val OutSlide = Curve(0f to 0f, 0.3f to 0.15f, PeekAt to 0.30f, 0.69f to 0.47f, 0.77f to 0.66f, 0.82f to 0.74f, 0.9f to 0.86f, 1f to 1f)
+    /** 今の画面の縮み（1 → 0.9。引き始めてすぐ縮みきる） */
+    private val OutScale = Curve(0f to 0f, 0.08f to 0.8f, 0.15f to 1f, 1f to 1f)
+    /** 前の画面の濃さ（引いているあいだは 70% のまま、確定で 100%） */
+    private val InFade = Curve(0f to 0f, PeekAt to 0f, 0.7f to 0.25f, 0.8f to 0.6f, 0.9f to 0.85f, 1f to 1f)
+    private const val PeekAlpha = 0.7f
 
     val pagePopEnter: EnterTransition =
-        slideInHorizontally(back<IntOffset>(InSlide)) { -(it * 0.13f).toInt() } +
-            scaleIn(back(InScale), initialScale = 0.92f) +
-            fadeIn(back(InFade))
+        fadeIn(back(InFade), initialAlpha = PeekAlpha)
     val pagePopExit: ExitTransition =
-        slideOutHorizontally(back<IntOffset>(OutSlide)) { it / 2 } +
-            scaleOut(back(OutScale), targetScale = 0.88f) +
-            fadeOut(back(OutFade))
+        slideOutHorizontally(back<IntOffset>(OutSlide)) { it } +
+            scaleOut(back(OutScale), targetScale = 0.9f)
 
     /** 戻る動きの長さ（ms）。アプリが自分で重ねた画面を、キットの戻ると同じ時間で動かすとき用 */
     const val BACK_MS = BackMs
@@ -111,15 +105,12 @@ object PlatformTransitions {
      */
     fun popUnder(fraction: Float): PopUnder {
         val f = fraction.coerceIn(0f, 1f)
-        return PopUnder(
-            slide = -0.13f * (1f - InSlide.transform(f)),
-            scale = 0.92f + 0.08f * InScale.transform(f),
-            alpha = InFade.transform(f),
-        )
+        return PopUnder(slide = 0f, scale = 1f, alpha = PeekAlpha + (1f - PeekAlpha) * InFade.transform(f))
     }
 
-    /** 戻るときの今の画面の濃さ（[pagePopExit] と同じ。1 = 見えている） */
-    fun popOutAlpha(fraction: Float): Float = 1f - OutFade.transform(fraction.coerceIn(0f, 1f))
+    /** 戻るときの今の画面の濃さ（[pagePopExit] と同じ。カードは薄くならないので常に 1） */
+    @Suppress("UNUSED_PARAMETER")
+    fun popOutAlpha(fraction: Float): Float = 1f
 
     // ---- 下のタブの切り替え（M3 のタブ切り替えと同じくその場のフェード。横には動かない）----
     // 古い中身はすぐ消え（約33ms）、新しい中身が少し遅れて現れる（約70ms）。合計およそ100ms
@@ -154,10 +145,11 @@ object PlatformTransitions {
         val radius by transition.animateDp(transitionSpec = { back(OutScale) }, label = "pageCorner") {
             if (it == EnterExitState.PostExit) corner else 0.dp
         }
+        // 縮んだカードの中が透けないよう、ページの地の色で塗る
         return Modifier.graphicsLayer {
             shape = RoundedCornerShape(radius)
             clip = radius > 0.dp
-        }
+        }.background(Mw.colors.frame)
     }
 }
 
