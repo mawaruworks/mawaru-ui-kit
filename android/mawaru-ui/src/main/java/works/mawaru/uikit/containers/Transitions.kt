@@ -31,9 +31,10 @@ import works.mawaru.uikit.theme.MawaruTokens
  * 画面と画面のあいだの動き（Android の作法）。
  *
  * キット独自の「バネ」ではなく、Android 本体（AOSP 14 以降）が画面を移るときの標準の動きを使う。
- *   - 進む：新しい画面が右から 10% 分すべり込みながら、すぐ（50ms 後から 83ms で）不透明になって前に重なる。
- *     前の画面は薄くならずに、後ろで左へ 10% ずれるだけ（activity_open_enter / activity_open_exit）。
- *     以前の「フェードスルー」は、両方が半透明になる瞬間に背景の色が透けてちらついたのでやめた
+ *   - 進む：その場で入れ替わる「ズームしながらのフェード」（2026-12-02 の録画を 120fps でコマ送りして測った値）。
+ *     前の画面は 0.97 倍へわずかに沈みながら約 120ms で消え、新しい画面は 1.15 倍の大きさから
+ *     1 倍へ吸い付くように縮みながら現れる（全体 280ms。大きさは 210ms でほぼ止まり、濃さは最後まで）。
+ *     横には動かない。途中で一瞬背景の色が見えるのは録画どおり
  *   - 戻る：今の画面が右へすべりながら少し縮み、早めに消える（角は端末の画面の角の丸さへ）。
  *     前の画面は少し左から、縮んで薄い状態でのぞき、指を離すと元の大きさ・濃さに戻る。
  *     Claude アプリの戻る（2026-11-30 の動画を 120fps で測った値）に合わせた。Android 本体のアプリどうしの
@@ -45,22 +46,26 @@ object PlatformTransitions {
     private val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
 
-    private const val PageMs = 450
-    /** AOSP の activity_open_enter：不透明になるまで 83ms、始まりは 50ms 後 */
-    private const val EnterFadeMs = 83
-    private const val EnterFadeDelayMs = 50
-    /** AOSP の画面切り替えの横移動（画面幅の 10%） */
-    private const val SlideFraction = 0.10f
-    private fun <T> page(): FiniteAnimationSpec<T> = tween(PageMs, easing = Emphasized)
-    private fun slide(width: Int) = (width * SlideFraction).toInt()
+    // ---- ページ（進む：その場でズームしながらフェード） ----
+    //   録画（5.02 秒〜5.30 秒）の各コマを「前の画面×濃さ×大きさ ＋ 新しい画面×濃さ×大きさ」に当てはめて測った。
+    //   [Curve] の点は (時間の割合, 進み具合)。時間の割合 1 = PageMs
+    private const val PageMs = 280
+    private fun <T> page(curve: Easing): FiniteAnimationSpec<T> = tween(PageMs, easing = curve)
 
-    // ---- ページ（横から） ----
+    /** 新しい画面の大きさ（1.15 → 1。始めはゆっくり、真ん中はほぼ一定の速さ、210ms でほぼ 1 倍） */
+    private val PushInScale = Curve(0f to 0f, 0.11f to 0.07f, 0.23f to 0.33f, 0.35f to 0.60f, 0.5f to 0.80f, 0.64f to 0.93f, 0.76f to 1f, 1f to 1f)
+    /** 新しい画面の濃さ（少し遅れて始まり、280ms で 100%） */
+    private val PushInFade = Curve(0f to 0f, 0.05f to 0f, 0.17f to 0.10f, 0.29f to 0.33f, 0.38f to 0.50f, 0.46f to 0.65f, 0.57f to 0.78f, 0.71f to 0.87f, 0.86f to 0.95f, 1f to 1f)
+    /** 前の画面の消え方（すぐ消え始めて、約 120ms でほぼ 0） */
+    private val PushOutFade = Curve(0f to 0f, 0.02f to 0.04f, 0.08f to 0.11f, 0.17f to 0.29f, 0.23f to 0.52f, 0.29f to 0.70f, 0.35f to 0.81f, 0.44f to 0.91f, 0.5f to 0.95f, 0.64f to 0.98f, 0.8f to 1f, 1f to 1f)
+    /** 前の画面の沈み（1 → 0.97、約 110ms で止まる） */
+    private val PushOutScale = Curve(0f to 0f, 0.17f to 0.33f, 0.3f to 0.66f, 0.4f to 1f, 1f to 1f)
+
     val pageEnter: EnterTransition =
-        slideInHorizontally(page<IntOffset>()) { slide(it) } +
-            fadeIn(tween(EnterFadeMs, delayMillis = EnterFadeDelayMs, easing = LinearEasing))
-    // 前の画面は薄くしない（新しい画面が上に重なるので、背景が透けない）
+        scaleIn(page(PushInScale), initialScale = 1.15f) + fadeIn(page(PushInFade))
     val pageExit: ExitTransition =
-        slideOutHorizontally(page<IntOffset>()) { -slide(it) }
+        scaleOut(page(PushOutScale), targetScale = 0.97f) + fadeOut(page(PushOutFade))
+
     // 戻る：Claude アプリの戻ると同じ見え方（spec「ページ遷移」）。
     //   NavHost は戻るジェスチャーの進み具合をこの動きの「時間の割合」として当てはめる。
     //   そこで 0〜60% を「引いているあいだ」、60〜100% を「指を離したあとの確定」にして、
