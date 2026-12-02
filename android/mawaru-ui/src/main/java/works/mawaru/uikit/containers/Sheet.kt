@@ -620,6 +620,7 @@ fun <T> MawaruSheet(
  * - 端の伸び（バウンス）は出さない（中身の側で切っている）
  * 指を置くたびに [reset] で決め直す。
  */
+@OptIn(ExperimentalMaterial3Api::class)
 private class SheetScrollSplit(
     private val atTop: () -> Boolean,
     private val release: SheetRelease?,
@@ -660,6 +661,15 @@ private class SheetScrollSplit(
     }
 }
 
+/** シートの段（全画面・半分・閉じる）のうち、今あるものを位置つきで順に渡す */
+@OptIn(ExperimentalMaterial3Api::class)
+private inline fun DraggableAnchors<SheetValue>.forEachAnchor(block: (SheetValue, Float) -> Unit) {
+    for (v in SheetValue.entries) {
+        val p = positionOf(v)
+        if (!p.isNaN()) block(v, p)
+    }
+}
+
 /** 段の決め方で「払った」とみなす速さ（Material 標準のシートと同じ 125dp/秒） */
 private val SheetMinFling = 125.dp
 
@@ -690,6 +700,7 @@ private fun SheetState.draggableState(): AnchoredDraggableState<SheetValue>? = r
  * - 着地：離した勢いをそのまま受け取るばね（揺れ戻しなし）。上端・下端は突き抜けない
  * 標準のシートの段（全画面・半分・閉じる）と、段つきドラッグの状態はそのまま使い、決め方と着地の動きだけを差し替える。
  */
+@OptIn(ExperimentalMaterial3Api::class)
 private class SheetRelease(
     val drag: AnchoredDraggableState<SheetValue>,
     private val minFlingPx: Float,
@@ -710,7 +721,7 @@ private class SheetRelease(
         val o = drag.offset
         if (o.isNaN()) return true
         var on = false
-        drag.anchors.forEach { _, p -> if (abs(p - o) < 0.5f) on = true }
+        drag.anchors.forEachAnchor { _, p -> if (abs(p - o) < 0.5f) on = true }
         return on
     }
 
@@ -734,7 +745,7 @@ private class SheetRelease(
         val flung = abs(velocity) >= minFlingPx
         var best: Pair<SheetValue, Float>? = null
         var bestAhead: Pair<SheetValue, Float>? = null
-        anchors.forEach { value, p ->
+        anchors.forEachAnchor { value, p ->
             if (best == null || abs(p - projected) < abs(best!!.second - projected)) best = value to p
             // 払った向き（＋＝下）にある段だけの候補
             val ahead = if (velocity > 0f) p >= from - 0.5f else p <= from + 0.5f
