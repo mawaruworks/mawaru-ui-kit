@@ -38,7 +38,7 @@ enum ComponentPages {
 }
 
 /// 標準の Form にキットの地の色をしく
-private struct KitForm<Content: View>: View {
+struct KitForm<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         Form { content }
@@ -47,7 +47,7 @@ private struct KitForm<Content: View>: View {
     }
 }
 
-private func header(_ key: String) -> some View { Text(t(key)).mawaruFont(.label) }
+func header(_ key: String) -> some View { Text(t(key)).mawaruFont(.label) }
 
 // MARK: - Actions
 

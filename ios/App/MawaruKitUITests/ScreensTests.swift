@@ -22,13 +22,27 @@ final class ScreensTests: XCTestCase {
                     tabBar.buttons.element(boundBy: i).tap()
                     save(app, "\(tag)-tab\(i)")
                 }
-                // Basics の Text styles と Icons を開く（左上の ‹ で戻る）
+                // Motion タブの下の方（触覚・動きを減らす）
+                app.swipeUp(); app.swipeUp()
+                save(app, "\(tag)-tab3-end")
+                // Basics のページを開く（左上の ‹ で戻る）
                 tabBar.buttons.element(boundBy: 2).tap()
-                for key in ["type", "icons"] {
+                for key in ["layers", "large-title", "screen-sizes", "colors", "type", "icons", "shape", "shadows"] {
                     if open(app, "row-\(key)") {
                         save(app, "\(tag)-page-\(key)")
                         app.navigationBars.buttons.element(boundBy: 0).tap()
                     }
+                }
+                // タブバーの見本（全画面で開き、× で閉じる）
+                if open(app, "row-tab-bar") {
+                    save(app, "\(tag)-page-tab-bar")
+                    let tryIt = app.buttons["tab-bar-try"].firstMatch
+                    if tryIt.waitForExistence(timeout: 3) {
+                        tryIt.tap()
+                        save(app, "\(tag)-page-tab-bar-sample")
+                        closeSheet(app)
+                    }
+                    app.navigationBars.buttons.element(boundBy: 0).tap()
                 }
                 // 部品のページ（標準の部品をそのまま）
                 tabBar.buttons.element(boundBy: 0).tap()

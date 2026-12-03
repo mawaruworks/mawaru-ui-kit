@@ -18,6 +18,7 @@ struct CatalogPage: View {
         case "type": ScrollView { Intro(text: intro); TypePage() }
         case "k-page": NextPageDemo(intro: intro)
         case _ where ComponentPages.keys.contains(key): ComponentPages.page(key)
+        case _ where BasicsPages.keys.contains(key): BasicsPages.page(key)
         default: ComingSoon()
         }
     }
