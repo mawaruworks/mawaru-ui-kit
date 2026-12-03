@@ -25,8 +25,10 @@ final class ScreensTests: XCTestCase {
                 // Motion タブの下の方（触覚・動きを減らす）
                 app.swipeUp(); app.swipeUp()
                 save(app, "\(tag)-tab3-end")
+                // 下へスクロールするとタブバーが小さくなる（選んでいるタブだけ）ので、上へ戻して広げる
+                app.swipeDown(); app.swipeDown()
                 // Basics のページを開く（左上の ‹ で戻る）
-                tabBar.buttons.element(boundBy: 2).tap()
+                tap(tabBar, 2, app)
                 for key in ["layers", "large-title", "screen-sizes", "colors", "type", "icons", "shape", "shadows"] {
                     if open(app, "row-\(key)") {
                         save(app, "\(tag)-page-\(key)")
@@ -45,7 +47,7 @@ final class ScreensTests: XCTestCase {
                     app.navigationBars.buttons.element(boundBy: 0).tap()
                 }
                 // 部品のページ（標準の部品をそのまま）
-                tabBar.buttons.element(boundBy: 0).tap()
+                tap(tabBar, 0, app)
                 for key in ["buttons", "switches", "pickers", "forms", "swipe-rows", "empty"] {
                     if open(app, "row-\(key)") {
                         save(app, "\(tag)-comp-\(key)")
@@ -54,7 +56,7 @@ final class ScreensTests: XCTestCase {
                 }
                 app.swipeDown(); app.swipeDown(); app.swipeDown()
                 // 器：シートの中で進む・高さが変わるシート・確認
-                tabBar.buttons.element(boundBy: 1).tap()
+                tap(tabBar, 1, app)
                 if open(app, "row-k-steps") {
                     save(app, "\(tag)-sheet-steps")
                     closeSheet(app)
@@ -89,6 +91,13 @@ final class ScreensTests: XCTestCase {
                 app.terminate()
             }
         }
+    }
+
+    /// タブを押す。タブバーが小さくなっていてボタンがないときは、上へスクロールして広げてから
+    private func tap(_ tabBar: XCUIElement, _ i: Int, _ app: XCUIApplication) {
+        var tries = 0
+        while tabBar.buttons.count <= i && tries < 3 { app.swipeDown(); tries += 1 }
+        tabBar.buttons.element(boundBy: i).tap()
     }
 
     /// シートを閉じる：ガラスの × を待って押す。読み上げの情報が遅れて × が見つからないときは下へはらって閉じる
