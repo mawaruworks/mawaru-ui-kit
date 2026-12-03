@@ -5,7 +5,7 @@ import SwiftUI
  * 見本アプリの分類ツリー（Android の ui/Catalog.kt と同じ。2026-11-27 Kinari 承認）。
  * 下のタブ：Components / Containers / Basics / Motion。
  * 部品を足すときは、ここに CatalogRow を1行と、CatalogPage.swift のページの中身を足す。
- * iOS ではドロワーと浮かぶドックの行を出さない（iOS に標準がなく、タブバーそのものが Liquid Glass で浮かぶため）。
+ * iOS ではドロワー・浮かぶドック・FAB・FAB メニュー・ツールチップの行を出さない（iOS に標準がない。タブバーは Liquid Glass で浮かぶ）。
  */
 struct CatalogRow: Identifiable, Hashable {
     let key: String
@@ -31,9 +31,6 @@ enum Catalog {
             CatalogGroup(label: t("group_actions"), rows: [
                 row("buttons", "buttons", "buttons_row"),
                 row("icon-buttons", "icon_buttons", "icon_buttons_row"),
-                row("fab", "fab", "fab_row"),
-                row("fab-menu", "fab_menu", "fab_menu_row"),
-                row("tooltips", "tooltips", "tooltips_row"),
             ]),
             CatalogGroup(label: t("group_choose"), rows: [
                 row("switches", "switches", "switches_row"),
