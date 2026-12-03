@@ -22,12 +22,11 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SheetState
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.AnchoredDraggableState
-import androidx.compose.foundation.gestures.DraggableAnchors
-import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.ScrollScope
-import androidx.compose.foundation.gestures.anchoredDraggable
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlin.math.abs
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.runtime.CompositionLocalProvider
@@ -441,14 +440,15 @@ fun <T> MawaruSheet(
     val minFlingPx = with(density) { SheetMinFling.toPx() }
     val dismiss by rememberUpdatedState(onDismiss)
     val release = remember(state) {
-        state.draggableState()?.let { SheetRelease(it, minFlingPx) { scope.launch { dismiss() } } }
+        SheetDrag.of(state)?.let { SheetRelease(state, it, minFlingPx) { scope.launch { dismiss() } } }
     }
     val dragToRelease = if (release != null) {
-        Modifier.anchoredDraggable(
-            state = release.drag,
+        Modifier.draggable(
+            state = rememberDraggableState { release.dragBy(it) },
             orientation = Orientation.Vertical,
             enabled = state.currentValue != SheetValue.Hidden,
-            flingBehavior = release,
+            onDragStarted = { release.stop() },
+            onDragStopped = { v -> release.fling(v) },
         )
     } else Modifier
     val close: () -> Unit = {
@@ -634,6 +634,7 @@ private class SheetScrollSplit(
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
         if (source != NestedScrollSource.UserInput) return Offset.Zero
+        release?.stop() // 着地の途中で指が中身を動かしたら、着地はやめて指に任せる
         if (owner == Owner.None) {
             owner = when {
                 consumed.y != 0f -> Owner.Content
@@ -649,6 +650,9 @@ private class SheetScrollSplit(
         // 中身の勢いが一番上で余っても、全開のシートは下げない
         if (owner == Owner.Content && available.y > 0f && atTop()) return Velocity(0f, available.y)
         val r = release ?: return Velocity.Zero // 取れないときは標準の動き（シート側）に任せる
+        // 標準のシートがもう段へ動かしている（中身から上へ引き上げて離したとき、外側の標準の受け渡しが先に決める）なら任せる。
+        // ここで勢い 0 で決め直すと、上へ払ったのに元の段へ戻されてしまう
+        if (r.standardAnimating()) return Velocity.Zero
         // 中身の動き：シートが段に止まっていれば余った勢いは捨てる。途中なら勢いなしで近い段へ
         if (owner == Owner.Content) {
             if (!r.atAnchor()) r.fling(0f)
@@ -658,15 +662,6 @@ private class SheetScrollSplit(
         if (available.y == 0f && r.atAnchor()) return Velocity.Zero
         r.fling(available.y)
         return Velocity(0f, available.y)
-    }
-}
-
-/** シートの段（全画面・半分・閉じる）のうち、今あるものを位置つきで順に渡す */
-@OptIn(ExperimentalMaterial3Api::class)
-private inline fun DraggableAnchors<SheetValue>.forEachAnchor(block: (SheetValue, Float) -> Unit) {
-    for (v in SheetValue.entries) {
-        val p = positionOf(v)
-        if (!p.isNaN()) block(v, p)
     }
 }
 
@@ -680,77 +675,137 @@ private val SheetMinFling = 125.dp
 private const val SheetProjection = 0.998f / (1f - 0.998f) / 1000f
 
 /**
- * 標準のシートの状態（SheetState）が中に持っている「段つきドラッグ」の状態を取り出す。
- * 公開されていないので名前で探す（Material 3 1.4 の内部の getAnchoredDraggableState）。取れなければ null（標準の動きのまま）
+ * 標準のシートの状態（SheetState）が中に持っている「段つきドラッグ」の状態への窓口。
+ * 公開されていない（Material 3 1.4 の androidx.compose.material3.internal.AnchoredDraggableState）ので、
+ * 名前で探して呼ぶ。型は公開の foundation の AnchoredDraggableState とは別物なので、キャストはしない。
+ * 取れなければ null（標準の動きのまま）。
  */
-@Suppress("UNCHECKED_CAST")
 @OptIn(ExperimentalMaterial3Api::class)
-private fun SheetState.draggableState(): AnchoredDraggableState<SheetValue>? = runCatching {
-    val getter = SheetState::class.java.declaredMethods.first {
-        it.name.startsWith("getAnchoredDraggableState") && it.parameterCount == 0
+private class SheetDrag private constructor(
+    private val target: Any,
+    private val offsetOf: java.lang.reflect.Method,
+    private val anchorsOf: java.lang.reflect.Method,
+    private val rawDelta: java.lang.reflect.Method,
+    private val running: java.lang.reflect.Method,
+) {
+    val offset: Float get() = offsetOf.invoke(target) as Float
+    val isAnimationRunning: Boolean get() = running.invoke(target) as Boolean
+
+    /** いまある段を位置つきで（閉じる・全画面・半分。SheetValue の並び）。位置は下が＋ */
+    fun anchors(): List<Pair<SheetValue, Float>> {
+        val a = anchorsOf.invoke(target) ?: return emptyList()
+        // 中身の型（MapDraggableAnchors）は非公開なので、公開の型（DraggableAnchors）の関数として呼ぶ
+        val positionOf = a.javaClass.interfaces.firstNotNullOf { i ->
+            i.methods.firstOrNull { it.name == "positionOf" && it.parameterCount == 1 }
+        }
+        return SheetValue.entries.mapNotNull { v ->
+            val p = positionOf.invoke(a, v) as Float
+            if (p.isNaN()) null else v to p
+        }
     }
-    getter.isAccessible = true
-    getter.invoke(this) as AnchoredDraggableState<SheetValue>
-}.getOrNull()
+
+    /** 段の範囲の中で動かす（端は突き抜けない） */
+    fun dispatchRawDelta(delta: Float) {
+        rawDelta.invoke(target, delta)
+    }
+
+    companion object {
+        fun of(state: SheetState): SheetDrag? = runCatching {
+            val getter = SheetState::class.java.declaredMethods.first {
+                it.name.startsWith("getAnchoredDraggableState") && it.parameterCount == 0
+            }
+            getter.isAccessible = true
+            val d = getter.invoke(state)!!
+            val c = d.javaClass
+            fun m(name: String, vararg types: Class<*>) = c.getMethod(name, *types).also { it.isAccessible = true }
+            SheetDrag(
+                target = d,
+                offsetOf = m("getOffset"),
+                anchorsOf = m("getAnchors"),
+                rawDelta = m("dispatchRawDelta", Float::class.javaPrimitiveType!!),
+                running = m("isAnimationRunning"),
+            ).also { it.anchors() } // ここで呼べなければ null に落とす
+        }.getOrNull()
+    }
+}
 
 /**
  * 指を離したときのシートの動き（iOS 式の慣性）。
  * - 行き先：離した速さから着地点を見積もり、一番近い段を選ぶ。強く払えば段を飛ばす（全画面から一気に閉じる）。
  *   払った（[minFlingPx] 以上）のに逆向きの段は選ばない
  * - 着地：離した勢いをそのまま受け取るばね（揺れ戻しなし）。上端・下端は突き抜けない
- * 標準のシートの段（全画面・半分・閉じる）と、段つきドラッグの状態はそのまま使い、決め方と着地の動きだけを差し替える。
+ * 標準のシートの段（全画面・半分・閉じる）はそのまま使い、決め方と着地の動きだけを差し替える。
+ * 着いたら標準のシートの状態（今どの段か）も合わせる。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 private class SheetRelease(
-    val drag: AnchoredDraggableState<SheetValue>,
+    private val state: SheetState,
+    private val drag: SheetDrag,
     private val minFlingPx: Float,
     private val onHidden: () -> Unit,
-) : FlingBehavior {
-    // シートを直接つかんで離したとき（段つきドラッグの中から呼ばれる）
-    override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
-        settle(initialVelocity) { to -> scrollBy(to - drag.offset) }
-        return 0f
+) {
+    private var job: Job? = null
+
+    /** 指で直接つかんで動かした分 */
+    fun dragBy(delta: Float) {
+        drag.dispatchRawDelta(delta)
     }
 
-    // 中身のスクロールからシートを引っぱって離したとき
-    suspend fun fling(velocity: Float) {
-        drag.anchoredDrag { settle(velocity) { to -> dragTo(to) } }
+    /** 着地の途中で指が触れたら、着地をやめる */
+    fun stop() {
+        job?.cancel()
+        job = null
     }
+
+    fun standardAnimating(): Boolean = job?.isActive != true && drag.isAnimationRunning
 
     fun atAnchor(): Boolean {
         val o = drag.offset
         if (o.isNaN()) return true
-        var on = false
-        drag.anchors.forEachAnchor { _, p -> if (abs(p - o) < 0.5f) on = true }
-        return on
+        return drag.anchors().any { abs(it.second - o) < 0.5f }
     }
 
-    private suspend fun settle(velocity: Float, moveTo: (Float) -> Unit) {
+    /** 離した勢い [velocity]（下が＋、px/秒）で段へ着地させる。着くまで待つ */
+    suspend fun fling(velocity: Float) {
+        stop()
+        coroutineScope {
+            job = launch { settle(velocity) }
+        }
+    }
+
+    private suspend fun settle(velocity: Float) {
         val from = drag.offset
         if (from.isNaN()) return
-        val anchors = drag.anchors
-        val (value, target) = pick(anchors, from, velocity) ?: return
-        val lo = anchors.minPosition()
-        val hi = anchors.maxPosition()
+        val anchors = drag.anchors()
+        if (anchors.isEmpty()) return
+        val (value, target) = pick(anchors, from, velocity)
         if (from != target) {
+            var at = from
             animate(from, target, velocity, spring(MawaruTokens.Spring.settleSheetDamping, MawaruTokens.Spring.settleSheetStiffness)) { v, _ ->
-                moveTo(v.coerceIn(lo, hi))
+                drag.dispatchRawDelta(v - at)
+                at = drag.offset
             }
         }
-        if (value == SheetValue.Hidden) onHidden()
+        // 標準のシートの「今の段」も着いた段に合わせる（同じ位置なので動きはない）
+        when (value) {
+            SheetValue.Hidden -> onHidden()
+            SheetValue.Expanded -> state.expand()
+            SheetValue.PartiallyExpanded -> state.partialExpand()
+        }
     }
 
-    private fun pick(anchors: DraggableAnchors<SheetValue>, from: Float, velocity: Float): Pair<SheetValue, Float>? {
+    private fun pick(anchors: List<Pair<SheetValue, Float>>, from: Float, velocity: Float): Pair<SheetValue, Float> {
         val projected = from + velocity * SheetProjection
         val flung = abs(velocity) >= minFlingPx
         var best: Pair<SheetValue, Float>? = null
         var bestAhead: Pair<SheetValue, Float>? = null
-        anchors.forEachAnchor { value, p ->
-            if (best == null || abs(p - projected) < abs(best!!.second - projected)) best = value to p
+        for (a in anchors) {
+            val p = a.second
+            if (best == null || abs(p - projected) < abs(best.second - projected)) best = a
             // 払った向き（＋＝下）にある段だけの候補
             val ahead = if (velocity > 0f) p >= from - 0.5f else p <= from + 0.5f
-            if (ahead && (bestAhead == null || abs(p - projected) < abs(bestAhead!!.second - projected))) bestAhead = value to p
+            if (ahead && (bestAhead == null || abs(p - projected) < abs(bestAhead.second - projected))) bestAhead = a
         }
-        return if (flung) bestAhead ?: best else best
+        return if (flung) bestAhead ?: best!! else best!!
     }
 }

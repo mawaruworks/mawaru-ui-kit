@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -83,5 +84,20 @@ class SheetInertiaTest {
         val after = rule.onAllNodesWithText("Place ", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size
         println("inertia after hard flick: title=${titleTop(title)} places=$after")
         assertTrue("hard flick from full should dismiss the sheet", after == 0)
+    }
+
+    @Test
+    fun quickFlickUpOnListFromHalfReachesFull() {
+        // 半分から中身（一覧）を素早く上へ払う → 全画面で止まる（元の半分へ戻されない）
+        openDetentSheet()
+        val title = rule.activity.getString(R.string.places)
+        val half = titleTop(title)
+        rule.onAllNodesWithText("Place ", substring = true, useUnmergedTree = true).onFirst().performTouchInput {
+            swipeUp(startY = centerY, endY = centerY - 500f, durationMillis = 120)
+        }
+        settle()
+        val after = titleTop(title)
+        println("inertia list flick: half=$half after=$after")
+        assertTrue("quick flick up on the list should reach full", after != null && half != null && after < half - 200f)
     }
 }
