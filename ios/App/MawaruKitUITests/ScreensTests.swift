@@ -96,7 +96,8 @@ final class ScreensTests: XCTestCase {
     /// タブを押す。タブバーが小さくなっていてボタンがないときは、上へスクロールして広げてから
     private func tap(_ tabBar: XCUIElement, _ i: Int, _ app: XCUIApplication) {
         var tries = 0
-        while tabBar.buttons.count <= i && tries < 3 { app.swipeDown(); tries += 1 }
+        // 小さくなったタブバーは選んでいるタブと検索だけになる。4つのタブ＋検索がそろうまで上へ戻す
+        while tabBar.buttons.count < 5 && tries < 4 { app.swipeDown(); tries += 1 }
         tabBar.buttons.element(boundBy: i).tap()
     }
 

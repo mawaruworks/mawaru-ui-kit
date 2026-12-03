@@ -318,7 +318,7 @@ private struct BreakpointBar: View {
                     HStack(spacing: gap) {
                         ForEach(0..<names.count, id: \.self) { i in
                             Rectangle()
-                                .fill(i == at ? Mw.ink : Mw.fill)
+                                .fill(i == at ? Mw.ink : Mw.track)
                                 .frame(width: usable * (marks[i + 1] - marks[i]) / total)
                         }
                     }
@@ -399,7 +399,7 @@ private struct ShapePage: View {
                             topLeadingRadius: radius, bottomLeadingRadius: capsule ? radius : 0,
                             bottomTrailingRadius: 0, topTrailingRadius: capsule ? radius : 0, style: .continuous
                         )
-                        .fill(Mw.fill)
+                        .fill(Mw.track)
                         .frame(width: 72, height: 48)
                         TwoLines(title: t(name))
                         ValueText(text: capsule ? t("capsule") : pt(radius))

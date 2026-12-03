@@ -118,7 +118,7 @@ private struct SlideRow: View {
                 .frame(width: 20, height: 20)
                 .frame(maxWidth: .infinity, alignment: right ? .trailing : .leading)
                 .padding(4)
-                .background(Mw.fill, in: Capsule())
+                .background(Mw.track.opacity(0.5), in: Capsule())
         }
     }
 }
@@ -129,7 +129,7 @@ private struct FadeRow: View {
     var body: some View {
         DemoRow(key: "m-smooth", title: t("feel_smooth"), supporting: t("feel_smooth_row"),
                 action: { withAnimation(MawaruTokens.Spring.effectsDefault) { on.toggle() } }) {
-            Capsule().fill(on ? Mw.ink : Mw.fill).frame(height: 28)
+            Capsule().fill(on ? Mw.ink : Mw.track).frame(height: 28)
         }
     }
 }
@@ -142,7 +142,7 @@ private struct OpenCloseRow: View {
             withAnimation(open ? MawaruTokens.Spring.spatialFast : MawaruTokens.Spring.spatialDefault) { open.toggle() }
         }) {
             RoundedRectangle(cornerRadius: MawaruTokens.Radius.menuItem, style: .continuous)
-                .fill(Mw.fill)
+                .fill(Mw.track)
                 .frame(height: open ? 96 : 0)
         }
     }
