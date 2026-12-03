@@ -56,9 +56,9 @@ private struct ButtonsPage: View {
         KitForm {
             Section {
                 VStack(spacing: MawaruTokens.Space.m) {
-                    Button(t("save")) {}.buttonStyle(.glassProminent).controlSize(.large)
+                    Button(t("save")) {}.buttonStyle(.glassProminent).controlSize(.large).foregroundStyle(Mw.onInverse)
                     Button(t("cancel")) {}.buttonStyle(.glass).controlSize(.large)
-                    Button(t("delete"), role: .destructive) {}.buttonStyle(.glass).controlSize(.large)
+                    Button(t("delete"), role: .destructive) {}.buttonStyle(.glass).controlSize(.large).tint(Mw.danger)
                     Button(t("learn_more")) {}.buttonStyle(.borderless)
                     Button(t("disabled")) {}.buttonStyle(.glassProminent).controlSize(.large).disabled(true)
                 }
@@ -345,7 +345,7 @@ private struct ListRowsPage: View {
             }
             .listRowBackground(Mw.card)
             Section {
-                Button(t("delete"), role: .destructive) {}
+                Button(t("delete"), role: .destructive) {}.tint(Mw.danger)
             }
             .listRowBackground(Mw.card)
         }
@@ -491,7 +491,7 @@ private struct EmptyStatePage: View {
                 } description: {
                     Text(t("cant_connect_body"))
                 } actions: {
-                    Button(t("try_again")) { error = false }.buttonStyle(.glassProminent)
+                    Button(t("try_again")) { error = false }.buttonStyle(.glassProminent).foregroundStyle(Mw.onInverse)
                 }
             } else {
                 ContentUnavailableView {

@@ -35,7 +35,9 @@
     "haptics_footer": "These are the iOS standard haptics (sensoryFeedback). Ordinary taps and tab switches stay silent.",
     "reduce_off": "Reduce Motion is off on this iPhone",
     "reduce_on": "Reduce Motion is on on this iPhone",
-    "reduce_row": "With Reduce Motion on (Settings › Accessibility › Motion), things fade instead of moving"
+    "reduce_row": "With Reduce Motion on (Settings › Accessibility › Motion), things fade instead of moving",
+    "basics_tab_bar_row": "The Liquid Glass bar at the bottom",
+    "basics_screen_sizes_row": "iPhone and iPad"
   },
   "ja": {
     "language_footer": "言語に合わせてフォントも変わります。英語は Allo、日本語はまわるサンズ。",
@@ -72,6 +74,8 @@
     "haptics_footer": "iOS 標準の触覚（sensoryFeedback）です。ふつうのタップやタブの切り替えでは鳴らさない。",
     "reduce_off": "この iPhone では「視差効果を減らす」がオフです",
     "reduce_on": "この iPhone では「視差効果を減らす」がオンです",
-    "reduce_row": "「視差効果を減らす」（設定 › アクセシビリティ › 動作）がオンのときは、動かさずにフェードで切り替える"
+    "reduce_row": "「視差効果を減らす」（設定 › アクセシビリティ › 動作）がオンのときは、動かさずにフェードで切り替える",
+    "basics_tab_bar_row": "下に浮かぶ Liquid Glass のバー",
+    "basics_screen_sizes_row": "iPhone と iPad"
   }
 }
