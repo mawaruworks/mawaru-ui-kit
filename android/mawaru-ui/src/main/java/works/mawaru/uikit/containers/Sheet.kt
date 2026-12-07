@@ -463,6 +463,7 @@ fun <T> MawaruSheet(
                 },
                 onDragEnd = {
                     val v = tracker.calculateVelocity(Velocity(maxFling, maxFling)).y
+                    println("DBG sheet dragEnd v=$v offset=${release.drag.offset}")
                     settling = scope.launch { release.fling(v) }
                 },
                 onDragCancel = { settling = scope.launch { release.fling(0f) } },
@@ -664,6 +665,7 @@ private class SheetScrollSplit(
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        println("DBG split postFling owner=$owner avail=$available")
         // 中身の勢いが一番上で余っても、全開のシートは下げない
         if (owner == Owner.Content && available.y > 0f && atTop()) return Velocity(0f, available.y)
         val r = release ?: return Velocity.Zero // 取れないときは標準の動き（シート側）に任せる
@@ -748,6 +750,7 @@ private class SheetRelease(
         if (from.isNaN()) return
         val anchors = drag.anchors
         val (value, target) = pick(anchors, from, velocity) ?: return
+        println("DBG sheet settle from=$from v=$velocity -> $value@$target")
         val lo = anchors.minPosition()
         val hi = anchors.maxPosition()
         if (from != target) {
