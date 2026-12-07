@@ -442,7 +442,8 @@ fun <T> MawaruSheet(
     val minFlingPx = with(density) { SheetMinFling.toPx() }
     val dismiss by rememberUpdatedState(onDismiss)
     val release = remember(state) {
-        if (state.draggableState() == null) null else SheetRelease(state, minFlingPx) { scope.launch { dismiss() } }
+        // 中の状態はシートが表示されてから作られるので、ここでは取り出し方があるかだけ見る
+        if (DraggableStateGetter == null) null else SheetRelease(state, minFlingPx) { scope.launch { dismiss() } }
     }
     val maxFling = LocalViewConfiguration.current.maximumFlingVelocity
     // シートを直接つかんだ動き：指に合わせて動かし、離したら iOS 式に着地。
@@ -458,12 +459,11 @@ fun <T> MawaruSheet(
                 },
                 onVerticalDrag = { change, dy ->
                     tracker.addPointerInputChange(change)
-                    release.drag.dispatchRawDelta(dy)
+                    release.drag?.dispatchRawDelta(dy)
                     change.consume()
                 },
                 onDragEnd = {
                     val v = tracker.calculateVelocity(Velocity(maxFling, maxFling)).y
-                    println("DBG sheet dragEnd v=$v offset=${release.drag.offset}")
                     settling = scope.launch { release.fling(v) }
                 },
                 onDragCancel = { settling = scope.launch { release.fling(0f) } },
@@ -665,7 +665,6 @@ private class SheetScrollSplit(
     }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-        println("DBG split postFling owner=$owner avail=$available")
         // 中身の勢いが一番上で余っても、全開のシートは下げない
         if (owner == Owner.Content && available.y > 0f && atTop()) return Velocity(0f, available.y)
         val r = release ?: return Velocity.Zero // 取れないときは標準の動き（シート側）に任せる
@@ -730,27 +729,28 @@ private class SheetRelease(
     private val onHidden: () -> Unit,
 ) {
     /** 今の段つきドラッグの状態（標準のシートが作り直すことがあるので毎回取り出す） */
-    val drag: AnchoredDraggableState<SheetValue> get() = sheet.draggableState()!!
+    val drag: AnchoredDraggableState<SheetValue>? get() = sheet.draggableState()
 
     // 離したとき：その勢いのまま段へ着地させる
     suspend fun fling(velocity: Float) {
-        drag.anchoredDrag { settle(velocity) { to -> dragTo(to) } }
+        val d = drag ?: return
+        d.anchoredDrag { settle(d, velocity) { to -> dragTo(to) } }
     }
 
     fun atAnchor(): Boolean {
-        val o = drag.offset
+        val d = drag ?: return true
+        val o = d.offset
         if (o.isNaN()) return true
         var on = false
-        drag.anchors.forEachAnchor { _, p -> if (abs(p - o) < 0.5f) on = true }
+        d.anchors.forEachAnchor { _, p -> if (abs(p - o) < 0.5f) on = true }
         return on
     }
 
-    private suspend fun settle(velocity: Float, moveTo: (Float) -> Unit) {
+    private suspend fun settle(drag: AnchoredDraggableState<SheetValue>, velocity: Float, moveTo: (Float) -> Unit) {
         val from = drag.offset
         if (from.isNaN()) return
         val anchors = drag.anchors
         val (value, target) = pick(anchors, from, velocity) ?: return
-        println("DBG sheet settle from=$from v=$velocity -> $value@$target")
         val lo = anchors.minPosition()
         val hi = anchors.maxPosition()
         if (from != target) {
