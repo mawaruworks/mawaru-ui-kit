@@ -56,7 +56,7 @@ object MawaruTokens {
         val menuItem = 16.dp
         val wheelBand = 8.dp
         val toast = 16.dp
-        val field = 24.dp
+        val field = 999.dp
         val row = 16.dp
         val full = 999.dp
         val group = 20.dp

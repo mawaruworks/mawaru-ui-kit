@@ -253,7 +253,7 @@ internal fun FieldColumn(
     }
 }
 
-/** 欄の面：灰色の塗りの角丸、選択中は文字色の細い枠（太さは変わらず色だけ変わる）、エラーは赤の枠。左右に飾り、打っている間は × */
+/** 欄の面：灰色の塗りの角丸（1行はピル型）。選択中も枠なし（カーソルで示す）、エラーだけ赤の枠。左右に飾り、打っている間は × */
 @Composable
 internal fun FieldSurface(
     singleLine: Boolean,
@@ -269,13 +269,10 @@ internal fun FieldSurface(
     inner: @Composable () -> Unit,
 ) {
     val c = Mw.colors
+    // 1行は完全なピル型（Radius.field = full）。選択中でも枠は出さない（iOS と同じく、カーソルだけで示す）。枠はエラーの赤だけ
     val shape = RoundedCornerShape(if (singleLine) MawaruTokens.Radius.field else MawaruTokens.Radius.group)
     val borderColor by animateColorAsState(
-        when {
-            isError -> c.danger
-            focused -> c.ink
-            else -> c.field
-        },
+        if (isError) c.danger else c.field,
         tween(150),
         label = "fieldBorder",
     )
