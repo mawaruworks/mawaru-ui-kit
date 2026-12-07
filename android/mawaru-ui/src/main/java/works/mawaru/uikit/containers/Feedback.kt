@@ -3,6 +3,7 @@ package works.mawaru.uikit.containers
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
@@ -55,6 +56,7 @@ import works.mawaru.uikit.theme.Mw
  *                つまみか溝に触れた瞬間につまみの真上に出て、指に合わせて動き、離すと消える（M3 の Label＝ツールチップと同じ出方）。
  *                iOS には標準がないので、見た目はキットのヒント表示（ツールチップ）と同じ反転色のカプセル。
  *                中身は自由（数字・単位・アイコン・小さな見本など、Row に並べる）。影は付けない（反転色で十分浮く。ツールチップと同じ）
+ *                つまみが端にあるときは、吹き出しは画面の端から 8dp（Space.s）はなれて止まる
  *   読み込み   … M3 の弧のくるくると横棒（波打つ版は使わない）。くるくるは補足の文字色、横棒は文字色と灰色の溝
  *   空の状態   … Android に標準がないので iOS の ContentUnavailableView の形：アイコン 48・太字の見出し・説明・副ボタン1つ。
  *                エラーも同じ形で、赤は使わない（削除ではないので）
@@ -112,7 +114,9 @@ private fun SliderThumb(
 ) {
     val thumb = @Composable { SliderDefaults.Thumb(interactionSource = interactionSource, colors = colors, enabled = enabled) }
     if (label == null) thumb() else Label(
-        label = { SliderLabelBubble { label(value) } },
+        // 吹き出しは画面の端で止まる（M3 の位置決め）。そのままだと端にぴったり付くので、
+        // 見えない 8dp の余白で包み、端から 8dp はなす（真ん中では左右同じなので位置は変わらない）
+        label = { Box(Modifier.padding(horizontal = MawaruTokens.Space.s)) { SliderLabelBubble { label(value) } } },
         interactionSource = interactionSource,
         content = thumb,
     )
