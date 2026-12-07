@@ -459,11 +459,14 @@ fun <T> MawaruSheet(
                 },
                 onVerticalDrag = { change, dy ->
                     tracker.addPointerInputChange(change)
-                    release.drag?.dispatchRawDelta(dy)
+                    val d = release.drag
+                    val used = d?.dispatchRawDelta(dy)
+                    println("DBG drag dy=$dy used=$used off=${d?.offset} anchors=${d?.anchors}")
                     change.consume()
                 },
                 onDragEnd = {
                     val v = tracker.calculateVelocity(Velocity(maxFling, maxFling)).y
+                    println("DBG dragEnd v=$v")
                     settling = scope.launch { release.fling(v) }
                 },
                 onDragCancel = { settling = scope.launch { release.fling(0f) } },
@@ -751,6 +754,7 @@ private class SheetRelease(
         if (from.isNaN()) return
         val anchors = drag.anchors
         val (value, target) = pick(anchors, from, velocity) ?: return
+        println("DBG settle from=$from v=$velocity -> $value@$target")
         val lo = anchors.minPosition()
         val hi = anchors.maxPosition()
         if (from != target) {
