@@ -56,7 +56,14 @@ struct RootView: View {
 
     private func stack(_ i: Int) -> some View {
         NavigationStack(path: $paths[i]) {
-            CatalogList(groups: groups(i), onDemo: { demo = $0 }, onSearch: { tab = Self.searchTab })
+            Group {
+                // Motion はページに進まず、その場で試す一覧（Android と同じ）
+                if i == 3 {
+                    MotionList(onDemo: { demo = $0 })
+                } else {
+                    CatalogList(groups: groups(i), onDemo: { demo = $0 }, onSearch: { tab = Self.searchTab })
+                }
+            }
                 .navigationTitle(tabs[i].title)
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -116,11 +123,8 @@ private struct SearchResults: View {
                 Button { onPick(h.tab, h.row.key) } label: {
                     RowText(row: CatalogRow(key: h.row.key, title: h.row.title, supporting: h.where_))
                 }
-                .listRowBackground(Mw.card)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(Mw.frame)
         .overlay {
             if hits.isEmpty { ContentUnavailableView.search(text: q) }
         }

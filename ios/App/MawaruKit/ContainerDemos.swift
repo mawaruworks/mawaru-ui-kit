@@ -91,7 +91,7 @@ private struct DetentSheet: View {
             List(0..<24, id: \.self) { i in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t("place_n", i + 1)).mawaruFont(.body)
-                    Text(t("meters_away", (i + 1) * 120)).mawaruFont(.supporting).foregroundStyle(Mw.inkSub)
+                    Text(t("meters_away", (i + 1) * 120)).mawaruFont(.supporting).foregroundStyle(Color.secondary)
                 }
             }
             .navigationTitle(t("places"))
@@ -132,7 +132,7 @@ private struct ExportSheet: View {
                                 path.removeLast()
                             } label: {
                                 HStack {
-                                    Text(t("quality_" + q)).mawaruFont(.body).foregroundStyle(Mw.ink)
+                                    Text(t("quality_" + q)).mawaruFont(.body).foregroundStyle(Color.primary)
                                     Spacer()
                                     if quality[f] == q { MawaruIcon.check.image }
                                 }

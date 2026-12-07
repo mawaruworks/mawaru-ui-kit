@@ -22,23 +22,48 @@ final class ScreensTests: XCTestCase {
                     tabBar.buttons.element(boundBy: i).tap()
                     save(app, "\(tag)-tab\(i)")
                 }
-                // Basics の Text styles と Icons を開く（左上の ‹ で戻る）
-                tabBar.buttons.element(boundBy: 2).tap()
-                for key in ["type", "icons"] {
+                // Motion タブの下の方（触覚・動きを減らす）
+                app.swipeUp(); app.swipeUp()
+                save(app, "\(tag)-tab3-end")
+                // 下へスクロールするとタブバーが小さくなる（選んでいるタブだけ）ので、上へ戻して広げる
+                app.swipeDown(); app.swipeDown()
+                // Basics のページを開く（左上の ‹ で戻る）
+                tap(tabBar, 2, app)
+                for key in ["layers", "large-title", "screen-sizes", "colors", "type", "icons", "shape", "shadows"] {
                     if open(app, "row-\(key)") {
                         save(app, "\(tag)-page-\(key)")
                         app.navigationBars.buttons.element(boundBy: 0).tap()
                     }
                 }
+                // タブバーの見本（全画面で開き、× で閉じる）
+                if open(app, "row-tab-bar") {
+                    save(app, "\(tag)-page-tab-bar")
+                    let tryIt = app.buttons["tab-bar-try"].firstMatch
+                    if tryIt.waitForExistence(timeout: 3) {
+                        tryIt.tap()
+                        save(app, "\(tag)-page-tab-bar-sample")
+                        closeSheet(app)
+                    }
+                    app.navigationBars.buttons.element(boundBy: 0).tap()
+                }
+                // 部品のページ（標準の部品をそのまま）
+                tap(tabBar, 0, app)
+                for key in ["buttons", "switches", "pickers", "forms", "swipe-rows", "empty"] {
+                    if open(app, "row-\(key)") {
+                        save(app, "\(tag)-comp-\(key)")
+                        app.navigationBars.buttons.element(boundBy: 0).tap()
+                    }
+                }
+                app.swipeDown(); app.swipeDown(); app.swipeDown()
                 // 器：シートの中で進む・高さが変わるシート・確認
-                tabBar.buttons.element(boundBy: 1).tap()
+                tap(tabBar, 1, app)
                 if open(app, "row-k-steps") {
                     save(app, "\(tag)-sheet-steps")
-                    app.buttons["sheet-close"].firstMatch.tap()
+                    closeSheet(app)
                 }
                 if open(app, "row-k-detent") {
                     save(app, "\(tag)-sheet-detent")
-                    app.buttons["sheet-close"].firstMatch.tap()
+                    closeSheet(app)
                 }
                 if open(app, "row-k-dialog") {
                     save(app, "\(tag)-dialog")
@@ -50,7 +75,7 @@ final class ScreensTests: XCTestCase {
                 if settings.waitForExistence(timeout: 5) {
                     settings.tap()
                     save(app, "\(tag)-settings")
-                    app.buttons["sheet-close"].firstMatch.tap()
+                    closeSheet(app)
                 }
                 // 検索タブ
                 let search = tabBar.buttons.element(boundBy: tabBar.buttons.count - 1)
@@ -66,6 +91,21 @@ final class ScreensTests: XCTestCase {
                 app.terminate()
             }
         }
+    }
+
+    /// タブを押す。タブバーが小さくなっていてボタンがないときは、上へスクロールして広げてから
+    private func tap(_ tabBar: XCUIElement, _ i: Int, _ app: XCUIApplication) {
+        var tries = 0
+        // 小さくなったタブバーは選んでいるタブと検索だけになる。4つのタブ＋検索がそろうまで上へ戻す
+        while tabBar.buttons.count < 5 && tries < 4 { app.swipeDown(); tries += 1 }
+        tabBar.buttons.element(boundBy: i).tap()
+    }
+
+    /// シートを閉じる：ガラスの × を待って押す。読み上げの情報が遅れて × が見つからないときは下へはらって閉じる
+    private func closeSheet(_ app: XCUIApplication) {
+        let close = app.buttons["sheet-close"].firstMatch
+        if close.waitForExistence(timeout: 5) { close.tap() } else { app.swipeDown(velocity: .fast) }
+        sleep(1)
     }
 
     /// その id の行を、見えるまでスクロールしてから押す
