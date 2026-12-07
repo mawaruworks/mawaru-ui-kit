@@ -693,6 +693,7 @@ private const val SheetProjection = 0.998f / (1f - 0.998f) / 1000f
  * 今の位置、段の位置、指の動きぶん動かす（標準のシート自身も、中のスクロールからはこれで動かしている）。
  * 取れなければ null（標準の動きのまま）
  */
+@OptIn(ExperimentalMaterial3Api::class)
 private class SheetDrag(private val target: Any) {
     val offset: Float get() = Offset.invoke(target) as Float
     fun position(value: SheetValue): Float = PositionOf.invoke(Anchors.invoke(target), value) as Float
