@@ -64,6 +64,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -312,10 +315,20 @@ private fun SlidersDemo() {
     var priceTo by rememberSaveable { mutableFloatStateOf(80f) }
     SectionLabel(stringResource(R.string.sliders))
     Column(gutter) {
-        MawaruSlider(brightness, { brightness = it })
-        MawaruSlider(textSize, { textSize = it }, valueRange = 0f..4f, steps = 3)
+        // 吹き出し：アイコン＋数字
+        MawaruSlider(brightness, { brightness = it }, label = { v ->
+            Icon(MawaruIcons.Music, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text("${(v * 100).roundToInt()}%")
+        })
+        val sizeNames = listOf(stringResource(R.string.size_smallest), stringResource(R.string.size_small), stringResource(R.string.size_default), stringResource(R.string.size_large), stringResource(R.string.size_largest))
+        // 吹き出し：小さな見本（その大きさの Aa）＋名前
+        MawaruSlider(textSize, { textSize = it }, valueRange = 0f..4f, steps = 3, label = { v ->
+            val i = v.roundToInt().coerceIn(0, 4)
+            Text("Aa", fontSize = listOf(12, 14, 16, 19, 22)[i].sp)
+            Text(sizeNames[i])
+        })
         Text(
-            stringResource(R.string.text_size_value, listOf(stringResource(R.string.size_smallest), stringResource(R.string.size_small), stringResource(R.string.size_default), stringResource(R.string.size_large), stringResource(R.string.size_largest))[textSize.roundToInt()]),
+            stringResource(R.string.text_size_value, sizeNames[textSize.roundToInt()]),
             style = MaterialTheme.typography.bodyMedium,
             color = Mw.colors.inkSub,
         )
@@ -325,6 +338,7 @@ private fun SlidersDemo() {
             valueRange = 0f..200f,
             steps = 19,
             modifier = Modifier.padding(top = MawaruTokens.Space.m),
+            label = { v -> Text("$" + v.roundToInt()) },
         )
         Text(
             stringResource(R.string.price_range, priceFrom.roundToInt(), priceTo.roundToInt()),

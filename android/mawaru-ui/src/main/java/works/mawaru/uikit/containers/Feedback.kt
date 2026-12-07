@@ -1,6 +1,17 @@
 package works.mawaru.uikit.containers
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Label
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,6 +51,10 @@ import works.mawaru.uikit.theme.Mw
  *   スライダー … 形と動きは M3 Expressive のまま（太い溝・縦長のつまみ・押すと細くなる。Pixel の明るさと同じ）。
  *                色だけ静かに：つまみと入っている側は文字色、残りは灰色の溝。目盛りと終点の点は描かない。
  *                段のあるものは段をまたぐたびに軽い触覚。範囲選択（つまみ2つ）も同じ決め
+ *                ドラッグ中の吹き出し（label）… M3 Expressive の「値の表示（value indicator）」のふるまいのまま：
+ *                つまみか溝に触れた瞬間につまみの真上に出て、指に合わせて動き、離すと消える（M3 の Label＝ツールチップと同じ出方）。
+ *                iOS には標準がないので、見た目はキットのヒント表示（ツールチップ）と同じ反転色のカプセル。
+ *                中身は自由（数字・単位・アイコン・小さな見本など、Row に並べる）。影は付けない（反転色で十分浮く。ツールチップと同じ）
  *   読み込み   … M3 の弧のくるくると横棒（波打つ版は使わない）。くるくるは補足の文字色、横棒は文字色と灰色の溝
  *   空の状態   … Android に標準がないので iOS の ContentUnavailableView の形：アイコン 48・太字の見出し・説明・副ボタン1つ。
  *                エラーも同じ形で、赤は使わない（削除ではないので）
@@ -63,6 +78,46 @@ private fun mawaruSliderColors(): SliderColors {
     )
 }
 
+/**
+ * スライダーの吹き出しの器。反転色のカプセル、高さ 44 以上（M3 Expressive の value indicator と同じ高さ）。
+ * 中の文字は labelLarge（数字は等幅にして、値が変わっても幅がぶれないように）。アイコンは 18 で置くと揃う。
+ */
+@Composable
+private fun SliderLabelBubble(content: @Composable RowScope.() -> Unit) {
+    val c = Mw.colors
+    Row(
+        modifier = Modifier
+            .defaultMinSize(minWidth = MawaruTokens.Layout.sliderLabelMin, minHeight = MawaruTokens.Layout.sliderLabelMin)
+            .background(c.inverse, CircleShape)
+            .padding(horizontal = MawaruTokens.Space.m),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Space.xs, Alignment.CenterHorizontally),
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides c.onInverse,
+            LocalTextStyle provides MaterialTheme.typography.labelLarge.merge(TextStyle(fontFeatureSettings = "tnum")),
+        ) { content() }
+    }
+}
+
+/** つまみ。label があれば M3 の Label で包み、押している・ドラッグしているあいだだけ上に吹き出しを出す */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SliderThumb(
+    interactionSource: MutableInteractionSource,
+    colors: SliderColors,
+    enabled: Boolean,
+    value: Float,
+    label: (@Composable RowScope.(Float) -> Unit)?,
+) {
+    val thumb = @Composable { SliderDefaults.Thumb(interactionSource = interactionSource, colors = colors, enabled = enabled) }
+    if (label == null) thumb() else Label(
+        label = { SliderLabelBubble { label(value) } },
+        interactionSource = interactionSource,
+        content = thumb,
+    )
+}
+
 /** 段の番号（0〜steps+1）。段なしなら 0 のまま */
 private fun stepIndex(v: Float, range: ClosedFloatingPointRange<Float>, steps: Int): Int {
     val span = range.endInclusive - range.start
@@ -73,6 +128,8 @@ private fun stepIndex(v: Float, range: ClosedFloatingPointRange<Float>, steps: I
  * スライダー。steps は「両端のあいだの段の数」（M3 と同じ数え方。0 なら段なし）。
  * 途中の目盛りの点と、終点の点は描かない（Kinari の決め：段で止まる見た目と触覚で伝わる）。
  * 段があるときは段をまたぐたびに SegmentFrequentTick の軽い触覚（Pixel の音量・明るさの段と同じ手応え）。
+ * label を渡すと、触れているあいだだけつまみの上に吹き出しが出る。中身は自由（例：`{ v -> Text("${(v * 100).roundToInt()}%") }`、
+ * アイコン＋数字、小さな見本など）。渡す値は今のつまみの位置（段があれば段に吸い付いた値）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,8 +141,10 @@ fun MawaruSlider(
     steps: Int = 0,
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
+    label: (@Composable RowScope.(value: Float) -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
     var lastStep by remember { mutableIntStateOf(stepIndex(value, valueRange, steps)) }
     val currentChange by rememberUpdatedState(onValueChange)
     val colors = mawaruSliderColors()
@@ -107,6 +166,8 @@ fun MawaruSlider(
         steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
+        interactionSource = interactionSource,
+        thumb = { state -> SliderThumb(interactionSource, colors, enabled, state.value, label) },
         track = { state ->
             SliderDefaults.Track(
                 sliderState = state,
@@ -122,6 +183,7 @@ fun MawaruSlider(
 /**
  * 範囲選択のスライダー（つまみが2つ）。中身は M3 の RangeSlider で、見た目と触覚の決めは MawaruSlider と同じ：
  * 点は描かない、段があるときはどちらかのつまみが段をまたぐたびに軽い触覚。
+ * label は触れているつまみの上にだけ出る（それぞれのつまみの値で呼ばれる）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -133,8 +195,11 @@ fun MawaruRangeSlider(
     steps: Int = 0,
     enabled: Boolean = true,
     onValueChangeFinished: (() -> Unit)? = null,
+    label: (@Composable RowScope.(value: Float) -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
+    val startSource = remember { MutableInteractionSource() }
+    val endSource = remember { MutableInteractionSource() }
     var lastStart by remember { mutableIntStateOf(stepIndex(value.start, valueRange, steps)) }
     var lastEnd by remember { mutableIntStateOf(stepIndex(value.endInclusive, valueRange, steps)) }
     val currentChange by rememberUpdatedState(onValueChange)
@@ -159,6 +224,10 @@ fun MawaruRangeSlider(
         steps = steps,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
+        startInteractionSource = startSource,
+        endInteractionSource = endSource,
+        startThumb = { state -> SliderThumb(startSource, colors, enabled, state.activeRangeStart, label) },
+        endThumb = { state -> SliderThumb(endSource, colors, enabled, state.activeRangeEnd, label) },
         track = { state ->
             SliderDefaults.Track(
                 rangeSliderState = state,
