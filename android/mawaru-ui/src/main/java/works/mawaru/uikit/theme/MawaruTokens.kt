@@ -147,6 +147,7 @@ object MawaruTokens {
         val spinner = 32.dp
         val spinnerSmall = 20.dp
         val sliderLabelMin = 44.dp
+        val sliderGrab = 48.dp
         val badgeInset = 6.dp
         val badgeDrop = 8.dp
         val avatarSmall = 32.dp
