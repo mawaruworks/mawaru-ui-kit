@@ -54,7 +54,7 @@ class SheetInertiaTest {
     @Test
     fun sheetStateExposesDraggableState() {
         // シートの慣性は標準の SheetState の中の段つきドラッグの状態を名前で取り出している。Material の更新で名前が変わったら気づけるように
-        val names = androidx.compose.material3.SheetState::class.java.declaredMethods.map { it.name }.filter { it.contains("nchored", ignoreCase = true) }
+        val names = Class.forName("androidx.compose.material3.SheetState").declaredMethods.map { it.name }.filter { it.contains("nchored", ignoreCase = true) }
         println("inertia sheet-state methods: $names")
         assertTrue("SheetState should have getAnchoredDraggableState*", names.any { it.startsWith("getAnchoredDraggableState") })
     }
