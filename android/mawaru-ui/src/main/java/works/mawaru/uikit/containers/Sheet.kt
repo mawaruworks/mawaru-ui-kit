@@ -20,14 +20,15 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SheetState
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.platform.LocalViewConfiguration
+import kotlinx.coroutines.Job
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
-import androidx.compose.foundation.gestures.FlingBehavior
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.ScrollScope
-import androidx.compose.foundation.gestures.anchoredDraggable
 import kotlin.math.abs
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.runtime.CompositionLocalProvider
@@ -441,15 +442,32 @@ fun <T> MawaruSheet(
     val minFlingPx = with(density) { SheetMinFling.toPx() }
     val dismiss by rememberUpdatedState(onDismiss)
     val release = remember(state) {
-        state.draggableState()?.let { SheetRelease(it, minFlingPx) { scope.launch { dismiss() } } }
+        if (state.draggableState() == null) null else SheetRelease(state, minFlingPx) { scope.launch { dismiss() } }
     }
+    val maxFling = LocalViewConfiguration.current.maximumFlingVelocity
+    // シートを直接つかんだ動き：指に合わせて動かし、離したら iOS 式に着地。
+    // 段つきドラッグの状態は標準のシートが途中で作り直すことがあるので、つかむたびに今のものを取り出す
     val dragToRelease = if (release != null) {
-        Modifier.anchoredDraggable(
-            state = release.drag,
-            orientation = Orientation.Vertical,
-            enabled = state.currentValue != SheetValue.Hidden,
-            flingBehavior = release,
-        )
+        Modifier.pointerInput(release, maxFling) {
+            val tracker = VelocityTracker()
+            var settling: Job? = null
+            detectVerticalDragGestures(
+                onDragStart = {
+                    settling?.cancel()
+                    tracker.resetTracking()
+                },
+                onVerticalDrag = { change, dy ->
+                    tracker.addPointerInputChange(change)
+                    release.drag.dispatchRawDelta(dy)
+                    change.consume()
+                },
+                onDragEnd = {
+                    val v = tracker.calculateVelocity(Velocity(maxFling, maxFling)).y
+                    settling = scope.launch { release.fling(v) }
+                },
+                onDragCancel = { settling = scope.launch { release.fling(0f) } },
+            )
+        }
     } else Modifier
     val close: () -> Unit = {
         scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
@@ -686,11 +704,14 @@ private const val SheetProjection = 0.998f / (1f - 0.998f) / 1000f
 @Suppress("UNCHECKED_CAST")
 @OptIn(ExperimentalMaterial3Api::class)
 private fun SheetState.draggableState(): AnchoredDraggableState<SheetValue>? = runCatching {
-    val getter = SheetState::class.java.declaredMethods.first {
+    DraggableStateGetter!!.invoke(this) as AnchoredDraggableState<SheetValue>
+}.getOrNull()
+
+@OptIn(ExperimentalMaterial3Api::class)
+private val DraggableStateGetter = runCatching {
+    SheetState::class.java.declaredMethods.first {
         it.name.startsWith("getAnchoredDraggableState") && it.parameterCount == 0
-    }
-    getter.isAccessible = true
-    getter.invoke(this) as AnchoredDraggableState<SheetValue>
+    }.apply { isAccessible = true }
 }.getOrNull()
 
 /**
@@ -702,17 +723,14 @@ private fun SheetState.draggableState(): AnchoredDraggableState<SheetValue>? = r
  */
 @OptIn(ExperimentalMaterial3Api::class)
 private class SheetRelease(
-    val drag: AnchoredDraggableState<SheetValue>,
+    private val sheet: SheetState,
     private val minFlingPx: Float,
     private val onHidden: () -> Unit,
-) : FlingBehavior {
-    // シートを直接つかんで離したとき（段つきドラッグの中から呼ばれる）
-    override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
-        settle(initialVelocity) { to -> scrollBy(to - drag.offset) }
-        return 0f
-    }
+) {
+    /** 今の段つきドラッグの状態（標準のシートが作り直すことがあるので毎回取り出す） */
+    val drag: AnchoredDraggableState<SheetValue> get() = sheet.draggableState()!!
 
-    // 中身のスクロールからシートを引っぱって離したとき
+    // 離したとき：その勢いのまま段へ着地させる
     suspend fun fling(velocity: Float) {
         drag.anchoredDrag { settle(velocity) { to -> dragTo(to) } }
     }
