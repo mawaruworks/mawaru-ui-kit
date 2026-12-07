@@ -666,6 +666,9 @@ private class SheetScrollSplit(
         // 中身の勢いが一番上で余っても、全開のシートは下げない
         if (owner == Owner.Content && available.y > 0f && atTop()) return Velocity(0f, available.y)
         val r = release ?: return Velocity.Zero // 取れないときは標準の動き（シート側）に任せる
+        // 中身から上へ引き上げて離したときは、標準のシートが先に（外側の受け渡しで）段へ動かし始めている。
+        // ここで勢い 0 で決め直すと、上へ払ったのに元の段（半分）へ戻されてしまうので任せる
+        if (r.standardAnimating()) return Velocity.Zero
         // 中身の動き：シートが段に止まっていれば余った勢いは捨てる。途中なら勢いなしで近い段へ
         if (owner == Owner.Content) {
             if (!r.atAnchor()) r.fling(0f)
@@ -698,6 +701,8 @@ private class SheetDrag(private val target: Any) {
     val offset: Float get() = Offset.invoke(target) as Float
     fun position(value: SheetValue): Float = PositionOf.invoke(Anchors.invoke(target), value) as Float
     fun dispatchRawDelta(delta: Float): Float = RawDelta.invoke(target, delta) as Float
+    /** 標準のシートが自分で段へ動かしている途中か */
+    val isAnimationRunning: Boolean get() = Running?.invoke(target) as? Boolean ?: false
 
     /** 今ある段（全画面・半分・閉じる）を位置つきで順に渡す */
     fun forEachAnchor(block: (SheetValue, Float) -> Unit) {
@@ -722,6 +727,7 @@ private class SheetDrag(private val target: Any) {
         private val Anchors = method(StateClass!!, "getAnchors")
         private val PositionOf = method(Anchors.returnType, "positionOf", Any::class.java)
         private val RawDelta = method(StateClass!!, "dispatchRawDelta", Float::class.javaPrimitiveType!!)
+        private val Running = runCatching { method(StateClass!!, "isAnimationRunning") }.getOrNull()
 
         /** 名前で探せたか（Material の更新で変わったら false になり、標準の動きのまま） */
         val available: Boolean = runCatching { Getter != null && Offset != null }.getOrDefault(false)
@@ -774,6 +780,9 @@ private class SheetRelease(
             }
         }
     }
+
+    /** 標準のシートが段へ動かしている途中か（取れなければ false） */
+    fun standardAnimating(): Boolean = runCatching { drag?.isAnimationRunning == true }.getOrDefault(false)
 
     fun atAnchor(): Boolean {
         val d = drag ?: return true
