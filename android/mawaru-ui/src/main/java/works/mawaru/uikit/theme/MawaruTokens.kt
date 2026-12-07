@@ -104,6 +104,8 @@ object MawaruTokens {
         const val effectsDefaultStiffness = 1600f
         const val effectsSlowDamping = 1.0f
         const val effectsSlowStiffness = 800f
+        const val settleSheetDamping = 1.0f
+        const val settleSheetStiffness = 400f
     }
     object Layout {
         val barHeight = 64.dp

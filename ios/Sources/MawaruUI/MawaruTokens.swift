@@ -53,6 +53,7 @@ public enum MawaruTokens {
         public static let effectsFast = Animation.spring(response: 0.102, dampingFraction: 1)
         public static let effectsDefault = Animation.spring(response: 0.157, dampingFraction: 1)
         public static let effectsSlow = Animation.spring(response: 0.222, dampingFraction: 1)
+        public static let settleSheet = Animation.spring(response: 0.314, dampingFraction: 1)
     }
     /// 文字の段（字の大きさ・行の高さ・太さ）。行の高さは lineSpacing で行と行のあいだにだけ足す（spec 5.8 の Center＋Trim.Both と同じ）
     public enum TypeScale {

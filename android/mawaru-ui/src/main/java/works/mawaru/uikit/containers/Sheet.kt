@@ -19,6 +19,15 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SheetState
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.platform.LocalViewConfiguration
+import kotlinx.coroutines.Job
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import kotlin.math.abs
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.WindowInsets
@@ -64,6 +73,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -426,6 +436,38 @@ fun <T> MawaruSheet(
         DisposableEffect(backdrop) { onDispose { backdrop.progress = 0f } }
     }
     val scope = rememberCoroutineScope()
+    // 指を離したときの行き先と着地（iOS 式の慣性。下の SheetRelease）。取れないときは標準の動きのまま
+    val minFlingPx = with(density) { SheetMinFling.toPx() }
+    val dismiss by rememberUpdatedState(onDismiss)
+    val release = remember(state) {
+        // 中の状態はシートが表示されてから作られるので、ここでは取り出し方があるかだけ見る
+        if (!SheetDragAvailable) null else SheetRelease(state, minFlingPx) { scope.launch { dismiss() } }
+    }
+    val maxFling = LocalViewConfiguration.current.maximumFlingVelocity
+    // シートを直接つかんだ動き：指に合わせて動かし、離したら iOS 式に着地。
+    // 段つきドラッグの状態は標準のシートが途中で作り直すことがあるので、つかむたびに今のものを取り出す
+    val dragToRelease = if (release != null) {
+        Modifier.pointerInput(release, maxFling) {
+            val tracker = VelocityTracker()
+            var settling: Job? = null
+            detectVerticalDragGestures(
+                onDragStart = {
+                    settling?.cancel()
+                    tracker.resetTracking()
+                },
+                onVerticalDrag = { change, dy ->
+                    tracker.addPointerInputChange(change)
+                    release.drag?.let { d -> runCatching { d.dispatchRawDelta(dy) } }
+                    change.consume()
+                },
+                onDragEnd = {
+                    val v = tracker.calculateVelocity(Velocity(maxFling, maxFling)).y
+                    settling = scope.launch { release.fling(v) }
+                },
+                onDragCancel = { settling = scope.launch { release.fling(0f) } },
+            )
+        }
+    } else Modifier
     val close: () -> Unit = {
         scope.launch { state.hide() }.invokeOnCompletion { onDismiss() }
     }
@@ -476,7 +518,7 @@ fun <T> MawaruSheet(
             // 読み上げで選べるよう、つまみの帯は高さ 12 だけ残す（その下にヘッダーのボタンが来る）
             val area = with(LocalDensity.current) { 12.dp.roundToPx() }
             Box(
-                Modifier.layout { m, c ->
+                dragToRelease.layout { m, c ->
                     val p = m.measure(c)
                     layout(p.width, area) { p.place(0, top - vPad) }
                 },
@@ -510,6 +552,8 @@ fun <T> MawaruSheet(
         Column(
             Modifier
                 .then(if (detents) Modifier.fillMaxHeight() else Modifier)
+                // シートを直接つかんだ動き（ヘッダーや、スクロールしない中身）は、離したときに iOS 式の慣性で段へ着地させる
+                .then(dragToRelease)
                 .padding(horizontal = sideGap)
                 // 段のあるシートは中身をナビゲーションバー（ジェスチャーの帯）の裏まで広げる。下の余白は一覧が
                 // sheetBottomPadding() で取るので、最後の項目までスクロールで届き、途中で切れて見えない（iOS と同じ）
@@ -547,7 +591,10 @@ fun <T> MawaruSheet(
             // ---- 中身（シート内ページ） ----
             // 中のスクロールとシートの引っぱりの切り分け（下の SheetScrollSplit）
             val split = remember(state) {
-                SheetScrollSplit(atTop = { state.currentValue == SheetValue.Expanded && state.targetValue == SheetValue.Expanded })
+                SheetScrollSplit(
+                    atTop = { state.currentValue == SheetValue.Expanded && state.targetValue == SheetValue.Expanded },
+                    release = release,
+                )
             }
             val axisPx = with(LocalDensity.current) { MawaruTokens.Space.xxl.roundToPx() }
             val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -590,7 +637,11 @@ fun <T> MawaruSheet(
  * - 端の伸び（バウンス）は出さない（中身の側で切っている）
  * 指を置くたびに [reset] で決め直す。
  */
-private class SheetScrollSplit(private val atTop: () -> Boolean) : NestedScrollConnection {
+@OptIn(ExperimentalMaterial3Api::class)
+private class SheetScrollSplit(
+    private val atTop: () -> Boolean,
+    private val release: SheetRelease?,
+) : NestedScrollConnection {
     private enum class Owner { None, Content, Sheet }
     private var owner = Owner.None
 
@@ -611,7 +662,139 @@ private class SheetScrollSplit(private val atTop: () -> Boolean) : NestedScrollC
         return if (owner == Owner.Content && available.y > 0f) Offset(0f, available.y) else Offset.Zero
     }
 
-    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity =
-        // 中身の勢いが一番上で余っても、全開のシートは下げない（途中の位置にいるシートは標準どおり段へ戻す）
-        if (owner == Owner.Content && available.y > 0f && atTop()) Velocity(0f, available.y) else Velocity.Zero
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        // 中身の勢いが一番上で余っても、全開のシートは下げない
+        if (owner == Owner.Content && available.y > 0f && atTop()) return Velocity(0f, available.y)
+        val r = release ?: return Velocity.Zero // 取れないときは標準の動き（シート側）に任せる
+        // 中身の動き：シートが段に止まっていれば余った勢いは捨てる。途中なら勢いなしで近い段へ
+        if (owner == Owner.Content) {
+            if (!r.atAnchor()) r.fling(0f)
+            return Velocity(0f, available.y)
+        }
+        // シートを引っぱった動き：離した勢いのまま iOS 式に着地させる（標準の「隣の段まで」の代わり）
+        if (available.y == 0f && r.atAnchor()) return Velocity.Zero
+        r.fling(available.y)
+        return Velocity(0f, available.y)
+    }
+}
+
+/** 段の決め方で「払った」とみなす速さ（Material 標準のシートと同じ 125dp/秒） */
+private val SheetMinFling = 125.dp
+
+/**
+ * 離した速さから「このまま滑ったらどこまで行くか」を見積もる時間（秒）。
+ * iOS のスクロールの標準の減速（1ms ごとに 0.998 倍）で止まるまでに進む距離＝速さ × 0.998 / (1 − 0.998) / 1000
+ */
+private const val SheetProjection = 0.998f / (1f - 0.998f) / 1000f
+
+/**
+ * 標準のシート（SheetState）が中に持っている「段つきドラッグ」の状態への窓口。
+ * Material 3 の内部のもの（公開されていない）なので、名前で探した3つの操作だけを使う：
+ * 今の位置、段の位置、指の動きぶん動かす（標準のシート自身も、中のスクロールからはこれで動かしている）。
+ * 取れなければ null（標準の動きのまま）
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+private class SheetDrag(private val target: Any) {
+    val offset: Float get() = Offset.invoke(target) as Float
+    fun position(value: SheetValue): Float = PositionOf.invoke(Anchors.invoke(target), value) as Float
+    fun dispatchRawDelta(delta: Float): Float = RawDelta.invoke(target, delta) as Float
+
+    /** 今ある段（全画面・半分・閉じる）を位置つきで順に渡す */
+    fun forEachAnchor(block: (SheetValue, Float) -> Unit) {
+        for (v in SheetValue.entries) {
+            val p = position(v)
+            if (!p.isNaN()) block(v, p)
+        }
+    }
+
+    companion object {
+        private fun method(c: Class<*>, name: String, vararg args: Class<*>) =
+            c.getMethod(name, *args).apply { isAccessible = true }
+
+        @OptIn(ExperimentalMaterial3Api::class)
+        private val Getter = runCatching {
+            SheetState::class.java.declaredMethods.first {
+                it.name.startsWith("getAnchoredDraggableState") && it.parameterCount == 0
+            }.apply { isAccessible = true }
+        }.getOrNull()
+        private val StateClass = Getter?.returnType
+        private val Offset = method(StateClass!!, "getOffset")
+        private val Anchors = method(StateClass!!, "getAnchors")
+        private val PositionOf = method(Anchors.returnType, "positionOf", Any::class.java)
+        private val RawDelta = method(StateClass!!, "dispatchRawDelta", Float::class.javaPrimitiveType!!)
+
+        /** 名前で探せたか（Material の更新で変わったら false になり、標準の動きのまま） */
+        val available: Boolean = runCatching { Getter != null && Offset != null }.getOrDefault(false)
+
+        @OptIn(ExperimentalMaterial3Api::class)
+        fun of(sheet: SheetState): SheetDrag? = runCatching { Getter!!.invoke(sheet)?.let { SheetDrag(it) } }.getOrNull()
+    }
+}
+
+/** companion の初期化で失敗しても落ちないように確かめる */
+private val SheetDragAvailable: Boolean = runCatching { SheetDrag.available }.getOrDefault(false)
+
+/**
+ * 指を離したときのシートの動き（iOS 式の慣性）。
+ * - 行き先：離した速さから着地点を見積もり、一番近い段を選ぶ。強く払えば段を飛ばす（全画面から一気に閉じる）。
+ *   払った（[minFlingPx] 以上）のに逆向きの段は選ばない
+ * - 着地：離した勢いをそのまま受け取るばね（揺れ戻しなし）。上端・下端は突き抜けない
+ * 標準のシートの段（全画面・半分・閉じる）はそのまま使い、決め方と着地の動きだけを差し替える。
+ * 着いたら標準の expand / partialExpand / hide を呼んで、シートの「今の段」も合わせる（その位置にいるので動きはない）。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+private class SheetRelease(
+    private val sheet: SheetState,
+    private val minFlingPx: Float,
+    private val onHidden: () -> Unit,
+) {
+    /** 今の段つきドラッグの状態（シートが表示されてから作られるので毎回取り出す） */
+    val drag: SheetDrag? get() = SheetDrag.of(sheet)
+
+    // 離したとき：その勢いのまま段へ着地させる
+    suspend fun fling(velocity: Float) {
+        val d = drag ?: return
+        val from = runCatching { d.offset }.getOrNull() ?: return
+        if (from.isNaN()) return
+        val (value, target) = pick(d, from, velocity) ?: return
+        var lo = Float.MAX_VALUE
+        var hi = -Float.MAX_VALUE
+        d.forEachAnchor { _, p -> lo = minOf(lo, p); hi = maxOf(hi, p) }
+        if (from != target) {
+            animate(from, target, velocity, spring(MawaruTokens.Spring.settleSheetDamping, MawaruTokens.Spring.settleSheetStiffness)) { v, _ ->
+                d.dispatchRawDelta(v.coerceIn(lo, hi) - d.offset)
+            }
+        }
+        when (value) {
+            SheetValue.Expanded -> sheet.expand()
+            SheetValue.PartiallyExpanded -> sheet.partialExpand()
+            SheetValue.Hidden -> {
+                runCatching { sheet.hide() }
+                onHidden()
+            }
+        }
+    }
+
+    fun atAnchor(): Boolean {
+        val d = drag ?: return true
+        val o = runCatching { d.offset }.getOrNull() ?: return true
+        if (o.isNaN()) return true
+        var on = false
+        d.forEachAnchor { _, p -> if (abs(p - o) < 0.5f) on = true }
+        return on
+    }
+
+    private fun pick(d: SheetDrag, from: Float, velocity: Float): Pair<SheetValue, Float>? {
+        val projected = from + velocity * SheetProjection
+        val flung = abs(velocity) >= minFlingPx
+        var best: Pair<SheetValue, Float>? = null
+        var bestAhead: Pair<SheetValue, Float>? = null
+        d.forEachAnchor { value, p ->
+            if (best == null || abs(p - projected) < abs(best!!.second - projected)) best = value to p
+            // 払った向き（＋＝下）にある段だけの候補
+            val ahead = if (velocity > 0f) p >= from - 0.5f else p <= from + 0.5f
+            if (ahead && (bestAhead == null || abs(p - projected) < abs(bestAhead!!.second - projected))) bestAhead = value to p
+        }
+        return if (flung) bestAhead ?: best else best
+    }
 }
