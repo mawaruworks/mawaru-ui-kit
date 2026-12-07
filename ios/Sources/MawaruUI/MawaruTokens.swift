@@ -104,6 +104,7 @@ public enum MawaruTokens {
         public static let spinner: CGFloat = 32
         public static let spinnerSmall: CGFloat = 20
         public static let sliderLabelMin: CGFloat = 44
+        public static let sliderGrab: CGFloat = 48
         public static let badgeInset: CGFloat = 6
         public static let badgeDrop: CGFloat = 8
         public static let avatarSmall: CGFloat = 32

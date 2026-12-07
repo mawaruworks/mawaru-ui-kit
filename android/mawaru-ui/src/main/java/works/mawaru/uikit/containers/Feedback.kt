@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Label
 import androidx.compose.runtime.CompositionLocalProvider
@@ -110,7 +113,20 @@ private fun SliderThumb(
     value: Float,
     label: (@Composable RowScope.(Float) -> Unit)?,
 ) {
-    val thumb = @Composable { SliderDefaults.Thumb(interactionSource = interactionSource, colors = colors, enabled = enabled) }
+    // 画面の端の「戻る」ジェスチャーにつまみを取られないよう、つまみのまわり 48 幅だけを除外する。
+    // Android の標準スライダー（SeekBar）が Android 10 から自動でやっているのと同じ（Compose の Slider はやらないので足す）
+    val half = with(LocalDensity.current) { (MawaruTokens.Layout.sliderGrab / 2).toPx() }
+    val thumb = @Composable {
+        SliderDefaults.Thumb(
+            interactionSource = interactionSource,
+            colors = colors,
+            enabled = enabled,
+            modifier = Modifier.systemGestureExclusion { c ->
+                val cx = c.size.width / 2f
+                Rect(cx - half, 0f, cx + half, c.size.height.toFloat())
+            },
+        )
+    }
     if (label == null) thumb() else Label(
         label = { SliderLabelBubble { label(value) } },
         interactionSource = interactionSource,
