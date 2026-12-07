@@ -159,11 +159,8 @@ struct CatalogList: View {
                 } header: {
                     Text(group.label).mawaruFont(.label)
                 }
-                .listRowBackground(Mw.card)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(Mw.frame)
     }
 
     @ViewBuilder private func item(_ row: CatalogRow) -> some View {
@@ -184,8 +181,8 @@ struct RowText: View {
     let row: CatalogRow
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(row.title).mawaruFont(.body).foregroundStyle(Mw.ink)
-            Text(row.supporting).mawaruFont(.supporting).foregroundStyle(Mw.inkSub)
+            Text(row.title).mawaruFont(.body).foregroundStyle(Color.primary)
+            Text(row.supporting).mawaruFont(.supporting).foregroundStyle(Color.secondary)
         }
         // Menu のラベルは中央寄せになるので、左寄せにそろえる
         .multilineTextAlignment(.leading)

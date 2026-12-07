@@ -69,7 +69,8 @@ public extension EnvironmentValues {
 }
 
 public extension View {
-    /// キットのテーマをかける。言語・フォント・選択色（tint）と字の段（本文）をそろえる。
+    /// キットのテーマをかける。言語・フォントと字の段（本文）をそろえる。
+    /// 色は iOS 標準のまま（強調は青、スイッチは緑、地と行はシステムの色）。iOS では Android 版の色に合わせない（2026-12-07 Kinari）
     /// 文字の色は上から一律にかけない（標準のボタンの白い字・削除の赤など、OS が部品ごとに決める色を消してしまうため）
     func mawaruTheme(language: MawaruLanguage = .device, kitFonts: Bool = true) -> some View {
         MawaruFonts.register()
@@ -77,7 +78,6 @@ public extension View {
             .environment(\.mawaruLanguage, language)
             .environment(\.mawaruKitFonts, kitFonts)
             .environment(\.locale, language.locale)
-            .tint(Mw.ink)
             .mawaruFont(.body)
     }
 }

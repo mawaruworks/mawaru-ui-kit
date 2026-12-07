@@ -123,11 +123,8 @@ private struct SearchResults: View {
                 Button { onPick(h.tab, h.row.key) } label: {
                     RowText(row: CatalogRow(key: h.row.key, title: h.row.title, supporting: h.where_))
                 }
-                .listRowBackground(Mw.card)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(Mw.frame)
         .overlay {
             if hits.isEmpty { ContentUnavailableView.search(text: q) }
         }

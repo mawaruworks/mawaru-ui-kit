@@ -3,9 +3,8 @@ import SwiftUI
 import UIKit
 
 /*
- * Basics タブの各ページ（Android の ui/BasicsPages.kt と同じ中身）。
- * 器は iOS 標準の Form・List・TabView。値はキットのトークン（MawaruTokens）から読むので、tokens.json を変えるとここも変わる。
- * Android だけの話（dp・elevation・折りたたみ）は iOS の言い方に置きかえた（ios/App/ios-strings.json）。
+ * Basics タブの各ページ。行の並びは Android 版と同じだが、中身は iOS の決まり（HIG）をそのまま見せる：
+ * システムの色・素材・Liquid Glass・なめらかな角・サイズクラス。Android 版の色や影に合わせない（2026-12-07 Kinari）。
  */
 enum BasicsPages {
     static let keys: Set<String> = ["layers", "large-title", "tab-bar", "screen-sizes", "colors", "shape", "shadows"]
@@ -23,13 +22,14 @@ enum BasicsPages {
     }
 }
 
+
 // MARK: - 共通の小さな部品
 
 /// 決まりごと・説明の1行
 private struct RuleText: View {
     let text: String
     var body: some View {
-        Text(text).mawaruFont(.body).foregroundStyle(Mw.ink)
+        Text(text).mawaruFont(.body).foregroundStyle(Color.primary)
     }
 }
 
@@ -39,9 +39,9 @@ private struct TwoLines: View {
     var supporting: String? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).mawaruFont(.body).foregroundStyle(Mw.ink)
+            Text(title).mawaruFont(.body).foregroundStyle(Color.primary)
             if let supporting {
-                Text(supporting).mawaruFont(.supporting).foregroundStyle(Mw.inkSub)
+                Text(supporting).mawaruFont(.supporting).foregroundStyle(Color.secondary)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -52,7 +52,7 @@ private struct TwoLines: View {
 private struct ValueText: View {
     let text: String
     var body: some View {
-        Text(text).mawaruFont(.supporting).foregroundStyle(Mw.inkSub).monospacedDigit()
+        Text(text).mawaruFont(.supporting).foregroundStyle(Color.secondary).monospacedDigit()
     }
 }
 
@@ -60,9 +60,9 @@ private struct ValueText: View {
 private struct Swatch: View {
     let color: Color
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MawaruTokens.Radius.menuItem, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         shape.fill(color)
-            .overlay(shape.strokeBorder(Mw.inkFaint.opacity(0.4), lineWidth: 1))
+            .overlay(shape.strokeBorder(Color(.tertiaryLabel).opacity(0.4), lineWidth: 1))
             .frame(width: 40, height: 40)
     }
 }
@@ -72,22 +72,43 @@ private func pt(_ v: CGFloat) -> String { t("pt_value", Int(v.rounded())) }
 // MARK: - Screen layout
 
 /// 重なり：地 → カード → 浮いた面、浮いた面の後ろは薄く沈む
+/// 重なり：グループの地 → 行 → 素材 → ガラス（iOS の層）
 private struct LayersPage: View {
-    @Environment(\.colorScheme) private var scheme
+    private let materials: [(String, Material)] = [
+        ("ultraThin", .ultraThinMaterial), ("thin", .thinMaterial), ("regular", .regularMaterial),
+        ("thick", .thickMaterial), ("ultraThick", .ultraThickMaterial),
+    ]
 
     var body: some View {
-        KitForm {
-            Section { diagram.listRowInsets(EdgeInsets()) }
-                .listRowBackground(Color.clear)
+        Form {
             Section {
-                layer(Mw.frame, "layer_ground", "layer_ground_desc")
-                layer(Mw.card, "layer_card", "layer_card_desc")
-                layer(Mw.raised, "layer_raised", "layer_raised_desc")
-                layer(Mw.scrim, "layer_dim", "layer_dim_desc")
-            } header: { header("basics_layers") } footer: {
-                Text(t("layers_footer")).mawaruFont(.supporting)
-            }
-            .listRowBackground(Mw.card)
+                layer(Color(.systemGroupedBackground), "ios_layer_bg", "ios_layer_bg_desc")
+                layer(Color(.secondarySystemGroupedBackground), "ios_layer_row", "ios_layer_row_desc")
+                HStack(spacing: MawaruTokens.Space.l) {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.regularMaterial).frame(width: 40, height: 40)
+                        .background(ColorfulBackdrop().clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous)))
+                    TwoLines(title: t("ios_layer_material"), supporting: t("ios_layer_material_desc"))
+                }
+                HStack(spacing: MawaruTokens.Space.l) {
+                    Color.clear.frame(width: 40, height: 40).glassEffect(.regular, in: .circle)
+                        .background(ColorfulBackdrop().clipShape(Circle()))
+                    TwoLines(title: t("ios_layer_glass"), supporting: t("ios_layer_glass_desc"))
+                }
+            } footer: { Text(t("layers_footer")) }
+            Section {
+                ZStack {
+                    ColorfulBackdrop()
+                    VStack(spacing: MawaruTokens.Space.s) {
+                        ForEach(materials, id: \.0) { name, material in
+                            Text(name).mawaruFont(.label)
+                                .frame(maxWidth: .infinity, minHeight: 40)
+                                .background(material, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        }
+                    }
+                    .padding(MawaruTokens.Space.l)
+                }
+                .listRowInsets(EdgeInsets())
+            } header: { header("ios_materials") }
         }
     }
 
@@ -97,47 +118,19 @@ private struct LayersPage: View {
             TwoLines(title: t(name), supporting: t(desc))
         }
     }
+}
 
-    /// 小さな画面の図：地の上にカードが並び、下からシートが重なる
-    private var diagram: some View {
-        let outer = RoundedRectangle(cornerRadius: MawaruTokens.Radius.sheet, style: .continuous)
-        return ZStack(alignment: .bottom) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack {
-                    Circle().fill(Mw.fill).frame(width: 24, height: 24)
-                    Spacer()
-                    Circle().fill(Mw.fill).frame(width: 24, height: 24)
+/// 素材やガラスの後ろに敷く、色のついた絵（ぼけ方・透け方が見えるように）
+private struct ColorfulBackdrop: View {
+    var body: some View {
+        LinearGradient(colors: [.blue, .purple, .pink, .orange], startPoint: .topLeading, endPoint: .bottomTrailing)
+            .overlay {
+                HStack(spacing: 10) {
+                    ForEach(0..<12, id: \.self) { _ in Capsule().fill(.white.opacity(0.35)).frame(width: 6) }
                 }
-                Capsule().fill(Mw.fill).frame(width: 120, height: 14).padding(.top, MawaruTokens.Space.m)
-                VStack(spacing: MawaruTokens.Layout.groupGap) {
-                    ForEach(0..<3, id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: MawaruTokens.Radius.groupInner, style: .continuous)
-                            .fill(Mw.card).frame(height: 28)
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: MawaruTokens.Radius.group, style: .continuous))
-                .padding(.top, MawaruTokens.Space.m)
-                Spacer(minLength: 0)
+                .rotationEffect(.degrees(20))
             }
-            .padding(MawaruTokens.Space.l)
-            Mw.scrim
-            UnevenRoundedRectangle(
-                topLeadingRadius: MawaruTokens.Radius.sheet - 6, bottomLeadingRadius: MawaruTokens.Radius.sheet - 6,
-                bottomTrailingRadius: MawaruTokens.Radius.sheet - 6, topTrailingRadius: MawaruTokens.Radius.sheet - 6,
-                style: .continuous
-            )
-            .fill(Mw.raised)
-            .frame(height: 92)
-            .overlay(alignment: .top) {
-                Capsule().fill(Mw.grabber).frame(width: 36, height: 5).padding(.top, 6)
-            }
-            .padding(6)
-        }
-        .frame(height: 260)
-        .background(Mw.frame)
-        .clipShape(outer)
-        .overlay(outer.strokeBorder(Mw.inkFaint.opacity(0.4), lineWidth: 1))
-        .accessibilityHidden(true)
+            .clipped()
     }
 }
 
@@ -152,15 +145,12 @@ private struct LargeTitlePage: View {
             } header: {
                 Text(t("large_title_intro")).mawaruFont(.supporting).textCase(nil)
             }
-            .listRowBackground(Mw.card)
             Section {
                 ForEach(1...20, id: \.self) { i in
-                    Text(t("row_n", i)).mawaruFont(.body).foregroundStyle(Mw.ink)
+                    Text(t("row_n", i)).mawaruFont(.body).foregroundStyle(Color.primary)
                 }
             }
-            .listRowBackground(Mw.card)
         }
-        .scrollContentBackground(.hidden)
         .navigationBarTitleDisplayMode(.large)
     }
 }
@@ -170,7 +160,7 @@ private struct TabBarPage: View {
     @State private var trying = false
 
     var body: some View {
-        KitForm {
+        Form {
             Section {
                 RuleText(text: t("tab_bar_rule1"))
                 RuleText(text: t("tab_bar_rule2"))
@@ -178,13 +168,11 @@ private struct TabBarPage: View {
             } header: {
                 Text(t("tab_bar_intro")).mawaruFont(.supporting).textCase(nil)
             }
-            .listRowBackground(Mw.card)
             Section {
                 Button(t("tab_bar_try")) { trying = true }
                     .mawaruFont(.body)
                     .accessibilityIdentifier("tab-bar-try")
             }
-            .listRowBackground(Mw.card)
         }
         .fullScreenCover(isPresented: $trying) { SampleTabs() }
     }
@@ -206,15 +194,12 @@ private struct SampleTabs: View {
                         List {
                             Section {
                                 ForEach(1...24, id: \.self) { n in
-                                    Text(t("row_n", n)).mawaruFont(.body).foregroundStyle(Mw.ink)
+                                    Text(t("row_n", n)).mawaruFont(.body).foregroundStyle(Color.primary)
                                 }
                             } header: {
                                 Text(t("tab_bar_selected", t(tabs[i].0))).mawaruFont(.label)
                             }
-                            .listRowBackground(Mw.card)
                         }
-                        .scrollContentBackground(.hidden)
-                        .background(Mw.frame)
                         .navigationTitle(t(tabs[i].0))
                         .toolbar {
                             ToolbarItem(placement: .topBarTrailing) {
@@ -232,6 +217,7 @@ private struct SampleTabs: View {
 }
 
 /// 画面の大きさ：いまの窓の幅・高さ・サイズクラスと、骨組みが変わる幅
+/// 画面の大きさ：いまの窓の幅・高さ・サイズクラス（iOS は端末ではなくサイズクラスで組み立てを変える）
 private struct ScreenSizesPage: View {
     @Environment(\.horizontalSizeClass) private var hClass
     @Environment(\.verticalSizeClass) private var vClass
@@ -241,43 +227,23 @@ private struct ScreenSizesPage: View {
         c == .regular ? t("class_regular") : t("class_compact")
     }
 
-    /// キットの幅のクラス（Android と同じ区切り）
-    private func widthClass(_ w: CGFloat) -> String {
-        let L = MawaruTokens.Layout.self
-        switch w {
-        case ..<L.bpMedium: return t("class_compact")
-        case ..<L.bpExpanded: return t("class_medium")
-        case ..<L.bpLarge: return t("class_expanded")
-        case ..<L.bpExtraLarge: return t("class_large")
-        default: return t("class_extra_large")
-        }
-    }
-
     var body: some View {
-        let w = size.width, h = size.height
-        let low = h > 0 && h < MawaruTokens.Layout.bpLowHeight
-        KitForm {
+        Form {
             Section {
-                row(t("screen_width"), "\(pt(w)) · \(widthClass(w))")
-                row(t("screen_height"), low ? t("height_low", Int(h.rounded())) : pt(h))
+                row(t("ios_device"), UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone")
+                row(t("screen_width"), pt(size.width))
+                row(t("screen_height"), pt(size.height))
                 row(t("screen_size_class"), "\(className(hClass)) / \(className(vClass))")
-                row(t("screen_nav"), hClass == .regular ? t("nav_sidebar") : t("nav_dock"))
-                row(t("screen_panes"), w >= MawaruTokens.Layout.bpTwoPane ? t("panes_two") : t("panes_one"))
             } header: {
                 VStack(alignment: .leading, spacing: MawaruTokens.Space.s) {
                     Text(t("screen_sizes_intro")).mawaruFont(.supporting).textCase(nil)
                     header("screen_now")
                 }
             }
-            .listRowBackground(Mw.card)
-            Section { BreakpointBar(width: w) } header: { header("screen_breakpoints") }
-                .listRowBackground(Mw.card)
             Section {
                 RuleText(text: t("screen_rule1"))
                 RuleText(text: t("screen_rule2"))
-                RuleText(text: t("screen_rule3"))
             } header: { header("screen_rules") }
-            .listRowBackground(Mw.card)
         }
         // 窓全体の大きさ（安全領域を足し戻す）
         .background(GeometryReader { proxy in
@@ -292,68 +258,33 @@ private struct ScreenSizesPage: View {
     }
 
     private func row(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).mawaruFont(.body).foregroundStyle(Mw.ink)
-            Spacer()
-            ValueText(text: value).multilineTextAlignment(.trailing)
-        }
-    }
-}
-
-/// 骨組みが変わる幅の帯（600・720 pt）と、いまの窓の幅の位置
-private struct BreakpointBar: View {
-    let width: CGFloat
-
-    var body: some View {
-        let L = MawaruTokens.Layout.self
-        let marks: [CGFloat] = [0, L.bpMedium, L.bpTwoPane, L.bpExtraLarge]
-        let names = [t("nav_dock"), t("nav_sidebar"), t("panes_two")]
-        let at = max(0, min(names.count - 1, (marks.lastIndex { width >= $0 } ?? 0)))
-        let total = marks.last!
-        VStack(alignment: .leading, spacing: MawaruTokens.Space.s) {
-            GeometryReader { geo in
-                let gap = MawaruTokens.Layout.groupGap
-                let usable = geo.size.width - gap * CGFloat(names.count - 1)
-                VStack(alignment: .leading, spacing: MawaruTokens.Space.s) {
-                    HStack(spacing: gap) {
-                        ForEach(0..<names.count, id: \.self) { i in
-                            Rectangle()
-                                .fill(i == at ? Mw.ink : Mw.track)
-                                .frame(width: usable * (marks[i + 1] - marks[i]) / total)
-                        }
-                    }
-                    .frame(height: MawaruTokens.Layout.chipHeight)
-                    .clipShape(Capsule())
-                    HStack(spacing: gap) {
-                        ForEach(0..<names.count, id: \.self) { i in
-                            Text("\(Int(marks[i]))").mawaruFont(.caption).foregroundStyle(Mw.inkSub)
-                                .frame(width: usable * (marks[i + 1] - marks[i]) / total, alignment: .leading)
-                        }
-                    }
-                }
-            }
-            .frame(height: MawaruTokens.Layout.chipHeight + MawaruTokens.Space.s + 16)
-            Text("\(pt(width)) → \(names[at])").mawaruFont(.body).foregroundStyle(Mw.ink)
-        }
-        .padding(.vertical, MawaruTokens.Space.xs)
+        LabeledContent(label, value: value)
     }
 }
 
 // MARK: - Look
 
-/// 色：トークンの色を、いまの見た目（ライト・ダーク）の値で並べる
+/// 色：iOS のシステムの色（ライト・ダーク・コントラストで自動で変わる）
 private struct ColorsPage: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        KitForm {
-            group("colors_surfaces", [("frame", Mw.frame, "color_frame"), ("card", Mw.card, "color_card"),
-                                      ("raised", Mw.raised, "color_raised"), ("fill", Mw.fill, "color_fill"),
-                                      ("track", Mw.track, "color_track")])
-            group("colors_text", [("ink", Mw.ink, "color_ink"), ("inkSub", Mw.inkSub, "color_ink_sub"),
-                                  ("inkFaint", Mw.inkFaint, "color_ink_faint")])
-            group("colors_signals", [("accent", Mw.accent, "color_accent"), ("danger", Mw.danger, "color_danger"),
-                                     ("inverse", Mw.inverse, "color_inverse")], footer: "colors_footer")
+        Form {
+            group("ios_colors_labels", [
+                ("label", Color(.label), "ios_color_label"), ("secondaryLabel", Color(.secondaryLabel), "ios_color_secondary"),
+                ("tertiaryLabel", Color(.tertiaryLabel), "ios_color_tertiary"), ("quaternaryLabel", Color(.quaternaryLabel), "ios_color_quaternary"),
+            ])
+            group("ios_colors_backgrounds", [
+                ("systemGroupedBackground", Color(.systemGroupedBackground), "ios_color_grouped"),
+                ("secondarySystemGroupedBackground", Color(.secondarySystemGroupedBackground), "ios_color_grouped2"),
+                ("tertiarySystemGroupedBackground", Color(.tertiarySystemGroupedBackground), "ios_color_grouped3"),
+                ("systemFill", Color(.systemFill), "ios_color_fill"), ("separator", Color(.separator), "ios_color_separator"),
+            ])
+            group("ios_colors_system", [
+                ("systemBlue", .blue, "ios_color_blue"), ("systemRed", .red, "ios_color_red"),
+                ("systemGreen", .green, "ios_color_green"), ("systemOrange", .orange, "ios_color_orange"),
+            ], footer: "colors_footer")
         }
     }
 
@@ -362,122 +293,127 @@ private struct ColorsPage: View {
             ForEach(items, id: \.0) { name, color, use in
                 HStack(spacing: MawaruTokens.Space.l) {
                     Swatch(color: color)
-                    TwoLines(title: name, supporting: t(use))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name).mawaruFont(.body).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(t(use)).mawaruFont(.supporting).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     ValueText(text: hex(color))
                 }
             }
         } header: { header(label) } footer: {
-            if let footer { Text(t(footer)).mawaruFont(.supporting) }
+            if let footer { Text(t(footer)) }
         }
-        .listRowBackground(Mw.card)
     }
 
     private func hex(_ c: Color) -> String {
-        let ui = UIColor(c).resolvedColor(with: UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light))
+        let traits = UITraitCollection(traitsFrom: [
+            UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light),
+            UITraitCollection(accessibilityContrast: contrast == .increased ? .high : .normal),
+        ])
+        let ui = UIColor(c).resolvedColor(with: traits)
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         ui.getRed(&r, green: &g, blue: &b, alpha: &a)
-        return String(format: "#%02X%02X%02X", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+        let base = String(format: "#%02X%02X%02X", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+        return a < 0.999 ? "\(base) \(Int((a * 100).rounded()))%" : base
     }
 }
 
-/// 形：角丸の段と余白の段
+/// 角：なめらかな角（continuous）と円弧の違い、形の中の形、標準のボタンの形
 private struct ShapePage: View {
     var body: some View {
-        let r = MawaruTokens.Radius.self
-        let corners: [(String, CGFloat, Bool)] = [
-            ("corner_sheet", r.sheet, false), ("corner_dialog", r.dialog, false), ("corner_panel", r.panel, false),
-            ("corner_group", r.group, false), ("corner_menu_item", r.menuItem, false), ("corner_inner", r.groupInner, false),
-            ("corner_capsule", 24, true),
-        ]
-        let s = MawaruTokens.Space.self
-        let spaces: [(String, CGFloat)] = [("xs", s.xs), ("s", s.s), ("m", s.m), ("l", s.l), ("xl", s.xl), ("xxl", s.xxl), ("xxxl", s.xxxl)]
-        KitForm {
+        Form {
             Section {
-                ForEach(corners, id: \.0) { name, radius, capsule in
-                    HStack(spacing: MawaruTokens.Space.l) {
-                        UnevenRoundedRectangle(
-                            topLeadingRadius: radius, bottomLeadingRadius: capsule ? radius : 0,
-                            bottomTrailingRadius: 0, topTrailingRadius: capsule ? radius : 0, style: .continuous
-                        )
-                        .fill(Mw.track)
-                        .frame(width: 72, height: 48)
-                        TwoLines(title: t(name))
-                        ValueText(text: capsule ? t("capsule") : pt(radius))
-                    }
+                HStack(spacing: MawaruTokens.Space.xl) {
+                    corner(.continuous, "ios_corner_continuous")
+                    corner(.circular, "ios_corner_circular")
                 }
-            } header: { header("corners") }
-            .listRowBackground(Mw.card)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, MawaruTokens.Space.s)
+            } header: { header("ios_corner_compare") }
             Section {
-                ForEach(spaces, id: \.0) { name, v in
-                    HStack(spacing: MawaruTokens.Space.l) {
-                        RoundedRectangle(cornerRadius: 2).fill(Mw.ink)
-                            .frame(width: v, height: 24)
-                            .frame(width: 56, alignment: .leading)
-                        TwoLines(title: name)
-                        ValueText(text: pt(v))
+                // 外 28・すき間 8 → 内 20
+                RoundedRectangle(cornerRadius: 28, style: .continuous)
+                    .fill(Color(.tertiarySystemFill))
+                    .frame(height: 120)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .fill(Color(.systemFill))
+                            .padding(8)
                     }
+                    .padding(.vertical, MawaruTokens.Space.xs)
+            } header: { header("ios_concentric") } footer: { Text(t("shape_footer")) }
+            Section {
+                HStack(spacing: MawaruTokens.Space.m) {
+                    Button(t("ios_shape_capsule")) {}.buttonBorderShape(.capsule)
+                    Button(t("ios_shape_rounded")) {}.buttonBorderShape(.roundedRectangle)
+                    Button {} label: { MawaruIcon.add.image }.buttonBorderShape(.circle).accessibilityLabel(t("ios_shape_circle"))
                 }
-            } header: { header("spacing") } footer: {
-                Text(t("shape_footer")).mawaruFont(.supporting)
-            }
-            .listRowBackground(Mw.card)
+                .buttonStyle(.glass)
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
+            } header: { header("ios_button_shapes") }
+        }
+    }
+
+    private func corner(_ style: RoundedCornerStyle, _ name: String) -> some View {
+        VStack(spacing: MawaruTokens.Space.s) {
+            RoundedRectangle(cornerRadius: 36, style: style)
+                .stroke(Color.accentColor, lineWidth: 2)
+                .frame(width: 110, height: 110)
+            Text(t(name)).mawaruFont(.supporting).foregroundStyle(.secondary)
         }
     }
 }
 
-/// 影：iOS のガラスとキットの2つの影を並べる
+/// Liquid Glass：ふつう・透明・色つき・押すと反応・くっつくガラス
 private struct ShadowsPage: View {
+    @State private var merged = false
+
     var body: some View {
-        KitForm {
+        Form {
             Section {
-                Text(t("shadows_intro")).mawaruFont(.supporting).foregroundStyle(Mw.inkSub)
+                ZStack {
+                    ColorfulBackdrop()
+                    VStack(spacing: MawaruTokens.Space.l) {
+                        HStack(spacing: MawaruTokens.Space.l) {
+                            sample(t("ios_glass_regular"), .regular)
+                            sample(t("ios_glass_clear"), .clear)
+                        }
+                        HStack(spacing: MawaruTokens.Space.l) {
+                            sample(t("ios_glass_tint"), .regular.tint(.blue))
+                            sample(t("ios_glass_interactive"), .regular.interactive())
+                        }
+                    }
+                    .padding(MawaruTokens.Space.l)
+                }
+                .listRowInsets(EdgeInsets())
+                TwoLines(title: t("ios_glass_regular"), supporting: t("ios_glass_regular_desc"))
+                TwoLines(title: t("ios_glass_clear"), supporting: t("ios_glass_clear_desc"))
+                TwoLines(title: t("ios_glass_tint"), supporting: t("ios_glass_tint_desc"))
+                TwoLines(title: t("ios_glass_interactive"), supporting: t("ios_glass_interactive_desc"))
             }
-            .listRowBackground(Mw.card)
-            pair("shadow_float", "shadow_float_use", MawaruTokens.Shadow.float, AnyShape(Circle()),
-                 CGSize(width: MawaruTokens.Layout.floatingDockAction, height: MawaruTokens.Layout.floatingDockAction))
-            pair("shadow_overlay", "shadow_overlay_use", MawaruTokens.Shadow.overlay,
-                 AnyShape(RoundedRectangle(cornerRadius: MawaruTokens.Radius.menu, style: .continuous)), CGSize(width: 120, height: 84))
             Section {
-                RuleText(text: t("shadow_rule1"))
-                RuleText(text: t("shadow_rule2"))
-                RuleText(text: t("shadow_rule3"))
-            }
-            .listRowBackground(Mw.card)
+                ZStack {
+                    ColorfulBackdrop()
+                    GlassEffectContainer(spacing: 24) {
+                        HStack(spacing: merged ? 0 : 40) {
+                            Color.clear.frame(width: 64, height: 64).glassEffect(.regular.interactive(), in: .circle)
+                            Color.clear.frame(width: 64, height: 64).glassEffect(.regular.interactive(), in: .circle)
+                        }
+                    }
+                    .padding(.vertical, MawaruTokens.Space.xl)
+                }
+                .listRowInsets(EdgeInsets())
+                .onTapGesture { withAnimation(.bouncy) { merged.toggle() } }
+                TwoLines(title: t("ios_glass_merge"), supporting: t("ios_glass_merge_desc"))
+            } footer: { Text(t("ios_glass_footer")) }
         }
     }
 
-    private func pair(_ title: String, _ use: String, _ layers: [(y: CGFloat, radius: CGFloat, light: Double, dark: Double)],
-                      _ shape: AnyShape, _ size: CGSize) -> some View {
-        Section {
-            HStack {
-                Spacer()
-                VStack(spacing: MawaruTokens.Space.l) {
-                    Color.clear.frame(width: size.width, height: size.height).glassEffect(.regular, in: shape)
-                    Text(t("shadow_ios_glass")).mawaruFont(.label).foregroundStyle(Mw.inkSub)
-                }
-                Spacer()
-                VStack(spacing: MawaruTokens.Space.l) {
-                    shape.fill(Mw.raised).frame(width: size.width, height: size.height).modifier(KitShadow(layers: layers))
-                    Text(t("shadow_kit")).mawaruFont(.label).foregroundStyle(Mw.inkSub)
-                }
-                Spacer()
-            }
-            .padding(.vertical, MawaruTokens.Space.xl)
-        } header: { header(title) } footer: {
-            Text(t(use)).mawaruFont(.supporting)
-        }
-        .listRowBackground(Mw.frame)
-    }
-}
-
-/// キットの影（2層、真下）。値は tokens.json の shadow
-private struct KitShadow: ViewModifier {
-    let layers: [(y: CGFloat, radius: CGFloat, light: Double, dark: Double)]
-    @Environment(\.colorScheme) private var scheme
-
-    func body(content: Content) -> some View {
-        layers.reduce(AnyView(content)) { view, l in
-            AnyView(view.shadow(color: .black.opacity(scheme == .dark ? l.dark : l.light), radius: l.radius, x: 0, y: l.y))
-        }
+    private func sample(_ name: String, _ glass: Glass) -> some View {
+        Text(name).mawaruFont(.label)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .glassEffect(glass, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }

@@ -9,7 +9,6 @@ struct CatalogPage: View {
         let row = Catalog.find(key)
         page(intro: row?.supporting ?? "")
             .navigationTitle(row?.title ?? key)
-            .background(Mw.frame)
     }
 
     @ViewBuilder private func page(intro: String) -> some View {
@@ -30,7 +29,7 @@ private struct Intro: View {
     var body: some View {
         Text(text)
             .mawaruFont(.supporting)
-            .foregroundStyle(Mw.inkSub)
+            .foregroundStyle(Color.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, MawaruTokens.Space.xl)
             .padding(.vertical, MawaruTokens.Space.s)
@@ -56,10 +55,10 @@ private struct IconsPage: View {
             ForEach(MawaruIcon.allCases, id: \.self) { icon in
                 VStack(spacing: MawaruTokens.Space.xs) {
                     MawaruIconView(icon)
-                    Text(icon.rawValue).mawaruFont(.caption).foregroundStyle(Mw.inkSub).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(icon.rawValue).mawaruFont(.caption).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.6)
                 }
                 .frame(maxWidth: .infinity, minHeight: 72)
-                .background(Mw.card, in: RoundedRectangle(cornerRadius: MawaruTokens.Radius.row, style: .continuous))
+                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: MawaruTokens.Radius.row, style: .continuous))
             }
         }
         .padding(.horizontal, MawaruTokens.Space.l)
@@ -77,10 +76,10 @@ private struct TypePage: View {
         VStack(alignment: .leading, spacing: MawaruTokens.Space.l) {
             ForEach(styles, id: \.0) { name, style in
                 VStack(alignment: .leading, spacing: MawaruTokens.Space.xs) {
-                    Text(name).mawaruFont(.caption).foregroundStyle(Mw.inkSub)
+                    Text(name).mawaruFont(.caption).foregroundStyle(Color.secondary)
                     Text(t("app_name") + " · Mawaru UI Kit 0123")
                         .mawaruFont(style)
-                        .background(Mw.fill.opacity(0.6))
+                        .background(Color(.systemFill).opacity(0.6))
                 }
             }
         }
@@ -98,14 +97,12 @@ private struct NextPageDemo: View {
                 ForEach(0..<12, id: \.self) { i in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(t("place_n", i + 1)).mawaruFont(.body)
-                        Text(t("meters_away", (i + 1) * 120)).mawaruFont(.supporting).foregroundStyle(Mw.inkSub)
+                        Text(t("meters_away", (i + 1) * 120)).mawaruFont(.supporting).foregroundStyle(Color.secondary)
                     }
                 }
             } header: {
                 Text(intro).mawaruFont(.supporting).textCase(nil)
             }
-            .listRowBackground(Mw.card)
         }
-        .scrollContentBackground(.hidden)
     }
 }
