@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import org.junit.Assert.assertTrue
+import kotlin.math.abs
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,7 +83,7 @@ class SheetInertiaTest {
         settle()
         val back = titleTop(title)
         println("inertia gentle: $back")
-        assertTrue("gentle pull should return to full", back != null && kotlin.math.abs(back - full!!) < 4f)
+        assertTrue("gentle pull should return to full", back != null && abs(back - full!!) < 4f)
 
         // 強く下へ払う → 半分で止まらず閉じる
         rule.onAllNodesWithText(title, useUnmergedTree = true).onLast().performTouchInput {
@@ -91,5 +93,39 @@ class SheetInertiaTest {
         val after = rule.onAllNodesWithText("Place ", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size
         println("inertia after hard flick: title=${titleTop(title)} places=$after")
         assertTrue("hard flick from full should dismiss the sheet", after == 0)
+    }
+
+    @Test
+    fun quickFlickUpOnListFromHalfReachesFull() {
+        // 半分から中身（一覧）を素早く上へ払う → 全画面で止まる（元の半分へ戻されない）
+        openDetentSheet()
+        val title = rule.activity.getString(R.string.places)
+        val half = titleTop(title)
+        rule.onAllNodesWithText("Place ", substring = true, useUnmergedTree = true).onFirst().performTouchInput {
+            swipeUp(startY = centerY, endY = centerY - 500f, durationMillis = 120)
+        }
+        settle()
+        val after = titleTop(title)
+        println("inertia list flick: half=$half after=$after")
+        assertTrue("quick flick up on the list should reach full", after != null && half != null && after < half - 200f)
+    }
+
+    @Test
+    fun mediumFlickFromFullStopsAtHalf() {
+        // 全画面からふつうの速さで下へ払う → 閉じずに半分で止まる（iOS のシートと同じく、まず次の段へ）
+        openDetentSheet()
+        val title = rule.activity.getString(R.string.places)
+        val half = titleTop(title)
+        rule.onAllNodesWithText(title, useUnmergedTree = true).onLast().performTouchInput {
+            swipeUp(startY = centerY, endY = centerY - 900f, durationMillis = 600)
+        }
+        settle()
+        rule.onAllNodesWithText(title, useUnmergedTree = true).onLast().performTouchInput {
+            swipeDown(startY = centerY, endY = centerY + 450f, durationMillis = 110)
+        }
+        settle()
+        val after = titleTop(title)
+        println("inertia medium flick: half=$half after=$after")
+        assertTrue("medium flick from full should stop at half", after != null && half != null && abs(after - half) < 4f)
     }
 }
