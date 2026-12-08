@@ -742,8 +742,8 @@ private val SheetDragAvailable: Boolean = runCatching { SheetDrag.available }.ge
 
 /**
  * 指を離したときのシートの動き（iOS 式の慣性）。
- * - 行き先：離した速さから着地点を見積もり、一番近い段を選ぶ。強く払えば段を飛ばす（全画面から一気に閉じる）。
- *   払った（[minFlingPx] 以上）のに逆向きの段は選ばない
+ * - 行き先：払った（[minFlingPx] 以上）ら、その向きの次の段へ。離した速さから見積もった着地点がさらに先の段まで届いたときだけ、
+ *   段を飛ばす（全画面から下へ払うとふつうは半分、かなり強く払ったときだけ一気に閉じる）。払っていなければ見積もりに近い段
  * - 着地：離した勢いをそのまま受け取るばね（揺れ戻しなし）。上端・下端は突き抜けない
  * 標準のシートの段（全画面・半分・閉じる）はそのまま使い、決め方と着地の動きだけを差し替える。
  * 着いたら標準の expand / partialExpand / hide を呼んで、シートの「今の段」も合わせる（その位置にいるので動きはない）。
@@ -795,15 +795,22 @@ private class SheetRelease(
 
     private fun pick(d: SheetDrag, from: Float, velocity: Float): Pair<SheetValue, Float>? {
         val projected = from + velocity * SheetProjection
-        val flung = abs(velocity) >= minFlingPx
-        var best: Pair<SheetValue, Float>? = null
-        var bestAhead: Pair<SheetValue, Float>? = null
-        d.forEachAnchor { value, p ->
-            if (best == null || abs(p - projected) < abs(best!!.second - projected)) best = value to p
-            // 払った向き（＋＝下）にある段だけの候補
-            val ahead = if (velocity > 0f) p >= from - 0.5f else p <= from + 0.5f
-            if (ahead && (bestAhead == null || abs(p - projected) < abs(bestAhead!!.second - projected))) bestAhead = value to p
+        val all = mutableListOf<Pair<SheetValue, Float>>()
+        d.forEachAnchor { value, p -> all += value to p }
+        if (all.isEmpty()) return null
+        val nearest = all.minBy { abs(it.second - projected) }
+        if (abs(velocity) < minFlingPx) return nearest
+        // 払ったとき：払った向きの次の段へ。その先の段へ飛ばすのは、見積もりがその段まで届いたときだけ
+        // （全画面から下へ払うとふつうは半分で止まり、かなり強く払ったときだけ一気に閉じる）
+        val down = velocity > 0f
+        val ahead = all.filter { if (down) it.second > from + 0.5f else it.second < from - 0.5f }
+            .sortedBy { abs(it.second - from) }
+        if (ahead.isEmpty()) return nearest
+        var target = ahead.first()
+        for (next in ahead.drop(1)) {
+            val reaches = if (down) projected >= next.second else projected <= next.second
+            if (reaches) target = next else break
         }
-        return if (flung) bestAhead ?: best else best
+        return target
     }
 }
