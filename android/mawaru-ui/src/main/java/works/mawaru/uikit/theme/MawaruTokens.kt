@@ -139,6 +139,7 @@ object MawaruTokens {
         val fieldHeight = 52.dp
         val buttonIcon = 20.dp
         val fieldBorder = 1.5.dp
+        val keyboardGap = 16.dp
         val chipHeight = 32.dp
         val chipIcon = 18.dp
         val segmentedHeight = 40.dp

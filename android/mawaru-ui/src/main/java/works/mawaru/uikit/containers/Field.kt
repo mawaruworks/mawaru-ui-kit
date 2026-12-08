@@ -37,6 +37,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
@@ -76,10 +89,18 @@ fun MawaruTextField(
     val c = Mw.colors
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    // 中で選択の位置を持つ。最初（と外から値が変わったとき）はカーソルを末尾に置く。
+    // String のまま渡すと選択が 0 から始まり、名前の変更などで先頭に打ってしまうため
+    var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val field = if (held.text == value) held else TextFieldValue(value, TextRange(value.length))
+    SideEffect { if (held != field) held = field }
     FieldColumn(modifier, label, below = error ?: supporting, isError = error != null) {
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            value = field,
+            onValueChange = { next ->
+                held = next
+                if (next.text != value) onValueChange(next.text)
+            },
             enabled = enabled,
             singleLine = singleLine,
             minLines = if (singleLine) 1 else minLines,
@@ -89,6 +110,7 @@ fun MawaruTextField(
             interactionSource = interaction,
             modifier = Modifier
                 .fillMaxWidth()
+                .keepAboveKeyboard(focused, atEnd = field.selection.end == field.text.length, key = field.text)
                 .semantics { if (error != null) error(error) },
             decorationBox = { inner ->
                 FieldSurface(
@@ -158,6 +180,7 @@ fun MawaruTextField(
     val textStyle = MaterialTheme.typography.bodyLarge.copy(color = if (enabled) c.ink else c.inkFaint)
     val semantics = Modifier
         .fillMaxWidth()
+        .keepAboveKeyboard(focused, atEnd = state.selection.end == state.text.length, key = state.text.toString())
         .semantics {
             if (shown != null) error(shown)
             if (contentType != null) this.contentType = contentType
@@ -209,6 +232,31 @@ fun MawaruTextField(
             )
         }
     }
+}
+
+/**
+ * キーボードとのすき間：打っている欄の下の端とキーボードのあいだを、いつも [MawaruTokens.Layout.keyboardGap]（16）あける。
+ * 標準はカーソルの行だけを見えるところまで動かすので、複数行の欄は下の端がキーボードにくっついてしまう。
+ * 末尾で打っているときだけ（途中を直しているときは標準のままカーソルを追う）、欄の下の部分＋すき間を見える位置まで送る。
+ * 外側はキーボードのぶんを空けて（imePadding など）スクロールできること。いちばん下の欄は、下にすき間ぶんのゆとりが要る
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.keepAboveKeyboard(focused: Boolean, atEnd: Boolean, key: Any): Modifier {
+    val requester = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current
+    val keyboard = WindowInsets.ime.getBottom(density)
+    LaunchedEffect(focused, atEnd, key, keyboard, size) {
+        if (!focused || !atEnd || keyboard == 0 || size.height == 0) return@LaunchedEffect
+        // 標準のカーソル送りが済んでから、すき間ぶんを足して送る
+        withFrameNanos { }
+        val gap = with(density) { MawaruTokens.Layout.keyboardGap.toPx() }
+        val tail = with(density) { MawaruTokens.Layout.fieldHeight.toPx() }
+        val h = size.height.toFloat()
+        requester.bringIntoView(Rect(0f, (h - tail).coerceAtLeast(0f), size.width.toFloat(), h + gap))
+    }
+    return this.bringIntoViewRequester(requester).onSizeChanged { size = it }
 }
 
 /** 見出し・欄・下の文字（説明かエラー、右に文字数）を縦に並べる */
