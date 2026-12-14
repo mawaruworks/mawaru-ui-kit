@@ -35,7 +35,7 @@ public enum MawaruTokens {
         public static let row: CGFloat = 16
         public static let full: CGFloat = 999
         public static let group: CGFloat = 20
-        public static let groupInner: CGFloat = 4
+        public static let groupInner: CGFloat = 8
     }
     public enum Space {
         public static let xs: CGFloat = 4

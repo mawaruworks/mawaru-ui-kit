@@ -60,7 +60,7 @@ object MawaruTokens {
         val row = 16.dp
         val full = 999.dp
         val group = 20.dp
-        val groupInner = 4.dp
+        val groupInner = 8.dp
     }
     object Space {
         val xs = 4.dp
