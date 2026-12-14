@@ -355,7 +355,7 @@ fun MawaruSheetHeader(
 
 /** シートのヘッダーの丸いボタン（iOS 26 のシートの丸ボタンに当たる。押したときは標準の波紋） */
 @Composable
-private fun SheetCircleButton(
+internal fun SheetCircleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     container: Color = Mw.colors.fill,

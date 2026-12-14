@@ -45,6 +45,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DisplayMode
+import androidx.compose.animation.Crossfade
+import kotlinx.coroutines.flow.filterNotNull
 import androidx.compose.material3.DatePickerColors
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DateRangePicker
@@ -94,6 +97,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import works.mawaru.uikit.containers.MawaruMenu
 import works.mawaru.uikit.containers.MawaruSheet
+import works.mawaru.uikit.containers.SheetCircleButton
 import works.mawaru.uikit.containers.MawaruTextField
 import works.mawaru.uikit.containers.MenuItem
 import works.mawaru.uikit.containers.MenuSlide
@@ -387,8 +391,10 @@ fun pickerDateColors(): DatePickerColors {
 }
 
 /**
- * 日付を1つ選ぶシート。中身は M3 の DatePicker（月の横スワイプ・年の一覧・キーボード入力への切替は標準のまま）。
- * 上の大きな見出しと Cancel / OK は外し、閉じる × と確定 ✓ はシートのヘッダー
+ * 日付を1つ選ぶシート。中身は M3 の DatePicker（月の横スワイプ・年の一覧は標準のまま）。
+ * 確定ボタンはなく、日を押したらそれで決まり、そのままシートが閉じる（長い一覧の [ListPickerSheet] と同じ）。
+ * 右上の確定の場所には「カレンダー ⇔ 数字で入力」の切り替えを置く。入力のときは、日付を打ち終えて正しい日になった時点で閉じる。
+ * 上の大きな見出しと Cancel / OK、M3 の見出しの中の切り替えは外す
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -400,22 +406,52 @@ fun DatePickerSheet(
 ) {
     val nav = rememberSheetNav(Unit)
     val state = rememberDatePickerState(initialSelectedDateMillis = selected?.toPickerMillis())
+    val pick by rememberUpdatedState(onConfirm)
+    // 選んだ日が変わったら（最初の値は除く）決めて閉じる。押した丸が塗られるのを一瞬見せてから閉じる
+    LaunchedEffect(state) {
+        snapshotFlow { state.selectedDateMillis }
+            .drop(1)
+            .filterNotNull()
+            .collect { ms ->
+                pick(ms.toPickerDate())
+                delay(DatePickCloseDelayMs)
+                nav.close()
+            }
+    }
+    val input = state.displayMode == DisplayMode.Input
     MawaruSheet(
         nav = nav,
         title = { title },
         onDismiss = onDismiss,
         halfStep = false,
-        confirm = { state.selectedDateMillis?.let { ms -> { onConfirm(ms.toPickerDate()) } } },
+        trailing = {
+            {
+                SheetCircleButton(
+                    onClick = { state.displayMode = if (input) DisplayMode.Picker else DisplayMode.Input },
+                ) {
+                    Crossfade(input, animationSpec = MawaruMotion.effects(), label = "date-mode-icon") { typing ->
+                        Icon(
+                            if (typing) MawaruIcons.Calendar else MawaruIcons.Keyboard,
+                            contentDescription = stringResource(if (typing) R.string.use_calendar else R.string.type_date),
+                            modifier = Modifier.size(MawaruTokens.Layout.iconButtonIcon),
+                        )
+                    }
+                }
+            }
+        },
     ) {
         DatePicker(
             state = state,
             colors = pickerDateColors(),
             title = null,
             headline = null,
-            showModeToggle = true,
+            showModeToggle = false,
         )
     }
 }
+
+/** 日を押してから閉じ始めるまで。選んだ丸が塗られるのが見える長さ（短いエフェクトの動き 1 つぶん） */
+private const val DatePickCloseDelayMs = 150L
 
 /**
  * 期間（始まりと終わり）を選ぶシート。M3 の DateRangePicker（月が縦に続く）を、
