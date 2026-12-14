@@ -135,7 +135,7 @@ iOS 26 と Material 3 Expressive の公式の画像を並べて決めた（見�
 |---|---|---|---|---|
 | 選ぶ（3〜7個） | ポップアップボタン（値 ⇅、メニューに ✓） | Exposed dropdown（欄の下にメニュー） | 一覧の行（右に「値 ⇅」）か入力欄の形。押すとキットのメニュー（値に重ねて開く・押したまま滑らせて選べる）。今の値の項目の右に ✓。8個以上は長い一覧へ | SelectRow / SelectField / SelectMenu |
 | 長い一覧 | 次の画面の一覧に ✓ | 設定アプリのラジオのダイアログ | 行に「値 ›」→ シートの中にラジオの行。選んだらすぐ閉じる（確定なし）。中身の高さのシート（8行を超えたら中でスクロール）。16個以上は上に検索欄を置き、そのときだけ2段のシート | ListPickerRow / ListPickerSheet |
-| 日付 | Compact のピル → カレンダー | DatePicker（見出し・Cancel/OK） | 行の右に値のピル → シートに M3 の DatePicker（月の横スワイプ・年の一覧・キーボード入力は標準）。見出しと Cancel/OK は外し、シートの × と ✓。選んだ日は文字色の丸、今日は輪。青は使わない | ValuePill / DatePickerSheet |
+| 日付 | Compact のピル → カレンダー | DatePicker（見出し・Cancel/OK） | 行の右に値のピル → シートに M3 の DatePicker（月の横スワイプ・年の一覧は標準）。見出しと Cancel/OK は外し、確定ボタンもなし：日を押したら決まってそのまま閉じる（入力では正しい日を打ち終えたら閉じる）。右上の確定の場所はカレンダー ⇔ 数字入力の切り替え（Tabler の keyboard / calendar）。選んだ日は文字色の丸、今日は輪。青は使わない | ValuePill / DatePickerSheet |
 | 期間 | 標準なし | DateRangePicker | M3 の DateRangePicker を決まった高さ（2か月ほど）のシートに入れ、月は中でスクロール。ヘッダーの中央に期間、✓ は両方決まってから。帯は fill | DateRangePickerSheet |
 | 時刻 | ホイール | 文字盤＋キーボード入力 | 行の右に値のピル → シートに M3 の TimePicker（文字盤）。下のボタンで数字を打つ形に切り替え | TimePickerSheet |
 | ホイール | Picker（wheel） | 標準なし | iOS と同じ円筒：行は円筒の表面に貼ってあり、真ん中から離れるほど X 軸で奥へ倒れて遠近で縮む（寸法は iOS の UIPickerView：高さ 216・行 36・文字 22 の普通の太さ・行の間 18°。枠の端では約 70° まで寝て見える）。真ん中に fill の角丸の帯（全部の列をまたぐ）。文字は真ん中ほど濃く、離れるほど補足の文字色（どれも比 4.5 以上）。はじくと iOS と同じくらい長く惰性で回り（指数の減速 0.5）、弾まずに行へ吸い付く。吸い付きは Compose 標準のスナップ、行をまたぐと軽い触覚（SegmentFrequentTick）。時・分は一周できる。読み上げでは列が1つの調整できる値 | MawaruWheels / WheelColumn |
