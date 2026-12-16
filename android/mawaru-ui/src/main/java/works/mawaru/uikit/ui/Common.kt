@@ -57,7 +57,7 @@ fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClic
         label = label,
         onClick = onClick,
         shape = shape,
-        // つながったグループの中だけ、M3 Expressive の「幅広」アイコンボタン（56×44）。ひとつだけのときは丸のまま
+        // つながったグループの中だけ、M3 Expressive の「幅広」アイコンボタン（52×44）。ひとつだけのときは丸のまま
         width = if (shape == CircleShape) Dp.Unspecified else MawaruTokens.Layout.iconButtonWide,
         modifier = Modifier.padding(horizontal = if (shape == CircleShape) MawaruTokens.Space.s else 0.dp), // 見た目 44（押せる範囲は標準どおり 48）
     )
