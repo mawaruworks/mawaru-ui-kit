@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.vector.ImageVector
 import works.mawaru.uikit.containers.DockTab
@@ -56,6 +57,8 @@ fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClic
         label = label,
         onClick = onClick,
         shape = shape,
+        // つながったグループの中だけ、M3 Expressive の「幅広」アイコンボタン（56×44）。ひとつだけのときは丸のまま
+        width = if (shape == CircleShape) Dp.Unspecified else MawaruTokens.Layout.iconButtonWide,
         modifier = Modifier.padding(horizontal = if (shape == CircleShape) MawaruTokens.Space.s else 0.dp), // 見た目 44（押せる範囲は標準どおり 48）
     )
 }

@@ -60,7 +60,7 @@ object MawaruTokens {
         val row = 16.dp
         val full = 999.dp
         val group = 20.dp
-        val groupInner = 4.dp
+        val groupInner = 8.dp
     }
     object Space {
         val xs = 4.dp
@@ -116,6 +116,7 @@ object MawaruTokens {
         val sheetInset = 0.dp
         val iconButton = 44.dp
         val iconButtonIcon = 24.dp
+        val iconButtonWide = 56.dp
         val dialogButtonHeight = 48.dp
         val menuWidth = 250.dp
         val menuMinWidth = 160.dp
