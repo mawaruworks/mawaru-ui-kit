@@ -146,6 +146,7 @@ fun MawaruIconButton(
     shape: Shape = CircleShape,
     enabled: Boolean = true,
     loading: Boolean = false,
+    width: Dp = Dp.Unspecified,
 ) {
     val c = Mw.colors
     val (container, content) = when (kind) {
@@ -168,7 +169,7 @@ fun MawaruIconButton(
             ),
             modifier = Modifier
                 .then(if (kind == IconButtonKind.Floating) Modifier.dropShadow(shape, floatingShadow()) else Modifier)
-                .size(size.height),
+                .size(width = if (width == Dp.Unspecified) size.height else width, height = size.height),
         ) {
             if (loading) {
                 MawaruSpinner(small = true, color = content)

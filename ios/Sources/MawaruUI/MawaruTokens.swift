@@ -35,7 +35,7 @@ public enum MawaruTokens {
         public static let row: CGFloat = 16
         public static let full: CGFloat = 999
         public static let group: CGFloat = 20
-        public static let groupInner: CGFloat = 4
+        public static let groupInner: CGFloat = 8
     }
     public enum Space {
         public static let xs: CGFloat = 4
@@ -73,6 +73,7 @@ public enum MawaruTokens {
         public static let sheetInset: CGFloat = 0
         public static let iconButton: CGFloat = 44
         public static let iconButtonIcon: CGFloat = 24
+        public static let iconButtonWide: CGFloat = 56
         public static let dialogButtonHeight: CGFloat = 48
         public static let menuWidth: CGFloat = 250
         public static let menuMinWidth: CGFloat = 160
