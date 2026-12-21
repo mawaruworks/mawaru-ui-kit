@@ -314,7 +314,7 @@ private fun SlidersDemo() {
     var priceFrom by rememberSaveable { mutableFloatStateOf(20f) }
     var priceTo by rememberSaveable { mutableFloatStateOf(80f) }
     SectionLabel(stringResource(R.string.sliders))
-    Column(gutter) {
+    Column(gutter, verticalArrangement = Arrangement.spacedBy(MawaruTokens.Space.s)) {
         // 吹き出し：アイコン＋数字
         MawaruSlider(brightness, { brightness = it }, label = { v ->
             Icon(MawaruIcons.Music, contentDescription = null, modifier = Modifier.size(18.dp))

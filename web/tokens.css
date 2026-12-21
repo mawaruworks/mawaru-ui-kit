@@ -27,11 +27,11 @@
   --mw-radius-menuItem: 16px;
   --mw-radius-wheelBand: 8px;
   --mw-radius-toast: 16px;
-  --mw-radius-field: 24px;
+  --mw-radius-field: 999px;
   --mw-radius-row: 16px;
   --mw-radius-full: 999px;
   --mw-radius-group: 20px;
-  --mw-radius-groupInner: 4px;
+  --mw-radius-groupInner: 8px;
   --mw-space-xs: 4px;
   --mw-space-s: 8px;
   --mw-space-m: 12px;
@@ -53,6 +53,7 @@
   --mw-sheet-inset: 0px;
   --mw-icon-button: 44px;
   --mw-icon-button-icon: 24px;
+  --mw-icon-button-wide: 52px;
   --mw-dialog-button-height: 48px;
   --mw-menu-width: 250px;
   --mw-menu-min-width: 160px;
@@ -76,6 +77,7 @@
   --mw-field-height: 52px;
   --mw-button-icon: 20px;
   --mw-field-border: 1.5px;
+  --mw-keyboard-gap: 16px;
   --mw-chip-height: 32px;
   --mw-chip-icon: 18px;
   --mw-segmented-height: 40px;
@@ -84,6 +86,7 @@
   --mw-spinner: 32px;
   --mw-spinner-small: 20px;
   --mw-slider-label-min: 44px;
+  --mw-slider-grab: 48px;
   --mw-badge-inset: 6px;
   --mw-badge-drop: 8px;
   --mw-avatar-small: 32px;
