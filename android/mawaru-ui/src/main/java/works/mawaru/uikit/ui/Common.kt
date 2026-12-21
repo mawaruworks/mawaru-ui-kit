@@ -45,8 +45,26 @@ import works.mawaru.uikit.theme.MawaruTokens
 import works.mawaru.uikit.theme.Mw
 import works.mawaru.ui.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
 
-/** 上部バーのアイコン：設定アプリの戻るボタンと同じ、地の上の灰色の丸（40dp） */
+/** Androidの連続ヘッダーボタン。独自ヘッダーでも同じ幅と間隔を使う。 */
+data class HeaderIconGroupMetrics(val buttonWidth: Dp, val gap: Dp)
+
+fun headerIconGroupMetrics(windowWidth: Dp): HeaderIconGroupMetrics {
+    val layout = MawaruTokens.Layout
+    return if (windowWidth < layout.bpHeaderActions) {
+        // 44dpの見た目でも、隣のボタンの中心まで48dpを確保する。
+        HeaderIconGroupMetrics(layout.iconButton, layout.headerActionsCompactGap)
+    } else {
+        HeaderIconGroupMetrics(layout.iconButtonWide, layout.groupGap)
+    }
+}
+
+@Composable
+fun currentHeaderIconGroupMetrics(): HeaderIconGroupMetrics =
+    headerIconGroupMetrics(LocalConfiguration.current.screenWidthDp.dp)
+
+/** 上部バーのアイコン：地の上の灰色の丸。連続ボタンだけ幅を窓に合わせる。 */
 @Composable
 fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClick: () -> Unit) {
     // 2枚並べの右側のいちばん根のページでは「戻る」を出さない（一覧が左に見えているため。containers/Panes.kt）
@@ -57,8 +75,8 @@ fun BarIcon(icon: ImageVector, label: String, shape: Shape = CircleShape, onClic
         label = label,
         onClick = onClick,
         shape = shape,
-        // つながったグループの中だけ、M3 Expressive の「幅広」アイコンボタン（52×44）。ひとつだけのときは丸のまま
-        width = if (shape == CircleShape) Dp.Unspecified else MawaruTokens.Layout.iconButtonWide,
+        // 連続ボタンだけ窓幅で切り替える。ひとつだけのときは丸のまま。
+        width = if (shape == CircleShape) Dp.Unspecified else currentHeaderIconGroupMetrics().buttonWidth,
         modifier = Modifier.padding(horizontal = if (shape == CircleShape) MawaruTokens.Space.s else 0.dp), // 見た目 44（押せる範囲は標準どおり 48）
     )
 }
@@ -90,14 +108,14 @@ fun BarTextButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
 
 /**
  * 並んだアイコンボタン：Material 3 Expressive の「つながったボタングループ」。
- * 丸を2つ離して置くのではなく、2 の隙間でくっつけ、外側の角だけ丸く・内側は小さく丸める。
+ * 外側の角だけ丸く・内側は小さく丸める。狭い窓では幅を標準に戻し、押せる間隔を確保する。
  * 中では [BarIcon] に [groupIconShape] を渡して並べる。
  */
 @Composable
 fun BarIconGroup(content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier.padding(horizontal = MawaruTokens.Space.s),
-        horizontalArrangement = Arrangement.spacedBy(MawaruTokens.Layout.groupGap),
+        horizontalArrangement = Arrangement.spacedBy(currentHeaderIconGroupMetrics().gap),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

@@ -54,6 +54,8 @@
   --mw-icon-button: 44px;
   --mw-icon-button-icon: 24px;
   --mw-icon-button-wide: 52px;
+  --mw-bp-header-actions: 400px;
+  --mw-header-actions-compact-gap: 4px;
   --mw-dialog-button-height: 48px;
   --mw-menu-width: 250px;
   --mw-menu-min-width: 160px;
