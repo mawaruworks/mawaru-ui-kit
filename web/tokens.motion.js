@@ -27,5 +27,11 @@ export const motion = {
       "damping": 1,
       "stiffness": 800
     }
+  },
+  "settle": {
+    "sheet": {
+      "damping": 1,
+      "stiffness": 400
+    }
   }
 };

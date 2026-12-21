@@ -142,7 +142,7 @@
     <string name="segmented_footer">Tap or slide your finger across. A light tick at each step.</string>
     <string name="sliders">Sliders</string>
     <string name="text_size_value">Text size: %1$s</string>
-    <string name="sliders_footer">Same shape as Pixel’s brightness slider. No dots: stepped sliders snap and tick at each step.</string>
+    <string name="sliders_footer">Same shape as Pixel’s brightness slider. No dots: stepped sliders snap and tick at each step. While you drag, a bubble above the thumb shows the value; it can hold any content (number, unit, icon, preview).</string>
     <string name="loading">Loading</string>
     <string name="saving">Saving</string>
     <string name="save_changes">Save changes</string>

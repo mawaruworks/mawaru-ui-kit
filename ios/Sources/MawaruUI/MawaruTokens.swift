@@ -31,11 +31,11 @@ public enum MawaruTokens {
         public static let menuItem: CGFloat = 16
         public static let wheelBand: CGFloat = 8
         public static let toast: CGFloat = 16
-        public static let field: CGFloat = 24
+        public static let field: CGFloat = 999
         public static let row: CGFloat = 16
         public static let full: CGFloat = 999
         public static let group: CGFloat = 20
-        public static let groupInner: CGFloat = 4
+        public static let groupInner: CGFloat = 8
     }
     public enum Space {
         public static let xs: CGFloat = 4
@@ -53,6 +53,7 @@ public enum MawaruTokens {
         public static let effectsFast = Animation.spring(response: 0.102, dampingFraction: 1)
         public static let effectsDefault = Animation.spring(response: 0.157, dampingFraction: 1)
         public static let effectsSlow = Animation.spring(response: 0.222, dampingFraction: 1)
+        public static let settleSheet = Animation.spring(response: 0.314, dampingFraction: 1)
     }
     /// 文字の段（字の大きさ・行の高さ・太さ）。行の高さは lineSpacing で行と行のあいだにだけ足す（spec 5.8 の Center＋Trim.Both と同じ）
     public enum TypeScale {
@@ -72,6 +73,7 @@ public enum MawaruTokens {
         public static let sheetInset: CGFloat = 0
         public static let iconButton: CGFloat = 44
         public static let iconButtonIcon: CGFloat = 24
+        public static let iconButtonWide: CGFloat = 52
         public static let dialogButtonHeight: CGFloat = 48
         public static let menuWidth: CGFloat = 250
         public static let menuMinWidth: CGFloat = 160
@@ -95,6 +97,7 @@ public enum MawaruTokens {
         public static let fieldHeight: CGFloat = 52
         public static let buttonIcon: CGFloat = 20
         public static let fieldBorder: CGFloat = 1.5
+        public static let keyboardGap: CGFloat = 16
         public static let chipHeight: CGFloat = 32
         public static let chipIcon: CGFloat = 18
         public static let segmentedHeight: CGFloat = 40
@@ -102,6 +105,8 @@ public enum MawaruTokens {
         public static let emptyIcon: CGFloat = 48
         public static let spinner: CGFloat = 32
         public static let spinnerSmall: CGFloat = 20
+        public static let sliderLabelMin: CGFloat = 44
+        public static let sliderGrab: CGFloat = 48
         public static let badgeInset: CGFloat = 6
         public static let badgeDrop: CGFloat = 8
         public static let avatarSmall: CGFloat = 32
