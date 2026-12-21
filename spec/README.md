@@ -171,6 +171,7 @@ iOS 26 と Material 3 Expressive の公式の画像を並べて決めた（見�
 
 ## 5.8 文字（フォントと使い方）
 - フォント：日本語の表示ではまわるサンズ（まる。mawaruworks/mawaru-sans、和文は源柔ゴシック・英数字は Allo の丸み 100）、英語の表示では Allo。どちらもキットに同梱（`MawaruTheme(useAllo = true)` で切り替わる。表示の言語が日本語ならまわるサンズ）。まわるサンズはかなと約物の詰め（`palt`）を効かせる前提で字間を決めてある
+- まわるサンズ（まる）の大文字の I は上下に横棒が付いた形（小文字の l・数字の 1 と見分けるため。横棒は T・E と同じ形。mawaru-sans の serif_i.py）。キットのフォントもこの形にしてある
 - 字の上下の位置はフォント自体でそろえてある（漢字・かなの中心と英大文字・数字の中心の間が行の中心。mawaru-sans の vmetrics.py）。字が上下にずれて見えるときは、アプリ側で padding や offset でずらさず、フォントか行の高さの配り方を直す
 - **行の高さの配り方は「Center＋Trim.Both」**：行の高さ（例：16sp の字に 24sp）で増えた分を、行と行のあいだで上下に半分ずつ配る。1行目の上と最後の行の下の分は切るので、1行の文字の箱はフォントの高さのまま（今までと同じ）。字の位置は Material 3 標準（Center）と同じで、箱の高さだけ今までどおりにしてある。キットの Typography（MaterialTheme.typography の全部）には入っているので、そこから `.copy()` して使えば何もしなくてよい
 - 自前の TextStyle を組むときは、lineHeight を付けるなら必ず `lineHeightStyle = MawaruFonts.lineHeightStyle` も渡す（まわるサンズなら `MawaruFonts.sansStyle(size, line, weight)` で palt ごと作れる）。付けないと Compose の既定（Proportional）になり、増えた分がフォントの上下の比率（まわるサンズは上 77%：下 23%）で配られて、字が行の真ん中より下に寄る（本文 16/24 で約 1.3px）
