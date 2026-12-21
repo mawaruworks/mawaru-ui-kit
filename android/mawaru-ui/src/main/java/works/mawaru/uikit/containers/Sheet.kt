@@ -30,7 +30,13 @@ import androidx.compose.animation.core.spring
 import kotlin.math.abs
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.PaddingValues
@@ -355,7 +361,7 @@ fun MawaruSheetHeader(
 
 /** シートのヘッダーの丸いボタン（iOS 26 のシートの丸ボタンに当たる。押したときは標準の波紋） */
 @Composable
-private fun SheetCircleButton(
+internal fun SheetCircleButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     container: Color = Mw.colors.fill,
@@ -370,7 +376,7 @@ private fun SheetCircleButton(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun <T> MawaruSheet(
     nav: SheetNav<T>,
@@ -547,6 +553,16 @@ fun <T> MawaruSheet(
             }
         }
 
+        // 段のあるシートでキーボードが出たら、iOS の medium → large と同じく全画面の段へ上げる。
+        // 半分の段のままだと、上の検索欄や入力欄がキーボードの下に隠れる。キーボードが出始めた時点で動かし、
+        // キーボードと一緒に上がる（閉じても全画面のまま。iOS と同じ）
+        if (detents) {
+            val keyboardComing = WindowInsets.imeAnimationTarget.getBottom(density) > 0
+            LaunchedEffect(keyboardComing) {
+                if (keyboardComing && state.currentValue != SheetValue.Expanded) runCatching { state.expand() }
+            }
+        }
+
         // 段のあるシートは、切り抜いた余白のぶん中身も内側へ寄せる（横だけ。高さは変えない）
         val sideGap = if (detents) inset * (1f - attach) else 0.dp
         Column(
@@ -557,7 +573,10 @@ fun <T> MawaruSheet(
                 .padding(horizontal = sideGap)
                 // 段のあるシートは中身をナビゲーションバー（ジェスチャーの帯）の裏まで広げる。下の余白は一覧が
                 // sheetBottomPadding() で取るので、最後の項目までスクロールで届き、途中で切れて見えない（iOS と同じ）
-                .then(if (detents) Modifier else Modifier.navigationBarsPadding()),
+                .then(if (detents) Modifier else Modifier.navigationBarsPadding())
+                // 段のあるシートは中身の余白を標準に任せていない（contentWindowInsets が 0）ので、キーボードのぶんは
+                // ここで空ける。一覧の最後や下の方の入力欄も、キーボードの上までスクロールで届く
+                .then(if (detents) Modifier.windowInsetsPadding(WindowInsets.ime.only(WindowInsetsSides.Bottom)) else Modifier),
         ) {
             // ---- ヘッダー（固定）：iOS 26 のシートと同じ並べ方（MawaruSheetHeader） ----
             val onConfirm = confirm(nav.current)

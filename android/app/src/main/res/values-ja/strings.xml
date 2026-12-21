@@ -142,7 +142,7 @@
     <string name="segmented_footer">押すか、指でなぞって選びます。1つ進むごとに軽く振動します。</string>
     <string name="sliders">スライダー</string>
     <string name="text_size_value">文字の大きさ：%1$s</string>
-    <string name="sliders_footer">Pixel の明るさのスライダーと同じ形。点は付けず、段階のあるスライダーは一段ごとに吸い付いて振動します。</string>
+    <string name="sliders_footer">Pixel の明るさのスライダーと同じ形。点は付けず、段階のあるスライダーは一段ごとに吸い付いて振動します。動かしているあいだはつまみの上に吹き出しが出て、数字・単位・アイコン・見本など好きな中身を載せられます。</string>
     <string name="loading">読み込み</string>
     <string name="saving">保存中</string>
     <string name="save_changes">変更を保存</string>

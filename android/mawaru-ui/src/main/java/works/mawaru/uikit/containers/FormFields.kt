@@ -54,6 +54,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import works.mawaru.uikit.theme.Calendar
 import works.mawaru.uikit.theme.CreditCard
 import works.mawaru.uikit.theme.Eye
@@ -596,13 +597,16 @@ fun OneTimeCodeField(
                                     .background(c.field)
                                     .border(
                                         MawaruTokens.Layout.fieldBorder,
-                                        when { error != null -> c.danger; current -> c.ink; else -> c.field },
+                                        if (error != null) c.danger else c.field,
                                         shape,
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (i < text.length) {
                                     Text(text[i].toString(), style = MaterialTheme.typography.titleLarge, color = c.ink, textAlign = TextAlign.Center)
+                                } else if (current) {
+                                    // 枠の代わりに、次に打つマスにカーソル（アクセントの縦棒）
+                                    Box(Modifier.size(width = 2.dp, height = 24.dp).background(c.accent))
                                 }
                             }
                         }

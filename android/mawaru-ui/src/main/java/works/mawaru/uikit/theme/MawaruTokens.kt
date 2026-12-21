@@ -56,11 +56,11 @@ object MawaruTokens {
         val menuItem = 16.dp
         val wheelBand = 8.dp
         val toast = 16.dp
-        val field = 24.dp
+        val field = 999.dp
         val row = 16.dp
         val full = 999.dp
         val group = 20.dp
-        val groupInner = 4.dp
+        val groupInner = 8.dp
     }
     object Space {
         val xs = 4.dp
@@ -116,6 +116,7 @@ object MawaruTokens {
         val sheetInset = 0.dp
         val iconButton = 44.dp
         val iconButtonIcon = 24.dp
+        val iconButtonWide = 52.dp
         val dialogButtonHeight = 48.dp
         val menuWidth = 250.dp
         val menuMinWidth = 160.dp
@@ -139,6 +140,7 @@ object MawaruTokens {
         val fieldHeight = 52.dp
         val buttonIcon = 20.dp
         val fieldBorder = 1.5.dp
+        val keyboardGap = 16.dp
         val chipHeight = 32.dp
         val chipIcon = 18.dp
         val segmentedHeight = 40.dp
@@ -146,6 +148,8 @@ object MawaruTokens {
         val emptyIcon = 48.dp
         val spinner = 32.dp
         val spinnerSmall = 20.dp
+        val sliderLabelMin = 44.dp
+        val sliderGrab = 48.dp
         val badgeInset = 6.dp
         val badgeDrop = 8.dp
         val avatarSmall = 32.dp
