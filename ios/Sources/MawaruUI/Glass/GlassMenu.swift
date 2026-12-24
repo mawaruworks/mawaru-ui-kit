@@ -633,7 +633,7 @@ struct GlassContextMenuModifier: ViewModifier {
     @State private var id = UUID()
     @State private var frame: CGRect = .zero
     /// 押しているあいだ（開くまで）
-    @GestureState private var pressing = false
+    @State private var pressing = false
 
     func body(content: Content) -> some View {
         content
@@ -643,25 +643,17 @@ struct GlassContextMenuModifier: ViewModifier {
             // 枠はふくらむ前の大きさで測る（倍率の内側で測ると、浮かせる写しの大きさが変わる）
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
             .opacity(center?.liftedId == id ? 0 : 1)
-            .gesture(
-                LongPressGesture(minimumDuration: GlassMenuMetrics.pressDuration)
-                    .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
-                    .updating($pressing) { value, state, _ in
-                        if case .first(true) = value { state = true }
-                    }
-                    .onChanged { value in
-                        switch value {
-                        case .first: break
-                        case .second(true, let drag):
-                            if let center, center.presentation == nil || (!center.isOpen && !center.opening) { present() }
-                            if let drag { center?.pressMoved(to: drag.location) }
-                        default: break
-                        }
-                    }
-                    .onEnded { value in
-                        if case .second(true, let drag) = value, let drag { center?.pressEnded(at: drag.location) }
-                    }
-            )
+            // 長押しは UIKit の標準の長押しで受ける。SwiftUI の長押し＋ドラッグだと、吹き出しの上から一覧をスクロールできなくなる。
+            // 標準の長押しなら、指が動けばスクロールに譲り、開いたあとは離すまで指の位置を送ってくる
+            .gesture(GlassPressRecognizer(
+                pressing: { pressing = $0 },
+                began: { point in
+                    if let center, center.presentation == nil || (!center.isOpen && !center.opening) { present() }
+                    center?.pressMoved(to: point)
+                },
+                moved: { center?.pressMoved(to: $0) },
+                ended: { center?.pressEnded(at: $0) }
+            ))
     }
 
     private func present() {
@@ -688,5 +680,49 @@ public extension View {
     /// reactions が nil を返すときは帯を出さない
     func glassContextMenu(reactions: @escaping () -> GlassReactions?, _ items: @escaping () -> [GlassMenuItem]) -> some View {
         modifier(GlassContextMenuModifier(preview: AnyView(self), reactions: reactions, items: items))
+    }
+}
+
+
+/// 長押し（UIKit の UILongPressGestureRecognizer）。押しはじめと離したときも知らせる（ふくらむ動きのため）
+struct GlassPressRecognizer: UIGestureRecognizerRepresentable {
+    let pressing: (Bool) -> Void
+    let began: (CGPoint) -> Void
+    let moved: (CGPoint) -> Void
+    let ended: (CGPoint) -> Void
+
+    func makeUIGestureRecognizer(context: Context) -> Recognizer {
+        let recognizer = Recognizer()
+        recognizer.minimumPressDuration = GlassMenuMetrics.pressDuration
+        recognizer.allowableMovement = 10
+        return recognizer
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: Recognizer, context: Context) {
+        recognizer.onPressing = pressing
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: Recognizer, context: Context) {
+        // 窓の座標＝SwiftUI の .global
+        let point = recognizer.location(in: nil)
+        switch recognizer.state {
+        case .began: began(point)
+        case .changed: moved(point)
+        case .ended, .cancelled: ended(point)
+        default: break
+        }
+    }
+
+    final class Recognizer: UILongPressGestureRecognizer {
+        var onPressing: ((Bool) -> Void)?
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            super.touchesBegan(touches, with: event)
+            onPressing?(true)
+        }
+        override func reset() {
+            super.reset()
+            onPressing?(false)
+        }
     }
 }
