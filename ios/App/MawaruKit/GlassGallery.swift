@@ -3,7 +3,8 @@ import SwiftUI
 import UIKit
 
 /*
- * 自作ガラスの部品集。下のタブバー（これも自作）で「メニュー」「ボタン」「スイッチ」を行き来する。
+ * 自作ガラスの部品集。自作するのは「長押しのメニューと絵文字の帯」と「標準にない形の浮いた部品」だけ。
+ * タブバー・ボタン・スイッチなどは標準（ここでも標準の TabView と .glass のボタンを使っている）。
  * ガラスの透け方と伸び方が見えるよう、後ろは色のついた模様にしている。
  */
 struct GlassLabRoot: View {
@@ -14,23 +15,17 @@ struct GlassLabRoot: View {
     }()
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Group {
-                switch tab {
-                case 0: GlassMenuLab()
-                case 1: GlassButtonsPage()
-                default: GlassControlsPage()
-                }
+        TabView(selection: $tab) {
+            Tab(value: 0) {
+                GlassMenuLab()
+            } label: {
+                Label { Text("メニュー") } icon: { MawaruIcon.message.image }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            GlassTabBar([
-                GlassTabItem(.message, "メニュー"),
-                GlassTabItem(.click, "ボタン"),
-                GlassTabItem(.selector, "スイッチ"),
-            ], selection: $tab)
-            .padding(.horizontal, 40)
-            .padding(.bottom, 8)
+            Tab(value: 1) {
+                GlassPartsPage()
+            } label: {
+                Label { Text("部品") } icon: { MawaruIcon.layers.image }
+            }
         }
     }
 }
@@ -60,125 +55,109 @@ struct GlassBackdrop: View {
     }
 }
 
-private struct PageTitle: View {
-    let title: String
-    let note: String
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 28, weight: .bold))
-            Text(note).font(.footnote).foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
 private struct SectionLabel: View {
     let text: String
     var body: some View {
         Text(text).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 6)
     }
 }
 
-// MARK: ボタンのページ
+// MARK: 部品のページ
 
-struct GlassButtonsPage: View {
+struct GlassPartsPage: View {
     @State private var last = "—"
     @State private var bold = false
-    @State private var italic = false
     @State private var list = false
+    @State private var draft = ""
+    @State private var drawer = ProcessInfo.processInfo.arguments.contains("-glassLabDrawer")
 
     var body: some View {
         ZStack {
             GlassBackdrop()
-            VStack(spacing: 18) {
-                PageTitle(title: "ボタン", note: "押すとふくらみ、押したまま引っ張ると伸びる。最後に押したもの：\(last)")
+            ScrollView {
+                VStack(spacing: 14) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("部品").font(.system(size: 28, weight: .bold))
+                        Text("どれも触ると光り、引っ張ると伸びる。最後に押したもの：\(last)")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-                SectionLabel(text: "ボタン")
-                HStack(spacing: 12) {
-                    GlassButton("キャンセル") { last = "キャンセル" }
-                    GlassButton("送る", icon: .arrowForward, style: .prominent) { last = "送る" }
+                    SectionLabel(text: "書式バー（メモ）")
+                    GlassToolbar([
+                        GlassToolbarItem(.typography, label: "太字", isOn: bold) { bold.toggle(); last = "太字" },
+                        GlassToolbarItem(.menu, label: "箇条書き", isOn: list) { list.toggle(); last = "箇条書き" },
+                        GlassToolbarItem(.check, label: "チェック") { last = "チェック" },
+                        GlassToolbarItem(.photo, label: "写真") { last = "写真" },
+                        GlassToolbarItem(.link, label: "リンク") { last = "リンク" },
+                    ])
+
+                    SectionLabel(text: "カード")
+                    GlassCard(onTap: { last = "予定のカード" }) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("今日の予定").font(.headline)
+                            Text("19:00 夜ごはん・駅前のお店").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    GlassCard {
+                        HStack(spacing: 12) {
+                            MawaruIconView(.heart, size: 26).foregroundStyle(.pink)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("付き合って 412 日").font(.headline)
+                                Text("次の記念日まで あと 18 日").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+
+                    SectionLabel(text: "引き出し（ドロワー）")
+                    Button("引き出しを開く") { drawer = true }
+                        .buttonStyle(.glass)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    SectionLabel(text: "入力欄まわり（下に固定）")
+                    Text("入力欄のガラスを引っ張ると伸びる。字を入れると送るボタンが出る。＋と送るは標準のガラスのボタン。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-
-                SectionLabel(text: "アイコンボタン")
-                HStack(spacing: 14) {
-                    GlassIconButton(.close, label: "閉じる") { last = "閉じる" }
-                    GlassIconButton(.share, label: "共有") { last = "共有" }
-                    GlassIconButton(.heart, label: "いいね") { last = "いいね" }
-                    GlassIconButton(.moreVert, label: "その他") { last = "その他" }
-                }
-
-                SectionLabel(text: "書式バー（メモ）")
-                GlassToolbar([
-                    GlassToolbarItem(.typography, label: "太字", isOn: bold) { bold.toggle(); last = "太字" },
-                    GlassToolbarItem(.pencil, label: "斜体", isOn: italic) { italic.toggle(); last = "斜体" },
-                    GlassToolbarItem(.menu, label: "箇条書き", isOn: list) { list.toggle(); last = "箇条書き" },
-                    GlassToolbarItem(.check, label: "チェック") { last = "チェック" },
-                    GlassToolbarItem(.photo, label: "写真") { last = "写真" },
-                    GlassToolbarItem(.link, label: "リンク") { last = "リンク" },
-                ])
-
-                SectionLabel(text: "カード（どんな形にも .glassPullable を付けられる）")
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("今日の予定").font(.headline)
-                    Text("19:00 夜ごはん・駅前のお店").font(.subheadline).foregroundStyle(.secondary)
-                }
-                .padding(18)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-                .glassPullable(RoundedRectangle(cornerRadius: 28, style: .continuous))
-
-                Spacer()
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
+            .scrollDismissesKeyboard(.interactively)
         }
-    }
-}
-
-// MARK: スイッチのページ
-
-struct GlassControlsPage: View {
-    @State private var notify = true
-    @State private var sound = false
-    @State private var volume = 0.4
-    @State private var range = 1
-
-    var body: some View {
-        ZStack {
-            GlassBackdrop()
-            VStack(spacing: 18) {
-                PageTitle(title: "スイッチ", note: "つまみや印を押すとガラスのレンズになり、動かす速さで伸びる")
-
-                SectionLabel(text: "スイッチ")
-                VStack(spacing: 0) {
-                    row("通知") { GlassToggle(isOn: $notify, label: "通知") }
-                    Divider().padding(.leading, 16)
-                    row("音") { GlassToggle(isOn: $sound, label: "音") }
-                }
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-
-                SectionLabel(text: "スライダー：\(Int(volume * 100))")
-                GlassSlider(value: $volume, label: "音量")
-                    .padding(.horizontal, 4)
-
-                SectionLabel(text: "切り替え")
-                GlassSegmented(["日", "週", "月", "年"], selection: $range)
-
-                Spacer()
+        .safeAreaInset(edge: .bottom) {
+            GlassComposer(text: $draft, placeholder: "メッセージ", onAttach: { last = "添付" }) {
+                last = "送った：\(draft)"
+                draft = ""
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 8)
         }
-    }
-
-    private func row(_ title: String, @ViewBuilder control: () -> some View) -> some View {
-        HStack {
-            Text(title)
-            Spacer()
-            control()
+        .glassDrawer(isPresented: $drawer) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Nook").font(.system(size: 26, weight: .bold)).padding(.bottom, 12)
+                ForEach([("トーク", MawaruIcon.message), ("カレンダー", .calendar), ("メモ", .fileText), ("写真", .photo), ("設定", .settings)], id: \.0) { title, icon in
+                    Button {
+                        last = title
+                        drawer = false
+                    } label: {
+                        HStack(spacing: 14) {
+                            MawaruIconView(icon, size: 22)
+                            Text(title).font(.system(size: 17))
+                            Spacer()
+                        }
+                        .foregroundStyle(Color(uiColor: .label))
+                        .padding(.horizontal, 14)
+                        .frame(height: 48)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 64)
         }
-        .padding(.horizontal, 16)
-        .frame(height: 52)
     }
 }
