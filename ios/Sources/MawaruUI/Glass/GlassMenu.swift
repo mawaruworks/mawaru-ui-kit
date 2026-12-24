@@ -13,7 +13,43 @@ import UIKit
  * - 押した指のまま行へすべらせて離すと選べる。このときメニューは動かない（標準と同じ）
  * - 開いたメニューを新しく触って引っ張ると、指の方へ寄って伸び縮みし、離すと戻る（GlassPull）
  * - メニューの外を押すと閉じる
+ * - reactions を渡すと、浮いたもののすぐ上に絵文字の帯が出る。帯も同じガラスで、新しく触って引っ張ると伸び縮みする。
+ *   押した指のまま帯へすべらせて離しても選べる（このとき帯は動かない。メニューと同じ）
  */
+
+/// 長押しで出す絵文字の帯の中身
+public struct GlassReactions {
+    public var emojis: [String]
+    /// もう付けてある絵文字（薄く色を敷く）
+    public var selected: Set<String>
+    /// 選んだ絵文字。nil は「ほかの絵文字」の＋
+    public var onPick: (String?) -> Void
+
+    public init(_ emojis: [String], selected: Set<String> = [], onPick: @escaping (String?) -> Void) {
+        self.emojis = emojis
+        self.selected = selected
+        self.onPick = onPick
+    }
+}
+
+/// 絵文字の帯の寸法（Nook の帯と同じ）
+public enum GlassReactionMetrics {
+    public static let dot: CGFloat = 44
+    public static let spacing: CGFloat = 2
+    public static let padding: CGFloat = 6
+    public static let emojiSize: CGFloat = 26
+    public static let height: CGFloat = dot + padding * 2
+    /// 浮いたものと帯のすき間
+    public static let gap: CGFloat = 10
+    /// 指の下の絵文字の倍率
+    public static let hoverScale: CGFloat = 1.25
+
+    /// 絵文字の数（＋の分は足さない）からの幅
+    public static func width(count: Int) -> CGFloat {
+        let n = CGFloat(count + 1)
+        return n * dot + (n - 1) * spacing + padding * 2
+    }
+}
 
 public struct GlassMenuItem: Identifiable {
     public let id = UUID()
@@ -78,19 +114,76 @@ struct GlassMenuPanel: View {
                 }
             }
             .padding(.vertical, GlassMenuMetrics.verticalPadding)
-            // 触った所の光
-            Circle()
-                .fill(RadialGradient(colors: [.white.opacity(0.45), .white.opacity(0)], center: .center, startRadius: 0, endRadius: motion.glowDiameter / 2))
-                .frame(width: motion.glowDiameter, height: motion.glowDiameter)
-                .position(motion.glowCenter)
-                .opacity(motion.glowOpacity)
-                .blendMode(.plusLighter)
-                .allowsHitTesting(false)
+            GlassPullGlow(motion: motion)
         }
         .frame(width: GlassMenuMetrics.width, height: GlassMenuMetrics.height(rows: items.count), alignment: .topLeading)
         .clipShape(shape)
         .glassEffect(.regular, in: shape)
         .animation(.spring(response: 0.2, dampingFraction: 0.85), value: highlighted)
+    }
+}
+
+/// 触った所の光（ガラスの中に置き、外で切り抜く）
+struct GlassPullGlow: View {
+    let motion: GlassPullMotion
+
+    var body: some View {
+        Circle()
+            .fill(RadialGradient(colors: [.white.opacity(0.45), .white.opacity(0)], center: .center, startRadius: 0, endRadius: motion.glowDiameter / 2))
+            .frame(width: motion.glowDiameter, height: motion.glowDiameter)
+            .position(motion.glowCenter)
+            .opacity(motion.glowOpacity)
+            .blendMode(.plusLighter)
+            .allowsHitTesting(false)
+    }
+}
+
+// MARK: 絵文字の帯
+
+/// 帯そのもの（ガラス・絵文字・＋・光）。置き場所と変形は外で決める
+struct GlassReactionBar: View {
+    let reactions: GlassReactions
+    /// 指の下の場所。emojis.count は＋
+    let hovered: Int?
+    let motion: GlassPullMotion
+    let pick: (Int) -> Void
+    @Environment(\.mawaruLanguage) private var language
+
+    var body: some View {
+        let m = GlassReactionMetrics.self
+        ZStack(alignment: .topLeading) {
+            HStack(spacing: m.spacing) {
+                ForEach(Array(reactions.emojis.enumerated()), id: \.offset) { i, emoji in
+                    dot(i, label: emoji, selected: reactions.selected.contains(emoji)) {
+                        Text(verbatim: emoji).font(.system(size: m.emojiSize))
+                    }
+                }
+                dot(reactions.emojis.count, label: language == .ja ? "ほかの絵文字" : "More emoji", selected: false) {
+                    MawaruIconView(.add, size: 18)
+                        .foregroundStyle(Mw.inkSub)
+                        .frame(width: 32, height: 32)
+                        .background(Mw.fill, in: Circle())
+                }
+            }
+            .padding(m.padding)
+            GlassPullGlow(motion: motion)
+        }
+        .frame(width: m.width(count: reactions.emojis.count), height: m.height, alignment: .topLeading)
+        .clipShape(Capsule())
+        .glassEffect(.regular, in: Capsule())
+    }
+
+    private func dot(_ index: Int, label: String, selected: Bool, @ViewBuilder content: () -> some View) -> some View {
+        let on = hovered == index
+        return content()
+            .frame(width: GlassReactionMetrics.dot, height: GlassReactionMetrics.dot)
+            .background(selected ? Mw.accent.opacity(0.18) : Color.clear, in: Circle())
+            .scaleEffect(on ? GlassReactionMetrics.hoverScale : 1)
+            .animation(MawaruTokens.Spring.spatialFast, value: on)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction { pick(index) }
     }
 }
 
@@ -129,6 +222,7 @@ public final class GlassMenuCenter {
         let source: CGRect
         let preview: AnyView
         let items: [GlassMenuItem]
+        let reactions: GlassReactions?
         let bounds: CGRect
         let safe: EdgeInsets
     }
@@ -137,6 +231,10 @@ public final class GlassMenuCenter {
     /// 開いている（閉じかけは false）
     var isOpen = false
     var highlighted: Int?
+    /// 帯で指の下にあるもの（emojis.count は＋）
+    var hoveredReaction: Int?
+    /// 帯の伸び縮み（メニューとは別に動く）
+    let barMotion = GlassPullMotion()
     /// 長押しの指で吹き出しが指の方へ寄る分
     var previewDrift: CGSize = .zero
     let motion = GlassPullMotion()
@@ -159,6 +257,13 @@ public final class GlassMenuCenter {
         // 標準：端からはみ出さないように、元の端にそろえる
         if r.maxX > p.bounds.maxX - m { r.origin.x = max(p.bounds.minX + m, min(p.source.maxX, p.bounds.maxX - m) - r.width) }
         if r.minX < p.bounds.minX + m { r.origin.x = min(p.bounds.maxX - m - r.width, max(p.source.minX, p.bounds.minX + m)) }
+        // 帯があるときは、上に帯・下にメニューが入るよう、浮いたものを上下にずらす
+        if p.reactions != nil {
+            let top = p.bounds.minY + p.safe.top + m + GlassReactionMetrics.height + GlassReactionMetrics.gap
+            let bottom = p.bounds.maxY - p.safe.bottom - m - GlassMenuMetrics.gap - GlassMenuMetrics.height(rows: p.items.count)
+            if r.maxY > bottom { r.origin.y = bottom - r.height }
+            if r.minY < top { r.origin.y = top }
+        }
         return r
     }
 
@@ -183,6 +288,19 @@ public final class GlassMenuCenter {
         return CGRect(x: x, y: y, width: w, height: h)
     }
 
+    /// 帯の枠：浮いたもののすぐ上。メニューと同じ側の端にそろえ、画面からはみ出さない
+    var barFrame: CGRect {
+        guard let p = presentation, let reactions = p.reactions else { return .zero }
+        let w = GlassReactionMetrics.width(count: reactions.emojis.count), h = GlassReactionMetrics.height
+        let lift = liftedFrame, m = GlassMenuMetrics.margin
+        var x = menuTrailing ? lift.maxX - w : lift.minX
+        x = min(max(x, p.bounds.minX + m), p.bounds.maxX - m - w)
+        return CGRect(x: x, y: lift.minY - GlassReactionMetrics.gap - h, width: w, height: h)
+    }
+
+    /// 帯の伸び縮みの基準点：浮いたものに近い下の角
+    var barAnchor: UnitPoint { UnitPoint(x: menuTrailing ? 1 : 0, y: 1) }
+
     /// 伸び縮みの基準点：メニューが浮いたものにつく角
     var menuAnchor: UnitPoint {
         UnitPoint(x: menuTrailing ? 1 : 0, y: menuBelow ? 0 : 1)
@@ -190,11 +308,13 @@ public final class GlassMenuCenter {
 
     // MARK: 開く・閉じる
 
-    func open(id: UUID, source: CGRect, preview: AnyView, items: [GlassMenuItem], bounds: CGRect, safe: EdgeInsets) {
+    func open(id: UUID, source: CGRect, preview: AnyView, items: [GlassMenuItem], reactions: GlassReactions?, bounds: CGRect, safe: EdgeInsets) {
         motion.reset()
+        barMotion.reset()
         highlighted = nil
+        hoveredReaction = nil
         previewDrift = .zero
-        presentation = Presentation(id: id, source: source, preview: preview, items: items, bounds: bounds, safe: safe)
+        presentation = Presentation(id: id, source: source, preview: preview, items: items, reactions: reactions, bounds: bounds, safe: safe)
         impact.impactOccurred()
         selection.prepare()
         withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) { isOpen = true }
@@ -203,9 +323,11 @@ public final class GlassMenuCenter {
     func close(then action: (() -> Void)? = nil) {
         guard isOpen else { return }
         motion.touchEnded()
+        barMotion.touchEnded()
         withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
             isOpen = false
             highlighted = nil
+            hoveredReaction = nil
             previewDrift = .zero
         } completion: { [weak self] in
             guard let self, !self.isOpen else { return }
@@ -226,19 +348,44 @@ public final class GlassMenuCenter {
         return (0..<p.items.count).contains(i) ? i : nil
     }
 
+    /// 指の下の帯の場所（emojis.count は＋）。上下は少し広めに受ける
+    func reaction(at point: CGPoint) -> Int? {
+        guard let reactions = presentation?.reactions else { return nil }
+        let f = barFrame
+        guard f.insetBy(dx: -2, dy: -10).contains(point) else { return nil }
+        let step = GlassReactionMetrics.dot + GlassReactionMetrics.spacing
+        let i = Int(floor((point.x - f.minX - GlassReactionMetrics.padding + GlassReactionMetrics.spacing / 2) / step))
+        return min(max(i, 0), reactions.emojis.count)
+    }
+
     func hover(_ point: CGPoint) {
         let r = row(at: point)
-        if r != highlighted {
-            if r != nil { selection.selectionChanged() }
+        let e = r == nil ? reaction(at: point) : nil
+        if r != highlighted || e != hoveredReaction {
+            if r != nil || e != nil { selection.selectionChanged() }
             highlighted = r
+            hoveredReaction = e
         }
     }
 
     func choose(at point: CGPoint) -> Bool {
-        guard let p = presentation, let r = row(at: point) else { return false }
-        let action = p.items[r].action
-        close(then: action)
-        return true
+        guard let p = presentation else { return false }
+        if let r = row(at: point) {
+            close(then: p.items[r].action)
+            return true
+        }
+        if let e = reaction(at: point) {
+            pickReaction(e)
+            return true
+        }
+        return false
+    }
+
+    func pickReaction(_ index: Int) {
+        guard let reactions = presentation?.reactions else { return }
+        let emoji = index < reactions.emojis.count ? reactions.emojis[index] : nil
+        impact.impactOccurred(intensity: 0.6)
+        close { reactions.onPick(emoji) }
     }
 
     // MARK: 長押しの指のまま
@@ -260,6 +407,7 @@ public final class GlassMenuCenter {
         if choose(at: point) { return }
         withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { previewDrift = .zero }
         highlighted = nil
+        hoveredReaction = nil
     }
 
     // MARK: 開いたメニューを触る
@@ -278,6 +426,24 @@ public final class GlassMenuCenter {
         motion.touchEnded()
         if choose(at: point) { return }
         highlighted = nil
+    }
+
+    // MARK: 開いた帯を触る
+
+    func barTouchBegan(at point: CGPoint) {
+        barMotion.touchBegan(at: point, in: barFrame)
+        hover(point)
+    }
+
+    func barTouchMoved(to point: CGPoint) {
+        barMotion.touchMoved(to: point)
+        hover(point)
+    }
+
+    func barTouchEnded(at point: CGPoint) {
+        barMotion.touchEnded()
+        if choose(at: point) { return }
+        hoveredReaction = nil
     }
 }
 
@@ -327,12 +493,38 @@ struct GlassMenuOverlay: View {
                             }
                     )
                     .allowsHitTesting(center.isOpen)
+
+                // 絵文字の帯
+                if let reactions = p.reactions {
+                    let bar = center.barFrame
+                    GlassReactionBar(reactions: reactions, hovered: center.hoveredReaction, motion: center.barMotion) { center.pickReaction($0) }
+                        .glassPull(center.barMotion.shape, anchor: center.barAnchor)
+                        .scaleEffect(center.isOpen ? 1 : 0.6, anchor: center.barAnchor)
+                        .opacity(center.isOpen ? 1 : 0)
+                        .position(x: bar.midX, y: bar.midY)
+                        .gesture(
+                            DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                                .onChanged { v in
+                                    if !barTouching {
+                                        barTouching = true
+                                        center.barTouchBegan(at: v.startLocation)
+                                    }
+                                    center.barTouchMoved(to: v.location)
+                                }
+                                .onEnded { v in
+                                    barTouching = false
+                                    center.barTouchEnded(at: v.location)
+                                }
+                        )
+                        .allowsHitTesting(center.isOpen)
+                }
             }
             .ignoresSafeArea()
         }
     }
 
     @State private var touching = false
+    @State private var barTouching = false
 }
 
 struct GlassMenuHostModifier: ViewModifier {
@@ -348,6 +540,7 @@ struct GlassMenuHostModifier: ViewModifier {
 struct GlassContextMenuModifier: ViewModifier {
     /// 浮かせる写し（ViewModifier の content はほかの場所に置けないので、元の view をもらう）
     let preview: AnyView
+    let reactions: () -> GlassReactions?
     let items: () -> [GlassMenuItem]
     @Environment(GlassMenuCenter.self) private var center: GlassMenuCenter?
     @State private var id = UUID()
@@ -380,7 +573,7 @@ struct GlassContextMenuModifier: ViewModifier {
         let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
         let bounds = window?.bounds ?? UIScreen.main.bounds
         let insets = window?.safeAreaInsets ?? .zero
-        center.open(id: id, source: frame, preview: preview, items: items(), bounds: bounds,
+        center.open(id: id, source: frame, preview: preview, items: items(), reactions: reactions(), bounds: bounds,
                     safe: EdgeInsets(top: insets.top, leading: insets.left, bottom: insets.bottom, trailing: insets.right))
     }
 }
@@ -391,6 +584,11 @@ public extension View {
 
     /// 長押しで自作のメニューを開く。glassMenuHost の中で使う
     func glassContextMenu(_ items: @escaping () -> [GlassMenuItem]) -> some View {
-        modifier(GlassContextMenuModifier(preview: AnyView(self), items: items))
+        modifier(GlassContextMenuModifier(preview: AnyView(self), reactions: { nil }, items: items))
+    }
+
+    /// 長押しで、絵文字の帯と自作のメニューを開く。glassMenuHost の中で使う
+    func glassContextMenu(reactions: @escaping () -> GlassReactions, _ items: @escaping () -> [GlassMenuItem]) -> some View {
+        modifier(GlassContextMenuModifier(preview: AnyView(self), reactions: reactions, items: items))
     }
 }

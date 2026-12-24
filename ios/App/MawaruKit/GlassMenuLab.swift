@@ -15,6 +15,8 @@ struct GlassMenuLab: View {
         return .glass
     }()
     @State private var last = "—"
+    @State private var reacted: [String: Set<String>] = [:]
+    private let emojis = ["❤️", "👍", "😂", "😮", "😢", "🙏"]
 
     private var items: [(String, MawaruIcon, Bool)] {
         [("返信", .arrowBack, false), ("コピー", .copy, false), ("編集", .pencil, false), ("削除", .trash, true)]
@@ -51,15 +53,26 @@ struct GlassMenuLab: View {
 
     @ViewBuilder
     private func bubble(_ text: String, leading: Bool = false) -> some View {
-        let label = Text(text)
-            .font(.system(size: 17))
-            .foregroundStyle(leading ? Color.primary : .white)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(leading ? Color(uiColor: .systemGray5) : Color.blue, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        let label = VStack(alignment: leading ? .leading : .trailing, spacing: 2) {
+            Text(text)
+                .font(.system(size: 17))
+                .foregroundStyle(leading ? Color.primary : .white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(leading ? Color(uiColor: .systemGray5) : Color.blue, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            if let r = reacted[text], !r.isEmpty, mode == .glass {
+                Text(emojis.filter(r.contains).joined()).font(.system(size: 15))
+            }
+        }
         switch mode {
         case .glass:
-            label.glassContextMenu {
+            label.glassContextMenu(reactions: {
+                GlassReactions(emojis, selected: reacted[text] ?? []) { emoji in
+                    guard let emoji else { last = "ほかの絵文字"; return }
+                    if reacted[text, default: []].remove(emoji) == nil { reacted[text, default: []].insert(emoji) }
+                    last = emoji
+                }
+            }) {
                 items.map { title, icon, destructive in
                     GlassMenuItem(title, icon: icon, destructive: destructive) { last = title }
                 }
