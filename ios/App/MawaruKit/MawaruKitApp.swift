@@ -10,7 +10,9 @@ struct MawaruKitApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Themed { RootView() }
+            Themed {
+                if ProcessInfo.processInfo.arguments.contains("-glassMenuLab") { GlassMenuLab() } else { RootView() }
+            }
         }
     }
 }
