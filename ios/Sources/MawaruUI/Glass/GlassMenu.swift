@@ -271,6 +271,8 @@ public final class GlassMenuCenter {
     let motion = GlassPullMotion()
     /// いま開いているものを出した部品の id（元の場所のものを隠す）
     var liftedId: UUID? { presentation?.id }
+    /// 長押しのメニューが出ているか。出ているあいだ、ほかの指の動き（スワイプなど）を止めるのに使う
+    public var isPresenting: Bool { presentation != nil }
 
     private let selection = UISelectionFeedbackGenerator()
     private let impact = UIImpactFeedbackGenerator(style: .medium)
@@ -683,7 +685,8 @@ public extension View {
     }
 
     /// 長押しで、絵文字の帯と自作のメニューを開く。glassMenuHost の中で使う
-    func glassContextMenu(reactions: @escaping () -> GlassReactions, _ items: @escaping () -> [GlassMenuItem]) -> some View {
+    /// reactions が nil を返すときは帯を出さない
+    func glassContextMenu(reactions: @escaping () -> GlassReactions?, _ items: @escaping () -> [GlassMenuItem]) -> some View {
         modifier(GlassContextMenuModifier(preview: AnyView(self), reactions: reactions, items: items))
     }
 }
