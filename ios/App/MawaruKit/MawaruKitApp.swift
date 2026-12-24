@@ -8,10 +8,20 @@ struct MawaruKitApp: App {
         MawaruNavigationFonts.apply(language: AppSettings.shared.language, kitFonts: AppSettings.shared.kitFonts)
     }
 
+    /// -glassMenuLab で起動すると、次からもアイコンから開くと触り比べの画面になる（-glassMenuLab off で戻す）
+    static let showsGlassMenuLab: Bool = {
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-glassMenuLab") {
+            let on = !(i + 1 < args.count && args[i + 1] == "off")
+            UserDefaults.standard.set(on, forKey: "glassMenuLab")
+        }
+        return UserDefaults.standard.bool(forKey: "glassMenuLab")
+    }()
+
     var body: some Scene {
         WindowGroup {
             Themed {
-                if ProcessInfo.processInfo.arguments.contains("-glassMenuLab") { GlassMenuLab() } else { RootView() }
+                if Self.showsGlassMenuLab { GlassMenuLab() } else { RootView() }
             }
         }
     }
