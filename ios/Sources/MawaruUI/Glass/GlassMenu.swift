@@ -249,15 +249,6 @@ struct GlassMenuRow: View {
     let item: GlassMenuItem
     var weight: Font.Weight = .regular
 
-    static func number(_ w: Font.Weight) -> Int {
-        switch w {
-        case .ultraLight, .thin, .light, .regular: 400
-        case .medium: 500
-        case .semibold: 600
-        default: 700
-        }
-    }
-
     var body: some View {
         let color: Color = item.destructive ? Color(uiColor: .systemRed) : Color(uiColor: .label).opacity(0.96)
         ZStack(alignment: .leading) {
@@ -273,8 +264,9 @@ struct GlassMenuRow: View {
                     .position(x: GlassMenuMetrics.iconCenterX, y: GlassMenuMetrics.rowHeight / 2)
             }
             Text(item.title)
-                // キットの字（日本語はまわるサンズ まる、英語は Allo）。行の高さは決まっているので文字の大きさの設定では大きくしない
-                .mawaruFont(MawaruTextStyle(size: 17, line: 22, weight: Self.number(weight)), scales: false)
+                // 標準のメニューと同じ字（システムの字、ふつうの太さ）。ボタンから開く標準のメニューと並ぶので見た目をそろえる
+                // （Kinari 2026-12-24「自前のメニューのじも、細いのにして合わせよう」）。行の高さは決まっているので文字の大きさの設定では大きくしない
+                .font(.system(size: 17, weight: weight))
                 .lineLimit(3)
                 .padding(.leading, GlassMenuMetrics.labelLeading)
                 .padding(.trailing, GlassMenuMetrics.labelTrailing)

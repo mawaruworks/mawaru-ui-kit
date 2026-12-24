@@ -23,7 +23,7 @@ struct GlassLabRoot: View {
             }
             Tab(value: 1) {
                 GlassPartsPage()
-                    .glassMenuHost(labelWeight: .bold)
+                    .glassMenuHost()
             } label: {
                 Label { Text("部品") } icon: { MawaruIcon.layers.image }
             }
