@@ -1,11 +1,13 @@
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /*
  * 長押しのメニュー（自作）。iOS 26 標準のメニューを計った置き方と動きで作る（ios/Tools/MenuProbe/MEASUREMENTS.md）。
  *
  * 使い方：
- *   画面のいちばん外側に .glassMenuHost() を1回付ける
+ *   画面のいちばん外側に .glassMenuHost() を1回付ける。シート・全画面の上に出すものは、そのシートの中身にもう1回付ける
+ *   （シートは元の画面の上に重なるので、元の画面の host ではシートの下に出てしまう）
  *   長押しで開きたいものに .glassContextMenu { [GlassMenuItem(...), ...] } を付ける
  *   押して開くボタン（右上の ︙ など、標準の Menu の代わり）は GlassMenuButton(items:) { ラベル }
  *   区切り線は GlassMenuItem の startsSection、選んでいる印は checked（並び順など）
@@ -423,6 +425,16 @@ public final class GlassMenuCenter {
         opening = true
     }
 
+    /// UIKit の部品などから、押して開くメニューを開く（GlassMenuButton と同じ形）。source は窓の座標
+    public func presentMenu(items: [GlassMenuItem], from source: CGRect) {
+        guard presentation == nil || (!isOpen && !opening) else { return }
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        let bounds = window?.bounds ?? UIScreen.main.bounds
+        let insets = window?.safeAreaInsets ?? .zero
+        open(id: UUID(), source: source, preview: AnyView(EmptyView()), items: items, reactions: nil, bounds: bounds,
+             safe: EdgeInsets(top: insets.top, leading: insets.left, bottom: insets.bottom, trailing: insets.right), pullDown: true)
+    }
+
     /// 重ねる view が「閉じた形」で画面に出たところで呼ばれる。ここから開く
     func overlayAppeared(id: UUID) {
         guard opening, presentation?.id == id else { return }
@@ -666,11 +678,18 @@ struct GlassMenuOverlay: View {
                         .allowsHitTesting(center.isOpen)
                 }
             }
+            // 置き場所は窓の座標で決めている。シートの中の host では、シートの左上が窓からずれている分を戻す
+            .frame(width: p.bounds.width, height: p.bounds.height, alignment: .topLeading)
+            .offset(x: -origin.x, y: -origin.y)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .ignoresSafeArea()
             .id(p.id)
             .onAppear { center.overlayAppeared(id: p.id) }
         }
     }
+
+    /// この重ねる面の左上（窓の座標）
+    var origin: CGPoint = .zero
 
     @State private var touching = false
     @State private var barTouching = false
@@ -679,13 +698,22 @@ struct GlassMenuOverlay: View {
 struct GlassMenuHostModifier: ViewModifier {
     let labelWeight: Font.Weight
     @State private var center = GlassMenuCenter()
+    /// 重ねる面の左上（窓の座標）。シートの中ではずれている
+    @State private var origin: CGPoint = .zero
 
     func body(content: Content) -> some View {
         content
             .onAppear { center.labelWeight = labelWeight }
             .onChange(of: labelWeight) { _, w in center.labelWeight = w }
             .environment(center)
-            .overlay { GlassMenuOverlay(center: center) }
+            .overlay {
+                GlassMenuOverlay(center: center, origin: origin)
+                    .background {
+                        Color.clear
+                            .ignoresSafeArea()
+                            .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { origin = $0 }
+                    }
+            }
     }
 }
 
@@ -786,11 +814,20 @@ struct GlassPressRecognizer: UIGestureRecognizerRepresentable {
     let moved: (CGPoint) -> Void
     let ended: (CGPoint) -> Void
 
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
     func makeUIGestureRecognizer(context: Context) -> Recognizer {
         let recognizer = Recognizer()
         recognizer.minimumPressDuration = GlassMenuMetrics.pressDuration
         recognizer.allowableMovement = 10
+        // ボタン（NavigationLink など）の上でも長押しを取る。開いたら指はこちらのもの（ボタンの押しは取り消される）
+        recognizer.delegate = context.coordinator
         return recognizer
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
 
     func updateUIGestureRecognizer(_ recognizer: Recognizer, context: Context) {
@@ -810,13 +847,30 @@ struct GlassPressRecognizer: UIGestureRecognizerRepresentable {
 
     final class Recognizer: UILongPressGestureRecognizer {
         var onPressing: ((Bool) -> Void)?
+        private var tracked: [UITouch] = []
+
+        /// 長押しが決まったら、同じ指で動いていたほかの操作（ボタンの押し・スクロール）を取り消す。
+        /// 取り消さないと、指を離したときにカードのボタンも押されてページが開いてしまう
+        override var state: UIGestureRecognizer.State {
+            didSet {
+                guard state == .began else { return }
+                for touch in tracked {
+                    for other in touch.gestureRecognizers ?? [] where other !== self && other.isEnabled {
+                        other.isEnabled = false
+                        other.isEnabled = true
+                    }
+                }
+            }
+        }
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            tracked = Array(touches)
             super.touchesBegan(touches, with: event)
             onPressing?(true)
         }
         override func reset() {
             super.reset()
+            tracked = []
             onPressing?(false)
         }
     }
