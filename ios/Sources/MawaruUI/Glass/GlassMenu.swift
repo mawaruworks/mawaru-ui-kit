@@ -56,12 +56,22 @@ public struct GlassMenuItem: Identifiable {
     public let id = UUID()
     public var title: String
     public var icon: MawaruIcon?
+    /// キットにないアイコン（アプリ独自のもの）を使うとき。icon より優先
+    public var iconView: AnyView?
     public var destructive: Bool
     public var action: () -> Void
 
     public init(_ title: String, icon: MawaruIcon? = nil, destructive: Bool = false, action: @escaping () -> Void) {
         self.title = title
         self.icon = icon
+        self.destructive = destructive
+        self.action = action
+    }
+
+    /// アイコンを自分で描く。24pt の枠に入れる
+    public init<I: View>(_ title: String, destructive: Bool = false, action: @escaping () -> Void, @ViewBuilder icon: () -> I) {
+        self.title = title
+        self.iconView = AnyView(icon())
         self.destructive = destructive
         self.action = action
     }
@@ -201,7 +211,11 @@ struct GlassMenuRow: View {
     var body: some View {
         let color: Color = item.destructive ? Color(uiColor: .systemRed) : Color(uiColor: .label).opacity(0.96)
         ZStack(alignment: .leading) {
-            if let icon = item.icon {
+            if let view = item.iconView {
+                view
+                    .frame(width: GlassMenuMetrics.iconSize, height: GlassMenuMetrics.iconSize)
+                    .position(x: GlassMenuMetrics.iconCenterX, y: GlassMenuMetrics.rowHeight / 2)
+            } else if let icon = item.icon {
                 MawaruIconView(icon, size: GlassMenuMetrics.iconSize)
                     .position(x: GlassMenuMetrics.iconCenterX, y: GlassMenuMetrics.rowHeight / 2)
             }
