@@ -10,7 +10,7 @@ import UIKit
  *
  * 動き：
  * - 長押しで、押したものが浮き（1.11 倍）、すぐ下（入らなければ上）にメニューが出る
- * - 押しているあいだ、押したものが少し沈み（0.95 倍）、開くとばねで浮く
+ * - 押しているあいだ、押したものがゆっくりふくらみ（1.06 倍）、開くと 1.11 倍へ行き過ぎずに浮く。メニューは吹き出しの真ん中から広がる
  * - 押した指のまま行へすべらせて離すと選べる。指が入ったメニュー（か帯）が指の方へ伸び縮みする（Kinari 2026-12-24。標準は動かない）
  * - 開いたメニューを新しく触って引っ張ると、指の方へ寄って伸び縮みし、離すと戻る（GlassPull）
  * - メニューの外を押すと閉じる
@@ -84,8 +84,11 @@ public enum GlassMenuMetrics {
     public static let margin: CGFloat = 16
     /// 浮いたものの倍率
     public static let liftScale: CGFloat = 1.11
-    /// 押しているあいだ（開くまで）の倍率
-    public static let pressScale: CGFloat = 0.95
+    /// 押しているあいだ（開くまで）に、ゆっくりふくらむ倍率（標準を録画で計った：0.6 秒かけて 1.06 倍）
+    public static let pressScale: CGFloat = 1.06
+    public static let pressGrowDuration: Double = 0.6
+    /// 開くまでの長押しの長さ（録画では押してから約 0.75 秒で開いた）
+    public static let pressDuration: Double = 0.7
     /// 背景を暗くする色
     public static let dim = Color(.sRGB, red: 0.086, green: 0.082, blue: 0.165, opacity: 0.21)
 
@@ -249,6 +252,8 @@ public final class GlassMenuCenter {
     /// 長押しの指がいま引っ張っているもの
     enum PressTarget { case menu, bar }
     @ObservationIgnored var pressTarget: PressTarget?
+    /// 開くと決めて、次の描画で開くのを待っているあいだ
+    @ObservationIgnored var opening = false
     let motion = GlassPullMotion()
     /// いま開いているものを出した部品の id（元の場所のものを隠す）
     var liftedId: UUID? { presentation?.id }
@@ -313,6 +318,13 @@ public final class GlassMenuCenter {
     /// 帯の伸び縮みの基準点：浮いたものに近い下の角
     var barAnchor: UnitPoint { UnitPoint(x: menuTrailing ? 1 : 0, y: 1) }
 
+    /// 開くときにメニューが広がり始める点：浮いたものの横の真ん中、浮いたものに近い辺
+    var menuOpenAnchor: UnitPoint {
+        let m = menuFrame
+        guard m.width > 0 else { return menuAnchor }
+        return UnitPoint(x: min(max((liftedFrame.midX - m.minX) / m.width, 0), 1), y: menuBelow ? 0 : 1)
+    }
+
     /// 伸び縮みの基準点：メニューが浮いたものにつく角
     var menuAnchor: UnitPoint {
         UnitPoint(x: menuTrailing ? 1 : 0, y: menuBelow ? 0 : 1)
@@ -331,8 +343,16 @@ public final class GlassMenuCenter {
         presentation = Presentation(id: id, source: source, preview: preview, items: items, reactions: reactions, bounds: bounds, safe: safe)
         impact.impactOccurred()
         selection.prepare()
-        // 開く：ばねで浮く（少し行き過ぎて戻る）
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.72)) { isOpen = true }
+        // 開く：浮くのと背景が暗くなるのは約 0.18 秒で、行き過ぎない（録画で計った）。
+        // 重ねる view が一度「閉じた形」で描かれてから開く（同じ更新で開くと、動かずにいきなり開いた形で出る）。開くのは overlayAppeared
+        opening = true
+    }
+
+    /// 重ねる view が「閉じた形」で画面に出たところで呼ばれる。ここから開く
+    func overlayAppeared(id: UUID) {
+        guard opening, presentation?.id == id else { return }
+        opening = false
+        withAnimation(.spring(response: 0.2, dampingFraction: 1)) { isOpen = true }
     }
 
     func close(then action: (() -> Void)? = nil) {
@@ -519,8 +539,10 @@ struct GlassMenuOverlay: View {
                 // メニュー
                 GlassMenuPanel(items: p.items, labelWeight: center.labelWeight, highlighted: center.highlighted, motion: center.motion)
                     .glassPull(center.motion.shape, anchor: center.menuAnchor)
-                    .scaleEffect(center.isOpen ? 1 : 0.4, anchor: center.menuAnchor)
+                    // 開くとき：吹き出しの真ん中の下（上）から、小さな形が広がってメニューになる
+                    .scaleEffect(center.isOpen ? 1 : 0.1, anchor: center.menuOpenAnchor)
                     .opacity(center.isOpen ? 1 : 0)
+                    .animation(.spring(response: 0.26, dampingFraction: 0.86), value: center.isOpen)
                     .position(x: menu.midX, y: menu.midY)
                     .gesture(
                         DragGesture(minimumDistance: 0, coordinateSpace: .global)
@@ -564,6 +586,8 @@ struct GlassMenuOverlay: View {
                 }
             }
             .ignoresSafeArea()
+            .id(p.id)
+            .onAppear { center.overlayAppeared(id: p.id) }
         }
     }
 
@@ -597,14 +621,14 @@ struct GlassContextMenuModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            // 押しているあいだ、ゆっくり沈む。開く前に離したら、ばねで戻る
+            // 押しているあいだ、ゆっくりふくらむ。開く前に離したら、ばねで戻る
             .scaleEffect(pressing ? GlassMenuMetrics.pressScale : 1)
-            .animation(pressing ? .easeOut(duration: 0.45) : .spring(response: 0.3, dampingFraction: 0.6), value: pressing)
-            // 枠は沈む前の大きさで測る（沈みの倍率の内側で測ると、浮かせる写しが小さくなる）
+            .animation(pressing ? .easeOut(duration: GlassMenuMetrics.pressGrowDuration) : .spring(response: 0.3, dampingFraction: 0.8), value: pressing)
+            // 枠はふくらむ前の大きさで測る（倍率の内側で測ると、浮かせる写しの大きさが変わる）
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
             .opacity(center?.liftedId == id ? 0 : 1)
             .gesture(
-                LongPressGesture(minimumDuration: 0.45)
+                LongPressGesture(minimumDuration: GlassMenuMetrics.pressDuration)
                     .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
                     .updating($pressing) { value, state, _ in
                         if case .first(true) = value { state = true }
@@ -613,7 +637,7 @@ struct GlassContextMenuModifier: ViewModifier {
                         switch value {
                         case .first: break
                         case .second(true, let drag):
-                            if center?.presentation == nil || center?.isOpen == false { present() }
+                            if let center, center.presentation == nil || (!center.isOpen && !center.opening) { present() }
                             if let drag { center?.pressMoved(to: drag.location) }
                         default: break
                         }
