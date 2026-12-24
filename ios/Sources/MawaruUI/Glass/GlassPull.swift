@@ -67,7 +67,7 @@ public enum GlassPullMath {
     }
 
     /// softLimit までは比例、その先はゆるく（ゴムのように）
-    static func soften(_ v: CGFloat, _ limit: CGFloat) -> CGFloat {
+    public static func soften(_ v: CGFloat, _ limit: CGFloat) -> CGFloat {
         let m = abs(v)
         guard m > limit else { return v }
         let extra = m - limit

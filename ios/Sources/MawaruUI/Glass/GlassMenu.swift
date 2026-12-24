@@ -141,10 +141,13 @@ struct GlassMenuPanel: View {
 }
 
 /// 触った所の光（ガラスの中に置き、外で切り抜く）
-struct GlassPullGlow: View {
+/// 指の下の光（ガラスの上に重ねる。形で切り抜いて使う）。アプリの自作の面（ドロワーなど）でも使えるように公開
+public struct GlassPullGlow: View {
     let motion: GlassPullMotion
 
-    var body: some View {
+    public init(motion: GlassPullMotion) { self.motion = motion }
+
+    public var body: some View {
         Circle()
             .fill(RadialGradient(colors: [.white.opacity(0.45), .white.opacity(0)], center: .center, startRadius: 0, endRadius: motion.glowDiameter / 2))
             .frame(width: motion.glowDiameter, height: motion.glowDiameter)
