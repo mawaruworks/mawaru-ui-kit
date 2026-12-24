@@ -21,7 +21,7 @@ struct MawaruKitApp: App {
     var body: some Scene {
         WindowGroup {
             Themed {
-                if Self.showsGlassMenuLab { GlassMenuLab() } else { RootView() }
+                if Self.showsGlassMenuLab { GlassLabRoot() } else { RootView() }
             }
         }
     }
