@@ -172,6 +172,12 @@ final class ProbeViewController: UIViewController, UIContextMenuInteractionDeleg
     }
 
     @objc private func tick() {
+        // 長押しの途中：吹き出しそのものの見た目（倍率・位置・不透明度）
+        if let b = bubble.layer.presentation() {
+            let t = b.transform
+            let f = bubble.convert(bubble.bounds, to: nil)
+            Trace.shared.write(["t": Trace.shared.now, "kind": "bubble", "sx": r(t.m11), "sy": r(t.m22), "tx": r(t.m41), "ty": r(t.m42), "o": r(CGFloat(b.opacity)), "x": r(f.minX), "y": r(f.minY), "w": r(f.width), "h": r(f.height), "hidden": bubble.isHidden || bubble.alpha < 0.01])
+        }
         let roots = menuRoots()
         guard !roots.isEmpty else {
             if menuSeenAt != nil {

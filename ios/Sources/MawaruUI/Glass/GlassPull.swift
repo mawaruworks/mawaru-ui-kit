@@ -17,6 +17,8 @@ public struct GlassPullTuning: Sendable {
     public var insideFactor: CGFloat = 0.2
     /// これより先は効きをゆるめる（計れた範囲の外。伸びすぎないように）
     public var softLimit: CGFloat = 300
+    /// ずれを計る大きさの下限。計ったメニュー（250×188）より小さいもの（絵文字の帯など）でも、同じくらい動くように
+    public var minimumSize = CGSize(width: 250, height: 188)
     /// 指について行くときのずれのばね
     public var followOffset = GlassSpring.Parameters(response: 0.27, damping: 0.3)
     /// 指について行くときの伸び縮みのばね
@@ -58,7 +60,8 @@ public enum GlassPullMath {
     public static func shape(pull p: CGVector, size: CGSize, tuning: GlassPullTuning = .standard) -> GlassPullShape {
         let a = tuning.strength
         return GlassPullShape(
-            offset: CGSize(width: a * size.width * p.dx, height: a * size.height * p.dy),
+            offset: CGSize(width: a * max(size.width, tuning.minimumSize.width) * p.dx,
+                           height: a * max(size.height, tuning.minimumSize.height) * p.dy),
             scale: CGSize(width: 1 + a * (abs(p.dx) - abs(p.dy)), height: 1 + a * (abs(p.dy) - abs(p.dx)))
         )
     }

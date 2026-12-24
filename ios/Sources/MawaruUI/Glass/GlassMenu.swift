@@ -10,11 +10,12 @@ import UIKit
  *
  * 動き：
  * - 長押しで、押したものが浮き（1.11 倍）、すぐ下（入らなければ上）にメニューが出る
- * - 押した指のまま行へすべらせて離すと選べる。このときメニューは動かない（標準と同じ）
+ * - 押しているあいだ、押したものが少し沈み（0.95 倍）、開くとばねで浮く
+ * - 押した指のまま行へすべらせて離すと選べる。指が入ったメニュー（か帯）が指の方へ伸び縮みする（Kinari 2026-12-24。標準は動かない）
  * - 開いたメニューを新しく触って引っ張ると、指の方へ寄って伸び縮みし、離すと戻る（GlassPull）
  * - メニューの外を押すと閉じる
  * - reactions を渡すと、浮いたもののすぐ上に絵文字の帯が出る。帯も同じガラスで、新しく触って引っ張ると伸び縮みする。
- *   押した指のまま帯へすべらせて離しても選べる（このとき帯は動かない。メニューと同じ）
+ *   押した指のまま帯へすべらせて離しても選べる
  */
 
 /// 長押しで出す絵文字の帯の中身
@@ -83,6 +84,8 @@ public enum GlassMenuMetrics {
     public static let margin: CGFloat = 16
     /// 浮いたものの倍率
     public static let liftScale: CGFloat = 1.11
+    /// 押しているあいだ（開くまで）の倍率
+    public static let pressScale: CGFloat = 0.95
     /// 背景を暗くする色
     public static let dim = Color(.sRGB, red: 0.086, green: 0.082, blue: 0.165, opacity: 0.21)
 
@@ -241,6 +244,11 @@ public final class GlassMenuCenter {
     var labelWeight: Font.Weight = .regular
     /// 長押しの指で吹き出しが指の方へ寄る分
     var previewDrift: CGSize = .zero
+    /// 開く前（と閉じたあと）の浮いたものの倍率。押して沈んだところから浮かせる
+    var restScale: CGFloat = 1
+    /// 長押しの指がいま引っ張っているもの
+    enum PressTarget { case menu, bar }
+    @ObservationIgnored var pressTarget: PressTarget?
     let motion = GlassPullMotion()
     /// いま開いているものを出した部品の id（元の場所のものを隠す）
     var liftedId: UUID? { presentation?.id }
@@ -318,21 +326,26 @@ public final class GlassMenuCenter {
         highlighted = nil
         hoveredReaction = nil
         previewDrift = .zero
+        pressTarget = nil
+        restScale = GlassMenuMetrics.pressScale
         presentation = Presentation(id: id, source: source, preview: preview, items: items, reactions: reactions, bounds: bounds, safe: safe)
         impact.impactOccurred()
         selection.prepare()
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) { isOpen = true }
+        // 開く：ばねで浮く（少し行き過ぎて戻る）
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.72)) { isOpen = true }
     }
 
     func close(then action: (() -> Void)? = nil) {
         guard isOpen else { return }
         motion.touchEnded()
         barMotion.touchEnded()
+        pressTarget = nil
         withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) {
             isOpen = false
             highlighted = nil
             hoveredReaction = nil
             previewDrift = .zero
+            restScale = 1
         } completion: { [weak self] in
             guard let self, !self.isOpen else { return }
             self.presentation = nil
@@ -397,17 +410,44 @@ public final class GlassMenuCenter {
     func pressMoved(to point: CGPoint) {
         guard isOpen else { return }
         hover(point)
-        // 浮いたものは、指がその外へ出た分だけ少し寄る（横 6.5%・縦 4.5%）
+        // 指が入ったもの（メニューか帯）が、その指で引っ張られる。外へ出ても、次にどちらかへ入るまでは同じものを引く
+        let entered: PressTarget? = menuFrame.contains(point) ? .menu
+            : (presentation?.reactions != nil && barFrame.insetBy(dx: -2, dy: -10).contains(point)) ? .bar : nil
+        if let entered, entered != pressTarget {
+            switch pressTarget {
+            case .menu: motion.touchEnded()
+            case .bar: barMotion.touchEnded()
+            case nil: break
+            }
+            pressTarget = entered
+            switch entered {
+            case .menu: motion.touchBegan(at: point, in: menuFrame)
+            case .bar: barMotion.touchBegan(at: point, in: barFrame)
+            }
+        }
+        switch pressTarget {
+        case .menu: motion.touchMoved(to: point)
+        case .bar: barMotion.touchMoved(to: point)
+        case nil: break
+        }
+        // 浮いたものは、指がその外へ出た分だけ少し寄る（横 6.5%・縦 4.5%）。メニューか帯を引き始めたら戻す
         let f = liftedFrame
         let bx = point.x < f.minX ? point.x - f.minX : (point.x > f.maxX ? point.x - f.maxX : 0)
         let by = point.y < f.minY ? point.y - f.minY : (point.y > f.maxY ? point.y - f.maxY : 0)
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-            previewDrift = CGSize(width: bx * 0.065, height: by * 0.045)
+        let drift = pressTarget == nil ? CGSize(width: bx * 0.065, height: by * 0.045) : .zero
+        if drift != previewDrift {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { previewDrift = drift }
         }
     }
 
     func pressEnded(at point: CGPoint) {
         guard isOpen else { return }
+        switch pressTarget {
+        case .menu: motion.touchEnded()
+        case .bar: barMotion.touchEnded()
+        case nil: break
+        }
+        pressTarget = nil
         if choose(at: point) { return }
         withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { previewDrift = .zero }
         highlighted = nil
@@ -471,7 +511,7 @@ struct GlassMenuOverlay: View {
                 let lift = center.isOpen ? center.liftedFrame : p.source
                 p.preview
                     .frame(width: p.source.width, height: p.source.height)
-                    .scaleEffect(lift.width / max(p.source.width, 1))
+                    .scaleEffect(center.isOpen ? lift.width / max(p.source.width, 1) : center.restScale)
                     .shadow(color: .black.opacity(center.isOpen ? 0.3 : 0), radius: 20)
                     .position(x: lift.midX + center.previewDrift.width, y: lift.midY + center.previewDrift.height)
                     .allowsHitTesting(false)
@@ -552,14 +592,23 @@ struct GlassContextMenuModifier: ViewModifier {
     @Environment(GlassMenuCenter.self) private var center: GlassMenuCenter?
     @State private var id = UUID()
     @State private var frame: CGRect = .zero
+    /// 押しているあいだ（開くまで）
+    @GestureState private var pressing = false
 
     func body(content: Content) -> some View {
         content
+            // 押しているあいだ、ゆっくり沈む。開く前に離したら、ばねで戻る
+            .scaleEffect(pressing ? GlassMenuMetrics.pressScale : 1)
+            .animation(pressing ? .easeOut(duration: 0.45) : .spring(response: 0.3, dampingFraction: 0.6), value: pressing)
+            // 枠は沈む前の大きさで測る（沈みの倍率の内側で測ると、浮かせる写しが小さくなる）
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
             .opacity(center?.liftedId == id ? 0 : 1)
             .gesture(
                 LongPressGesture(minimumDuration: 0.45)
                     .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+                    .updating($pressing) { value, state, _ in
+                        if case .first(true) = value { state = true }
+                    }
                     .onChanged { value in
                         switch value {
                         case .first: break
