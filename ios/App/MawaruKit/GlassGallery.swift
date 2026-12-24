@@ -23,6 +23,7 @@ struct GlassLabRoot: View {
             }
             Tab(value: 1) {
                 GlassPartsPage()
+                    .glassMenuHost(labelWeight: .bold)
             } label: {
                 Label { Text("部品") } icon: { MawaruIcon.layers.image }
             }
@@ -67,6 +68,7 @@ private struct SectionLabel: View {
 // MARK: 部品のページ
 
 struct GlassPartsPage: View {
+    @State private var sortTry = 0
     @State private var last = "—"
     @State private var bold = false
     @State private var list = false
@@ -85,6 +87,22 @@ struct GlassPartsPage: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+
+                    SectionLabel(text: "押して開くメニュー（標準の Menu の代わり。区切り・チェックつき）")
+                    HStack {
+                        GlassMenuButton(items: {
+                            [GlassMenuItem("新しい順", checked: sortTry == 0) { sortTry = 0 },
+                             GlassMenuItem("古い順", checked: sortTry == 1) { sortTry = 1 },
+                             GlassMenuItem("名前順", checked: sortTry == 2) { sortTry = 2 },
+                             GlassMenuItem("共有", icon: .share, startsSection: true) {},
+                             GlassMenuItem("削除", icon: .trash, destructive: true) {}]
+                        }) {
+                            Label("並び順", systemImage: "arrow.up.arrow.down")
+                        }
+                        .buttonStyle(.glass)
+                        .accessibilityIdentifier("pulldown-demo")
+                        Spacer()
+                    }
 
                     SectionLabel(text: "書式バー（メモ）")
                     GlassToolbar([

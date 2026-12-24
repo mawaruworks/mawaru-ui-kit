@@ -7,6 +7,8 @@ import UIKit
  * 使い方：
  *   画面のいちばん外側に .glassMenuHost() を1回付ける
  *   長押しで開きたいものに .glassContextMenu { [GlassMenuItem(...), ...] } を付ける
+ *   押して開くボタン（右上の ︙ など、標準の Menu の代わり）は GlassMenuButton(items:) { ラベル }
+ *   区切り線は GlassMenuItem の startsSection、選んでいる印は checked（並び順など）
  *
  * 動き：
  * - 長押しで、押したものが浮き（1.11 倍）、すぐ下（入らなければ上）にメニューが出る
@@ -59,20 +61,28 @@ public struct GlassMenuItem: Identifiable {
     /// キットにないアイコン（アプリ独自のもの）を使うとき。icon より優先
     public var iconView: AnyView?
     public var destructive: Bool
+    /// 選んでいる印（✓）。アイコンの場所に出す（並び順の選択など。標準の Picker を入れた Menu と同じ）
+    public var checked: Bool
+    /// この行の上に区切りを入れる（標準の Menu の Divider・Section）
+    public var startsSection: Bool
     public var action: () -> Void
 
-    public init(_ title: String, icon: MawaruIcon? = nil, destructive: Bool = false, action: @escaping () -> Void) {
+    public init(_ title: String, icon: MawaruIcon? = nil, destructive: Bool = false, checked: Bool = false, startsSection: Bool = false, action: @escaping () -> Void) {
         self.title = title
         self.icon = icon
         self.destructive = destructive
+        self.checked = checked
+        self.startsSection = startsSection
         self.action = action
     }
 
     /// アイコンを自分で描く。24pt の枠に入れる
-    public init<I: View>(_ title: String, destructive: Bool = false, action: @escaping () -> Void, @ViewBuilder icon: () -> I) {
+    public init<I: View>(_ title: String, destructive: Bool = false, checked: Bool = false, startsSection: Bool = false, action: @escaping () -> Void, @ViewBuilder icon: () -> I) {
         self.title = title
         self.iconView = AnyView(icon())
         self.destructive = destructive
+        self.checked = checked
+        self.startsSection = startsSection
         self.action = action
     }
 }
@@ -102,7 +112,27 @@ public enum GlassMenuMetrics {
     /// 背景を暗くする色
     public static let dim = Color(.sRGB, red: 0.086, green: 0.082, blue: 0.165, opacity: 0.21)
 
+    /// 区切りの高さ（標準と同じく、行のあいだに細い線）
+    public static let separator: CGFloat = 13
+    /// 押して開くメニュー（GlassMenuButton）と、押したボタンのすき間
+    public static let pullDownGap: CGFloat = 8
+
     public static func height(rows: Int) -> CGFloat { verticalPadding * 2 + rowHeight * CGFloat(rows) }
+
+    /// 区切りも入れた高さ
+    public static func height(items: [GlassMenuItem]) -> CGFloat {
+        verticalPadding * 2 + rowHeight * CGFloat(items.count) + separator * CGFloat(sections(items))
+    }
+
+    /// i 行目の上の端（板の上から）
+    static func rowTop(_ i: Int, in items: [GlassMenuItem]) -> CGFloat {
+        let seps = items.prefix(i + 1).enumerated().filter { $0.offset > 0 && $0.element.startsSection }.count
+        return verticalPadding + rowHeight * CGFloat(i) + separator * CGFloat(seps)
+    }
+
+    private static func sections(_ items: [GlassMenuItem]) -> Int {
+        items.enumerated().filter { $0.offset > 0 && $0.element.startsSection }.count
+    }
 }
 
 // MARK: メニューの板
@@ -122,18 +152,24 @@ struct GlassMenuPanel: View {
                 Capsule()
                     .fill(Color.primary.opacity(0.09))
                     .frame(width: GlassMenuMetrics.width - GlassMenuMetrics.highlightInset * 2, height: GlassMenuMetrics.rowHeight)
-                    .offset(x: GlassMenuMetrics.highlightInset, y: GlassMenuMetrics.verticalPadding + GlassMenuMetrics.rowHeight * CGFloat(highlighted))
+                    .offset(x: GlassMenuMetrics.highlightInset, y: GlassMenuMetrics.rowTop(highlighted, in: items))
                     .transition(.opacity.animation(.easeOut(duration: 0.25)))
             }
             VStack(spacing: 0) {
-                ForEach(items) { item in
+                ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                    if i > 0, item.startsSection {
+                        Rectangle()
+                            .fill(Color(uiColor: .separator))
+                            .frame(width: GlassMenuMetrics.width - 40, height: 1 / UIScreen.main.scale)
+                            .frame(height: GlassMenuMetrics.separator)
+                    }
                     GlassMenuRow(item: item, weight: labelWeight)
                 }
             }
             .padding(.vertical, GlassMenuMetrics.verticalPadding)
             GlassPullGlow(motion: motion)
         }
-        .frame(width: GlassMenuMetrics.width, height: GlassMenuMetrics.height(rows: items.count), alignment: .topLeading)
+        .frame(width: GlassMenuMetrics.width, height: GlassMenuMetrics.height(items: items), alignment: .topLeading)
         .clipShape(shape)
         .glassEffect(.regular, in: shape)
         .animation(.spring(response: 0.2, dampingFraction: 0.85), value: highlighted)
@@ -223,7 +259,10 @@ struct GlassMenuRow: View {
     var body: some View {
         let color: Color = item.destructive ? Color(uiColor: .systemRed) : Color(uiColor: .label).opacity(0.96)
         ZStack(alignment: .leading) {
-            if let view = item.iconView {
+            if item.checked {
+                MawaruIconView(.check, size: GlassMenuMetrics.iconSize)
+                    .position(x: GlassMenuMetrics.iconCenterX, y: GlassMenuMetrics.rowHeight / 2)
+            } else if let view = item.iconView {
                 view
                     .frame(width: GlassMenuMetrics.iconSize, height: GlassMenuMetrics.iconSize)
                     .position(x: GlassMenuMetrics.iconCenterX, y: GlassMenuMetrics.rowHeight / 2)
@@ -243,7 +282,7 @@ struct GlassMenuRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.title)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(item.checked ? [.isButton, .isSelected] : .isButton)
     }
 }
 
@@ -260,6 +299,8 @@ public final class GlassMenuCenter {
         let reactions: GlassReactions?
         let bounds: CGRect
         let safe: EdgeInsets
+        /// 押して開くメニュー（GlassMenuButton）。押したものは浮かせず、暗くもしない
+        var pullDown = false
     }
 
     var presentation: Presentation?
@@ -283,7 +324,7 @@ public final class GlassMenuCenter {
     @ObservationIgnored var opening = false
     let motion = GlassPullMotion()
     /// いま開いているものを出した部品の id（元の場所のものを隠す）
-    var liftedId: UUID? { presentation?.id }
+    var liftedId: UUID? { presentation?.pullDown == true ? nil : presentation?.id }
     /// 長押しのメニューが出ているか。出ているあいだ、ほかの指の動き（スワイプなど）を止めるのに使う
     public var isPresenting: Bool { presentation != nil }
 
@@ -297,6 +338,7 @@ public final class GlassMenuCenter {
     /// 浮いたものの枠（1.11 倍。画面の余白に収める）
     var liftedFrame: CGRect {
         guard let p = presentation else { return .zero }
+        if p.pullDown { return p.source }
         let s = GlassMenuMetrics.liftScale
         var r = CGRect(x: p.source.midX - p.source.width * s / 2, y: p.source.midY - p.source.height * s / 2, width: p.source.width * s, height: p.source.height * s)
         let m = GlassMenuMetrics.margin
@@ -306,7 +348,7 @@ public final class GlassMenuCenter {
         // 帯があるときは、上に帯・下にメニューが入るよう、浮いたものを上下にずらす
         if p.reactions != nil {
             let top = p.bounds.minY + p.safe.top + m + GlassReactionMetrics.height + GlassReactionMetrics.gap
-            let bottom = p.bounds.maxY - p.safe.bottom - m - GlassMenuMetrics.gap - GlassMenuMetrics.height(rows: p.items.count)
+            let bottom = p.bounds.maxY - p.safe.bottom - m - GlassMenuMetrics.gap - GlassMenuMetrics.height(items: p.items)
             if r.maxY > bottom { r.origin.y = bottom - r.height }
             if r.minY < top { r.origin.y = top }
         }
@@ -316,20 +358,23 @@ public final class GlassMenuCenter {
     /// メニューは下か上か
     var menuBelow: Bool {
         guard let p = presentation else { return true }
-        let h = GlassMenuMetrics.height(rows: p.items.count)
-        return liftedFrame.maxY + GlassMenuMetrics.gap + h <= p.bounds.maxY - p.safe.bottom - GlassMenuMetrics.margin
+        let h = GlassMenuMetrics.height(items: p.items)
+        return liftedFrame.maxY + gap + h <= p.bounds.maxY - p.safe.bottom - GlassMenuMetrics.margin
     }
+
+    /// 浮いたもの（押したボタン）とメニューのすき間
+    private var gap: CGFloat { presentation?.pullDown == true ? GlassMenuMetrics.pullDownGap : GlassMenuMetrics.gap }
 
     /// 右寄せか（浮いたものが画面の右半分なら右端をそろえる）
     var menuTrailing: Bool { liftedFrame.midX > (presentation?.bounds.midX ?? 0) }
 
     var menuFrame: CGRect {
         guard let p = presentation else { return .zero }
-        let w = GlassMenuMetrics.width, h = GlassMenuMetrics.height(rows: p.items.count)
+        let w = GlassMenuMetrics.width, h = GlassMenuMetrics.height(items: p.items)
         let lift = liftedFrame, m = GlassMenuMetrics.margin
         var x = menuTrailing ? lift.maxX - w : lift.minX
         x = min(max(x, p.bounds.minX + m), p.bounds.maxX - m - w)
-        var y = menuBelow ? lift.maxY + GlassMenuMetrics.gap : lift.minY - GlassMenuMetrics.gap - h
+        var y = menuBelow ? lift.maxY + gap : lift.minY - gap - h
         y = max(y, p.bounds.minY + p.safe.top + m)
         return CGRect(x: x, y: y, width: w, height: h)
     }
@@ -361,16 +406,17 @@ public final class GlassMenuCenter {
 
     // MARK: 開く・閉じる
 
-    func open(id: UUID, source: CGRect, preview: AnyView, items: [GlassMenuItem], reactions: GlassReactions?, bounds: CGRect, safe: EdgeInsets) {
+    func open(id: UUID, source: CGRect, preview: AnyView, items: [GlassMenuItem], reactions: GlassReactions?, bounds: CGRect, safe: EdgeInsets, pullDown: Bool = false) {
         motion.reset()
         barMotion.reset()
         highlighted = nil
         hoveredReaction = nil
         previewDrift = .zero
         pressTarget = nil
-        restScale = GlassMenuMetrics.pressScale
-        presentation = Presentation(id: id, source: source, preview: preview, items: items, reactions: reactions, bounds: bounds, safe: safe)
-        impact.impactOccurred()
+        restScale = pullDown ? 1 : GlassMenuMetrics.pressScale
+        presentation = Presentation(id: id, source: source, preview: preview, items: items, reactions: reactions, bounds: bounds, safe: safe, pullDown: pullDown)
+        // 押して開くメニューは標準と同じく触覚なし
+        if !pullDown { impact.impactOccurred() }
         selection.prepare()
         // 開く：浮くのと背景が暗くなるのは約 0.18 秒で、行き過ぎない（録画で計った）。
         // 重ねる view が一度「閉じた形」で描かれてから開く（同じ更新で開くと、動かずにいきなり開いた形で出る）。開くのは overlayAppeared
@@ -409,9 +455,12 @@ public final class GlassMenuCenter {
         guard let p = presentation else { return nil }
         let f = menuFrame
         guard f.contains(point) else { return nil }
-        let y = point.y - f.minY - GlassMenuMetrics.verticalPadding
-        let i = Int(floor(y / GlassMenuMetrics.rowHeight))
-        return (0..<p.items.count).contains(i) ? i : nil
+        let y = point.y - f.minY
+        // 区切りの上は選ばない
+        return p.items.indices.first { i in
+            let top = GlassMenuMetrics.rowTop(i, in: p.items)
+            return y >= top && y < top + GlassMenuMetrics.rowHeight
+        }
     }
 
     /// 指の下の帯の場所（emojis.count は＋）。上下は少し広めに受ける
@@ -551,19 +600,22 @@ struct GlassMenuOverlay: View {
             let menu = center.menuFrame
             ZStack(alignment: .topLeading) {
                 // 背景：押すと閉じる
-                GlassMenuMetrics.dim
+                // 押して開くメニューは暗くしない（標準と同じ）。外を押すと閉じるのは同じ
+                (p.pullDown ? Color.black.opacity(0.001) : GlassMenuMetrics.dim)
                     .opacity(center.isOpen ? 1 : 0)
                     .contentShape(Rectangle())
                     .onTapGesture { center.close() }
 
-                // 浮いたもの
+                // 浮いたもの（押して開くメニューでは浮かせない）
                 let lift = center.isOpen ? center.liftedFrame : p.source
+                if !p.pullDown {
                 p.preview
                     .frame(width: p.source.width, height: p.source.height)
                     .scaleEffect(center.isOpen ? lift.width / max(p.source.width, 1) : center.restScale)
                     .shadow(color: .black.opacity(center.isOpen ? 0.3 : 0), radius: 20)
                     .position(x: lift.midX + center.previewDrift.width, y: lift.midY + center.previewDrift.height)
                     .allowsHitTesting(false)
+                }
 
                 // メニュー
                 GlassMenuPanel(items: p.items, labelWeight: center.labelWeight, highlighted: center.highlighted, motion: center.motion)
@@ -676,6 +728,36 @@ struct GlassContextMenuModifier: ViewModifier {
         let insets = window?.safeAreaInsets ?? .zero
         center.open(id: id, source: frame, preview: preview, items: items(), reactions: reactions(), bounds: bounds,
                     safe: EdgeInsets(top: insets.top, leading: insets.left, bottom: insets.bottom, trailing: insets.right))
+    }
+}
+
+/// 押すと自作のメニューが開くボタン（標準の Menu の代わり。字をキットのフォントにするため）。
+/// ボタン自体は標準の Button なので、ツールバーに置けば標準のガラスのボタンになる。glassMenuHost の中で使う
+public struct GlassMenuButton<Label: View>: View {
+    let items: () -> [GlassMenuItem]
+    let label: Label
+    @Environment(GlassMenuCenter.self) private var center: GlassMenuCenter?
+    @State private var id = UUID()
+    @State private var frame: CGRect = .zero
+
+    public init(items: @escaping () -> [GlassMenuItem], @ViewBuilder label: () -> Label) {
+        self.items = items
+        self.label = label()
+    }
+
+    public var body: some View {
+        Button(action: present) { label }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+    }
+
+    private func present() {
+        // 閉じかけ（前のメニューが消えていく途中）でも、すぐ開き直せる
+        guard let center, center.presentation == nil || (!center.isOpen && !center.opening) else { return }
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+        let bounds = window?.bounds ?? UIScreen.main.bounds
+        let insets = window?.safeAreaInsets ?? .zero
+        center.open(id: id, source: frame, preview: AnyView(EmptyView()), items: items(), reactions: nil, bounds: bounds,
+                    safe: EdgeInsets(top: insets.top, leading: insets.left, bottom: insets.bottom, trailing: insets.right), pullDown: true)
     }
 }
 
