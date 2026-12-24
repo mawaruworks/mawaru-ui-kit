@@ -15,6 +15,7 @@ struct GlassMenuLab: View {
         return .glass
     }()
     @State private var last = "—"
+    @State private var bold = ProcessInfo.processInfo.arguments.contains("-glassMenuLabBold")
     @State private var reacted: [String: Set<String>] = [:]
     private let emojis = ["❤️", "👍", "😂", "😮", "😢", "🙏"]
 
@@ -32,6 +33,9 @@ struct GlassMenuLab: View {
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
+                Toggle("自作の字を太く（Android 版と同じ）", isOn: $bold)
+                    .font(.footnote)
+                    .padding(.horizontal, 16)
                 Text("選んだもの：\(last)").font(.footnote).foregroundStyle(.secondary)
                 Spacer().frame(height: 160)
                 HStack {
@@ -48,7 +52,7 @@ struct GlassMenuLab: View {
             }
             .padding(.top, 8)
         }
-        .glassMenuHost()
+        .glassMenuHost(labelWeight: bold ? .bold : .regular)
     }
 
     @ViewBuilder

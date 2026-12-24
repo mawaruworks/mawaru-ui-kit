@@ -94,6 +94,7 @@ public enum GlassMenuMetrics {
 /// メニューの板そのもの（ガラス・行・押している行の帯・光）。置き場所と変形は外で決める
 struct GlassMenuPanel: View {
     let items: [GlassMenuItem]
+    var labelWeight: Font.Weight = .regular
     let highlighted: Int?
     let motion: GlassPullMotion
 
@@ -110,7 +111,7 @@ struct GlassMenuPanel: View {
             }
             VStack(spacing: 0) {
                 ForEach(items) { item in
-                    GlassMenuRow(item: item)
+                    GlassMenuRow(item: item, weight: labelWeight)
                 }
             }
             .padding(.vertical, GlassMenuMetrics.verticalPadding)
@@ -189,6 +190,7 @@ struct GlassReactionBar: View {
 
 struct GlassMenuRow: View {
     let item: GlassMenuItem
+    var weight: Font.Weight = .regular
 
     var body: some View {
         let color: Color = item.destructive ? Color(uiColor: .systemRed) : Color(uiColor: .label).opacity(0.96)
@@ -198,7 +200,7 @@ struct GlassMenuRow: View {
                     .position(x: GlassMenuMetrics.iconCenterX, y: GlassMenuMetrics.rowHeight / 2)
             }
             Text(item.title)
-                .font(.system(size: 17))
+                .font(.system(size: 17, weight: weight))
                 .lineLimit(3)
                 .padding(.leading, GlassMenuMetrics.labelLeading)
                 .padding(.trailing, GlassMenuMetrics.labelTrailing)
@@ -235,6 +237,8 @@ public final class GlassMenuCenter {
     var hoveredReaction: Int?
     /// 帯の伸び縮み（メニューとは別に動く）
     let barMotion = GlassPullMotion()
+    /// 行の字の太さ。標準は .regular。Nook のように押せる字を太くするアプリは .bold
+    var labelWeight: Font.Weight = .regular
     /// 長押しの指で吹き出しが指の方へ寄る分
     var previewDrift: CGSize = .zero
     let motion = GlassPullMotion()
@@ -473,7 +477,7 @@ struct GlassMenuOverlay: View {
                     .allowsHitTesting(false)
 
                 // メニュー
-                GlassMenuPanel(items: p.items, highlighted: center.highlighted, motion: center.motion)
+                GlassMenuPanel(items: p.items, labelWeight: center.labelWeight, highlighted: center.highlighted, motion: center.motion)
                     .glassPull(center.motion.shape, anchor: center.menuAnchor)
                     .scaleEffect(center.isOpen ? 1 : 0.4, anchor: center.menuAnchor)
                     .opacity(center.isOpen ? 1 : 0)
@@ -528,10 +532,13 @@ struct GlassMenuOverlay: View {
 }
 
 struct GlassMenuHostModifier: ViewModifier {
+    let labelWeight: Font.Weight
     @State private var center = GlassMenuCenter()
 
     func body(content: Content) -> some View {
         content
+            .onAppear { center.labelWeight = labelWeight }
+            .onChange(of: labelWeight) { _, w in center.labelWeight = w }
             .environment(center)
             .overlay { GlassMenuOverlay(center: center) }
     }
@@ -580,7 +587,8 @@ struct GlassContextMenuModifier: ViewModifier {
 
 public extension View {
     /// 自作の長押しメニューを出す場所。画面のいちばん外側（全画面の view）に1回付ける
-    func glassMenuHost() -> some View { modifier(GlassMenuHostModifier()) }
+    /// labelWeight：行の字の太さ（標準は .regular。Android 版の Nook と同じにするなら .bold）
+    func glassMenuHost(labelWeight: Font.Weight = .regular) -> some View { modifier(GlassMenuHostModifier(labelWeight: labelWeight)) }
 
     /// 長押しで自作のメニューを開く。glassMenuHost の中で使う
     func glassContextMenu(_ items: @escaping () -> [GlassMenuItem]) -> some View {
