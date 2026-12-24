@@ -73,6 +73,7 @@ struct GlassPartsPage: View {
     @State private var draft = ""
     @State private var drawer = ProcessInfo.processInfo.arguments.contains("-glassLabDrawer")
     @State private var sheet = ProcessInfo.processInfo.arguments.contains("-glassLabSheet")
+    @State private var tabTry = 0
 
     var body: some View {
         ZStack {
@@ -85,6 +86,14 @@ struct GlassPartsPage: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+
+                    SectionLabel(text: "自作のタブバー（試作）：レンズにかかった部分だけ塗りになる")
+                    GlassTabBar([
+                        GlassTabItem("トーク", icon: Image(systemName: "bubble.left"), filledIcon: Image(systemName: "bubble.left.fill")),
+                        GlassTabItem("カレンダー", icon: Image(systemName: "calendar.circle"), filledIcon: Image(systemName: "calendar.circle.fill")),
+                        GlassTabItem("スペース", icon: Image(systemName: "archivebox"), filledIcon: Image(systemName: "archivebox.fill")),
+                    ], selection: $tabTry, tint: Color(red: 0.9, green: 0.45, blue: 0.36))
+                    .padding(.horizontal, 30)
 
                     SectionLabel(text: "書式バー（メモ）")
                     GlassToolbar([
