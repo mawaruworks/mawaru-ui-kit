@@ -72,6 +72,7 @@ struct GlassPartsPage: View {
     @State private var list = false
     @State private var draft = ""
     @State private var drawer = ProcessInfo.processInfo.arguments.contains("-glassLabDrawer")
+    @State private var sheet = ProcessInfo.processInfo.arguments.contains("-glassLabSheet")
 
     var body: some View {
         ZStack {
@@ -116,6 +117,11 @@ struct GlassPartsPage: View {
                         .buttonStyle(.glass)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
+                    SectionLabel(text: "シートの閉じる・決定（標準のボタンに、まわるのアイコン）")
+                    Button("シートを開く") { sheet = true }
+                        .buttonStyle(.glass)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
                     SectionLabel(text: "入力欄まわり（下に固定）")
                     Text("入力欄のガラスを引っ張ると伸びる。字を入れると送るボタンが出る。＋と送るは標準のガラスのボタン。")
                         .font(.footnote).foregroundStyle(.secondary)
@@ -134,6 +140,21 @@ struct GlassPartsPage: View {
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
+        }
+        .sheet(isPresented: $sheet) {
+            NavigationStack {
+                List {
+                    Text("左上の × と右上の ✓ は iOS 標準のガラスのボタン。中の絵だけまわるのアイコン。")
+                        .font(.subheadline)
+                }
+                .navigationTitle("予定を追加")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    MawaruSheetToolbar(onClose: { last = "閉じる"; sheet = false },
+                                       onConfirm: { last = "決定"; sheet = false })
+                }
+            }
+            .presentationDetents([.medium, .large])
         }
         .glassDrawer(isPresented: $drawer) {
             VStack(alignment: .leading, spacing: 4) {

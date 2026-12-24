@@ -73,12 +73,12 @@ extension View {
     }
 }
 
-/// シートの左上の閉じる（iOS 26 のガラスの ×）
+/// シートの左上の閉じる（iOS 26 のガラスの丸ボタン。中の絵はまわるのアイコン）
 private struct CloseButton: ToolbarContent {
     let action: () -> Void
     var body: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button(role: .close, action: action).accessibilityIdentifier("sheet-close")
+            MawaruCloseButton(action: action).accessibilityIdentifier("sheet-close")
         }
     }
 }
@@ -120,7 +120,7 @@ private struct ExportSheet: View {
             .toolbar {
                 CloseButton { dismiss() }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .confirm) { dismiss() }
+                    MawaruConfirmButton { dismiss() }
                 }
             }
             .navigationDestination(for: String.self) { f in
@@ -168,7 +168,7 @@ private struct EditorSheet: View {
                 .toolbar {
                     CloseButton { if text.isEmpty { dismiss() } else { confirmDiscard = true } }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(role: .confirm) { undo.show(t("saved")); dismiss() }
+                        MawaruConfirmButton { undo.show(t("saved")); dismiss() }
                             .disabled(text.isEmpty)
                     }
                 }
