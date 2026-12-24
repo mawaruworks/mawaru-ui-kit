@@ -51,6 +51,7 @@ public final class UndoCenter {
 
 private struct UndoHost: ViewModifier {
     let center: UndoCenter
+    let above: CGFloat
 
     func body(content: Content) -> some View {
         content.overlay(alignment: .bottom) {
@@ -71,7 +72,7 @@ private struct UndoHost: ViewModifier {
                 .glassEffect(.regular.interactive(), in: .capsule)
                 .frame(maxWidth: MawaruTokens.Layout.undoMaxWidth)
                 .padding(.horizontal, MawaruTokens.Space.l)
-                .padding(.bottom, MawaruTokens.Space.s)
+                .padding(.bottom, MawaruTokens.Space.s + above)
                 .gesture(DragGesture().onEnded { v in
                     if v.predictedEndTranslation.height > 40 { center.hide() }
                 })
@@ -84,6 +85,7 @@ private struct UndoHost: ViewModifier {
 }
 
 public extension View {
-    /// 取り消し札を出す場所
-    func mawaruUndoHost(_ center: UndoCenter) -> some View { modifier(UndoHost(center: center)) }
+    /// 取り消し札を出す場所。above は下にあるもの（タブバーなど）の高さで、札はその上に出る
+    /// （Android 版はタブの高さ＋余白の分だけ上に出す。Kinari 2026-12-24「Kotlinと違う」）
+    func mawaruUndoHost(_ center: UndoCenter, above: CGFloat = 0) -> some View { modifier(UndoHost(center: center, above: above)) }
 }
