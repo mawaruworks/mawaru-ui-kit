@@ -75,7 +75,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,6 +97,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -113,7 +114,8 @@ import works.mawaru.ui.R
 import androidx.compose.ui.res.stringResource
 
 /**
- * シートの中の「ページ」の積み重ね。シートの上にシートを重ねる代わりに、これで一段深く進む。
+ * シートの中の「ページ」の積み重ね。同じ用事を一段深く進むときは、シートを重ねずにこれを使う。
+ * 別の短い用事（日付を選ぶ、操作を選ぶなど）を挟むときだけ、[MawaruSheet] の上に [MawaruSheet] を重ねてよい（1枚まで）。
  */
 class SheetNav<T>(root: T) {
     internal val stack = mutableStateListOf(root)
@@ -412,7 +414,7 @@ fun <T> MawaruSheet(
     // 段のあるシート：今どれだけ全画面に近いか（0＝半分、1＝全画面）。シートの位置（標準の SheetState）から出す
     val density = LocalDensity.current
     val windowHeight = LocalWindowInfo.current.containerSize.height.toFloat()
-    // 画面の大きさ（spec 8）：幅 600 以上では iOS 寄りの形（下の角を画面の角に沿わせる・奥のページを縮める）をやめ、
+    // 画面の大きさ（spec 8）：幅 600 以上では iOS 寄りの形（下の角を画面の角に沿わせる・重ねたとき下のシートを縮める）をやめ、
     // 幅は最大 640 で中央（Material 標準の上限）、角は上下とも 38 の浮いたカードにする
     val win = LocalMawaruWindow.current
     val wide = !win.compact
@@ -435,11 +437,23 @@ fun <T> MawaruSheet(
             ((half - offset) / half).coerceIn(0f, 1f)
         }
     }
-    // 全画面まで引き上げるにつれて、後ろのページを奥へ下げる（iOS の全画面シート）。段のあるシートだけ
-    if (detents && !wide) {
-        val backdrop = LocalBackdrop.current
-        LaunchedEffect(backdrop) { snapshotFlow { attach }.collect { backdrop.progress = it } }
-        DisposableEffect(backdrop) { onDispose { backdrop.progress = 0f } }
+    // シートの重なり（iOS 26 と同じ）：1枚目を出しても後ろのページは縮めない。シートの上にシートを重ねたときだけ、
+    // 上のシートの出具合（指に追従）に合わせて、下のシートが縮んで奥へ下がる
+    val backdrop = LocalBackdrop.current
+    var sheetHeight by remember { mutableIntStateOf(0) }
+    // シートが動ける範囲の高さ（標準のシートの位置はこの範囲の上端から測られる）
+    val range by rememberUpdatedState(windowHeight - if (detents) topGap else with(density) { tabletopTop?.toPx() ?: 0f })
+    val layer = remember(state) {
+        SheetLayer {
+            val offset = runCatching { state.requireOffset() }.getOrNull()
+            // 最初に止まる段で見えている高さ：半分の段があれば範囲の半分まで、なければ中身の高さ
+            val rest = if (detents || halfStep) minOf(sheetHeight.toFloat(), range / 2f) else sheetHeight.toFloat()
+            if (offset == null || rest <= 0f) 0f else ((range - offset) / rest).coerceIn(0f, 1f)
+        }
+    }
+    DisposableEffect(backdrop, layer) {
+        backdrop.push(layer)
+        onDispose { backdrop.remove(layer) }
     }
     val scope = rememberCoroutineScope()
     // 指を離したときの行き先と着地（iOS 式の慣性。下の SheetRelease）。取れないときは標準の動きのまま
@@ -505,10 +519,15 @@ fun <T> MawaruSheet(
             )
         },
         // 段のあるシートは iOS と同じく一番上までは行かず、ステータスバーの下に少し隙間を残して止まる
-        // （奥へ下がった後ろのページの頭がのぞく）。シートが動ける範囲の上端を「ステータスバー＋のぞき分」まで下げる
+        // （シートを重ねたとき、奥へ下がった下のシートの頭がここにのぞく）。シートが動ける範囲の上端を「ステータスバー＋のぞき分」まで下げる
         modifier = (if (detents) Modifier.padding(top = with(density) { topGap.toDp() }) else Modifier.padding(start = inset, end = inset, bottom = inset))
             .then(if (!detents && tabletopTop != null) Modifier.padding(top = tabletopTop) else Modifier)
-            .then(if (bookStart != null) Modifier.padding(start = bookStart) else Modifier),
+            .then(if (bookStart != null) Modifier.padding(start = bookStart) else Modifier)
+            .then(
+                if (wide) Modifier
+                else Modifier.recedeSheet({ backdrop.coverOf(layer) }, top = { runCatching { state.requireOffset() }.getOrDefault(0f) }),
+            )
+            .onSizeChanged { sheetHeight = it.height },
         // 段のあるシートは上の空きを外側で取っているので、標準がシートの中に足すステータスバー分の余白は入れない
         // （入れると全画面でつまみの上が大きく空く）。下はナビゲーションバー分を中身の Column で取る
         contentWindowInsets = if (detents) { { WindowInsets(0) } } else { { BottomSheetDefaults.windowInsets } },

@@ -153,7 +153,7 @@ class MainActivity : ComponentActivity() {
             MawaruTheme(useAllo = useAllo) {
              // 窓の幅・高さと折れ方を測って配る（containers/Adaptive.kt）。骨組みはこれで切り替わる
              ProvideMawaruWindow {
-              // 全画面のシートの後ろでページを奥へ下げるための包み（containers/Backdrop.kt）
+              // シートの重なりを配る包み（重ねたとき下のシートが奥へ下がる）（containers/Backdrop.kt）
               MawaruBackdrop {
                 val win = LocalMawaruWindow.current
                 val nav = rememberNavController()
