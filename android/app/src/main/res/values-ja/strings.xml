@@ -524,7 +524,7 @@
     <string name="hinge_horizontal">横、上から %1$d dp</string>
     <string name="screen_breakpoints">骨組みが変わる幅</string>
     <string name="screen_rules">決まり</string>
-    <string name="screen_rule1">幅 600 未満：下のバー。シートは下から出て、奥のページが縮む。</string>
+    <string name="screen_rule1">幅 600 未満：下のバー。シートは下から出て、重ねると下のシートが縮む。</string>
     <string name="screen_rule2">600 以上：左のレール。シートは幅 640 まで、新規作成は中央のフォームシートで開く。</string>
     <string name="screen_rule3">720 以上：一覧と中身を横に並べる。あいだのつまみで幅を変えられる。</string>
     <string name="screen_rule4">1200 以上：タブと履歴を出したサイドバー。</string>

@@ -573,10 +573,11 @@ private fun DrawerContent(inSidebar: Boolean = false, onPick: () -> Unit) {
 /* ---------- シート内ページの見本 ---------- */
 
 @Composable
-private fun DetentSheet(onDismiss: () -> Unit) {
+private fun DetentSheet(title: String = stringResource(R.string.places), stacked: Boolean = false, onDismiss: () -> Unit) {
     // iOS の medium / large に当たる2段のシート。半分で開き、引き上げるか一覧を上にスクロールすると全画面になる
+    // 行を押すと、もう1枚のシートを重ねる（下のシートが縮んで奥へ下がる見本。重ねるのは1枚まで）
     val nav = rememberSheetNav(Unit)
-    val title = stringResource(R.string.places)
+    var opened by remember { mutableStateOf<Int?>(null) }
     MawaruSheet(
         nav = nav,
         title = { title },
@@ -590,11 +591,12 @@ private fun DetentSheet(onDismiss: () -> Unit) {
                         title = stringResource(R.string.place_n, i + 1),
                         supporting = stringResource(R.string.meters_away, (i + 1) * 120),
                         shape = groupShape(i, 24),
-                        onClick = {},
+                        onClick = { if (!stacked) opened = i + 1 },
                     )
                 }
             }
         }
+        opened?.let { n -> DetentSheet(stringResource(R.string.place_n, n), stacked = true, onDismiss = { opened = null }) }
     }
 }
 

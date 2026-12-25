@@ -82,7 +82,7 @@ data class MawaruWindow(
             else -> WidthClass.ExtraLarge
         }
 
-    /** スマホの幅（600 未満）。シートの iOS 寄りの形と「奥のページが縮む」動きはこのときだけ */
+    /** スマホの幅（600 未満）。シートの iOS 寄りの形と、奥のもの（重ねたときの下のシート・ドロワーの後ろのページ）が縮む動きはこのときだけ */
     val compact: Boolean get() = width < L.bpMedium
 
     /** 高さが低い（480 未満） */
