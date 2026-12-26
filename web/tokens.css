@@ -1,22 +1,22 @@
 /* 生成ファイル。直接編集せず tokens/tokens.json を編集して node scripts/build-tokens.mjs を実行する。 */
 :root {
   color-scheme: light dark;
-  --mw-frame: light-dark(#F0F0F0, #1F1F1F);
-  --mw-panel: light-dark(#F0F0F0, #1F1F1F);
-  --mw-card: light-dark(#FFFFFF, #393939);
-  --mw-raised: light-dark(#FFFFFF, #2A2A2A);
-  --mw-fill: light-dark(#E3E3E3, #353535);
-  --mw-track: light-dark(#C7C7C7, #5E5E5E);
-  --mw-field: light-dark(#E3E3E3, #424242);
-  --mw-thumb: light-dark(#FFFFFF, #5E5E5E);
-  --mw-ink: light-dark(#1F1F1F, #E2E2E2);
-  --mw-ink-sub: light-dark(#474747, #C6C6C6);
-  --mw-ink-faint: light-dark(#8F8F8F, #8E8E8E);
-  --mw-grabber: light-dark(#C5C5C7, #646467);
+  --mw-frame: light-dark(#F2F2F7, #1C1C1E);
+  --mw-panel: light-dark(#F2F2F7, #1C1C1E);
+  --mw-card: light-dark(#FFFFFF, #38383B);
+  --mw-raised: light-dark(#FFFFFF, #2A2A2D);
+  --mw-fill: light-dark(#E5E5EA, #353538);
+  --mw-track: light-dark(#C7C7CC, #5E5E62);
+  --mw-field: light-dark(#E5E5EA, #414144);
+  --mw-thumb: light-dark(#FFFFFF, #5E5E62);
+  --mw-ink: light-dark(#1E1E21, #E2E2E6);
+  --mw-ink-sub: light-dark(#46464B, #C6C6CB);
+  --mw-ink-faint: light-dark(#8E8E93, #8E8E93);
+  --mw-grabber: light-dark(#C5C5CA, #646467);
   --mw-accent: light-dark(#2F5BEA, #7D9BFF);
   --mw-danger: light-dark(#C0392B, #FF7A62);
-  --mw-inverse: light-dark(#303030, #E2E2E2);
-  --mw-on-inverse: light-dark(#F2F2F2, #303030);
+  --mw-inverse: light-dark(#2F2F33, #E2E2E6);
+  --mw-on-inverse: light-dark(#F2F2F7, #2F2F33);
   --mw-inverse-accent: light-dark(#A8C0FF, #2549C9);
   --mw-scrim: #111111;
   --mw-scrim-opacity: 0.16;
@@ -54,6 +54,8 @@
   --mw-icon-button: 44px;
   --mw-icon-button-icon: 24px;
   --mw-icon-button-wide: 52px;
+  --mw-bp-header-actions: 400px;
+  --mw-header-actions-compact-gap: 4px;
   --mw-dialog-button-height: 48px;
   --mw-menu-width: 250px;
   --mw-menu-min-width: 160px;

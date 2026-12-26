@@ -3,22 +3,22 @@ import SwiftUI
 
 public enum MawaruTokens {
     public enum Color {
-        public static let frame = SwiftUI.Color(light: (0.941, 0.941, 0.941), dark: (0.122, 0.122, 0.122))
-        public static let panel = SwiftUI.Color(light: (0.941, 0.941, 0.941), dark: (0.122, 0.122, 0.122))
-        public static let card = SwiftUI.Color(light: (1.000, 1.000, 1.000), dark: (0.224, 0.224, 0.224))
-        public static let raised = SwiftUI.Color(light: (1.000, 1.000, 1.000), dark: (0.165, 0.165, 0.165))
-        public static let fill = SwiftUI.Color(light: (0.890, 0.890, 0.890), dark: (0.208, 0.208, 0.208))
-        public static let track = SwiftUI.Color(light: (0.780, 0.780, 0.780), dark: (0.369, 0.369, 0.369))
-        public static let field = SwiftUI.Color(light: (0.890, 0.890, 0.890), dark: (0.259, 0.259, 0.259))
-        public static let thumb = SwiftUI.Color(light: (1.000, 1.000, 1.000), dark: (0.369, 0.369, 0.369))
-        public static let ink = SwiftUI.Color(light: (0.122, 0.122, 0.122), dark: (0.886, 0.886, 0.886))
-        public static let inkSub = SwiftUI.Color(light: (0.278, 0.278, 0.278), dark: (0.776, 0.776, 0.776))
-        public static let inkFaint = SwiftUI.Color(light: (0.561, 0.561, 0.561), dark: (0.557, 0.557, 0.557))
-        public static let grabber = SwiftUI.Color(light: (0.773, 0.773, 0.780), dark: (0.392, 0.392, 0.404))
+        public static let frame = SwiftUI.Color(light: (0.949, 0.949, 0.969), dark: (0.110, 0.110, 0.118))
+        public static let panel = SwiftUI.Color(light: (0.949, 0.949, 0.969), dark: (0.110, 0.110, 0.118))
+        public static let card = SwiftUI.Color(light: (1.000, 1.000, 1.000), dark: (0.220, 0.220, 0.231))
+        public static let raised = SwiftUI.Color(light: (1.000, 1.000, 1.000), dark: (0.165, 0.165, 0.176))
+        public static let fill = SwiftUI.Color(light: (0.898, 0.898, 0.918), dark: (0.208, 0.208, 0.220))
+        public static let track = SwiftUI.Color(light: (0.780, 0.780, 0.800), dark: (0.369, 0.369, 0.384))
+        public static let field = SwiftUI.Color(light: (0.898, 0.898, 0.918), dark: (0.255, 0.255, 0.267))
+        public static let thumb = SwiftUI.Color(light: (1.000, 1.000, 1.000), dark: (0.369, 0.369, 0.384))
+        public static let ink = SwiftUI.Color(light: (0.118, 0.118, 0.129), dark: (0.886, 0.886, 0.902))
+        public static let inkSub = SwiftUI.Color(light: (0.275, 0.275, 0.294), dark: (0.776, 0.776, 0.796))
+        public static let inkFaint = SwiftUI.Color(light: (0.557, 0.557, 0.576), dark: (0.557, 0.557, 0.576))
+        public static let grabber = SwiftUI.Color(light: (0.773, 0.773, 0.792), dark: (0.392, 0.392, 0.404))
         public static let accent = SwiftUI.Color(light: (0.184, 0.357, 0.918), dark: (0.490, 0.608, 1.000))
         public static let danger = SwiftUI.Color(light: (0.753, 0.224, 0.169), dark: (1.000, 0.478, 0.384))
-        public static let inverse = SwiftUI.Color(light: (0.188, 0.188, 0.188), dark: (0.886, 0.886, 0.886))
-        public static let onInverse = SwiftUI.Color(light: (0.949, 0.949, 0.949), dark: (0.188, 0.188, 0.188))
+        public static let inverse = SwiftUI.Color(light: (0.184, 0.184, 0.200), dark: (0.886, 0.886, 0.902))
+        public static let onInverse = SwiftUI.Color(light: (0.949, 0.949, 0.969), dark: (0.184, 0.184, 0.200))
         public static let inverseAccent = SwiftUI.Color(light: (0.659, 0.753, 1.000), dark: (0.145, 0.286, 0.788))
     }
     public static let scrimOpacityLight: Double = 0.16
@@ -74,6 +74,8 @@ public enum MawaruTokens {
         public static let iconButton: CGFloat = 44
         public static let iconButtonIcon: CGFloat = 24
         public static let iconButtonWide: CGFloat = 52
+        public static let bpHeaderActions: CGFloat = 400
+        public static let headerActionsCompactGap: CGFloat = 4
         public static let dialogButtonHeight: CGFloat = 48
         public static let menuWidth: CGFloat = 250
         public static let menuMinWidth: CGFloat = 160
