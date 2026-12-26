@@ -297,7 +297,7 @@ internal fun smoothCorner(path: Path, cx: Float, cy: Float, radius: Float, rotat
 /**
  * シートのヘッダー（[MawaruSheet] の上に付いているものと同じ）。左に丸い × か ←、中央にタイトル、右に任意の丸ボタン。
  * [MawaruSheet] を使わない器（アプリ独自のリサイズシートなど）でも、キットと同じ見出しを付けたいときに使う。
- * 上 4・左右 16・下 16 の余白込み。[back] で × と ← が入れ替わり、[forward] はタイトルの入れ替わる向き（進む＝下から上）。
+ * 上 4・左右 16・下 12 の余白込み。[back] で × と ← が入れ替わり、[forward] はタイトルの入れ替わる向き（進む＝下から上）。
  */
 @Composable
 fun MawaruSheetHeader(
@@ -315,8 +315,8 @@ fun MawaruSheetHeader(
                 start = MawaruTokens.Space.l,
                 end = MawaruTokens.Space.l,
                 top = MawaruTokens.Space.xs,
-                // ヘッダーと中身のあいだ：iOS 26 のシートに合わせて少しゆったり（8 → 16）
-                bottom = MawaruTokens.Space.l,
+                // ヘッダーと中身のあいだ：Android のアプリのページと同じく、ボタンの下 12 で中身が切れる（Nook 2026-12-26）
+                bottom = MawaruTokens.Space.m,
             )
             .height(MawaruTokens.Layout.iconButton),
     ) {
