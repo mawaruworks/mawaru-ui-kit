@@ -48,6 +48,7 @@ import works.mawaru.uikit.theme.Mw
  *     縮みきる手前で左上のアイコンの横に小さいタイトルが現れる
  *   - 下へスクロールしていちばん上に戻ると、大きいタイトルがまた出てくる
  *   縮み方・指を離したあとの吸い付き・はじいたときの勢いは、標準の exitUntilCollapsedScrollBehavior のまま
+ * [leadingIcon] は上部バーの左端にアイコン（戻るなど）があるか。false なら小さいタイトルはアイコン分を空けず、大きいタイトルと同じ左端（32）に出る
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,6 +56,7 @@ fun MawaruFrame(
     topBar: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
+    leadingIcon: Boolean = true,
     bottomDock: (@Composable () -> Unit)? = null,
     floatingDock: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -104,8 +106,12 @@ fun MawaruFrame(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .align(Alignment.CenterStart)
-                        // 左のアイコンの右から 16 空ける（入力画面の BarTitle と同じ位置）
-                        .padding(start = MawaruTokens.Space.s * 2 + L.iconButton + MawaruTokens.Space.l, end = L.iconButton * 2 + MawaruTokens.Space.l)
+                        // 左にアイコンがあれば、その右から 16 空ける（入力画面の BarTitle と同じ位置）。
+                        // 左にアイコンがない画面（タブのトップなど）では、アイコン分を空けずに大きいタイトルと同じ左端（32）にそろえる
+                        .padding(
+                            start = if (leadingIcon) MawaruTokens.Space.s * 2 + L.iconButton + MawaruTokens.Space.l else MawaruTokens.Space.l * 2,
+                            end = L.iconButton * 2 + MawaruTokens.Space.l,
+                        )
                         .graphicsLayer { alpha = ((collapsed() - 0.5f) / 0.5f).coerceIn(0f, 1f) },
                 )
             }
