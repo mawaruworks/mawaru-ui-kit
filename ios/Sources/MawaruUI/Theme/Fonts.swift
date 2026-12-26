@@ -23,6 +23,22 @@ public enum MawaruFonts {
     /// アプリの起動時に一度呼ぶ（呼ばなくても、最初に字を描くときに登録される）
     public static func register() { _ = registered }
 
+    /// 日本語の表示に使う3つの太さのフォント（PostScript 名）。Regular 400・Medium 500・Bold 700
+    public struct SansFaces: Sendable {
+        public var regular: String
+        public var medium: String
+        public var bold: String
+        public init(regular: String, medium: String, bold: String) {
+            self.regular = regular; self.medium = medium; self.bold = bold
+        }
+        /// キットに同梱のまわるサンズ（まる）
+        public static let maru = SansFaces(regular: "MawaruMaruSans-Regular", medium: "MawaruMaruSans-Medium", bold: "MawaruMaruSans-Bold")
+    }
+
+    /// 日本語の表示のフォントを差し替える口（例：角ゴシックの Wao Kaku Sans）。
+    /// アプリが自分で同梱・登録したフォントの PostScript 名を、最初の画面を描く前（App の init）に入れる。何もしなければまる
+    nonisolated(unsafe) public static var sansFaces: SansFaces = .maru
+
     /// Allo を太さ [weight]（100〜900）で
     public static func allo(size: CGFloat, weight: Int) -> UIFont {
         register()
@@ -39,9 +55,9 @@ public enum MawaruFonts {
     public static func sans(size: CGFloat, weight: Int) -> UIFont {
         register()
         let name = switch weight {
-        case ..<450: "MawaruMaruSans-Regular"
-        case ..<550: "MawaruMaruSans-Medium"
-        default: "MawaruMaruSans-Bold"
+        case ..<450: sansFaces.regular
+        case ..<550: sansFaces.medium
+        default: sansFaces.bold
         }
         let palt: [UIFontDescriptor.FeatureKey: Any] = [
             UIFontDescriptor.FeatureKey(rawValue: kCTFontOpenTypeFeatureTag as String): "palt",
