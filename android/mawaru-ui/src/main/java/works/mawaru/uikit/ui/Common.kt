@@ -175,6 +175,8 @@ fun PlainRow(
     destructive: Boolean = false,
     /** false で左右の外側の余白 16 を取らない（スワイプの行など、外側の器が余白を持つとき） */
     inset: Boolean = true,
+    /** true で押せない行でも見出しを太字に（設定の項目名など。押せる行はいつも太字） */
+    titleBold: Boolean = false,
     /** null で押せない行（ステッパーなど、行の中の部品だけが押せるとき。行全体に波紋を出さない） */
     onClick: (() -> Unit)?,
 ) {
@@ -200,7 +202,7 @@ fun PlainRow(
     ) {
         if (leading != null) leading()
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge.let { if (onClick != null) it.action else it }, color = if (destructive) Mw.colors.danger else Mw.colors.ink)
+            Text(title, style = MaterialTheme.typography.bodyLarge.let { if (onClick != null || titleBold) it.action else it }, color = if (destructive) Mw.colors.danger else Mw.colors.ink)
             if (supporting != null) {
                 Text(supporting, style = MaterialTheme.typography.bodyMedium, color = Mw.colors.inkSub)
             }
