@@ -44,6 +44,7 @@ public enum MawaruIcon: String, CaseIterable, Sendable {
     case moon
     case moreVert
     case music
+    case openOutside
     case pencil
     case photo
     case pin
@@ -57,6 +58,7 @@ public enum MawaruIcon: String, CaseIterable, Sendable {
     case star
     case trash
     case typography
+    case undo
     case user
     case waveform
     case widgets
@@ -109,6 +111,7 @@ public enum MawaruIcon: String, CaseIterable, Sendable {
         case .moon: "M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"
         case .moreVert: "M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"
         case .music: "M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0 M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0 M9 17v-13h10v13 M9 8h10"
+        case .openOutside: "M17 7l-10 10 M8 7h9v9"
         case .pencil: "M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4 M13.5 6.5l4 4"
         case .photo: "M15 8h.01 M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12 M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5 M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3"
         case .pin: "M15 4.5l-4 4l-4 1.5l-1.5 1.5l7 7l1.5 -1.5l1.5 -4l4 -4 M9 15l-4.5 4.5 M14.5 4l5.5 5.5"
@@ -122,6 +125,7 @@ public enum MawaruIcon: String, CaseIterable, Sendable {
         case .star: "M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"
         case .trash: "M4 7l16 0 M10 11l0 6 M14 11l0 6 M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12 M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3"
         case .typography: "M4 20l3 0 M14 20l7 0 M6.9 15l6.9 0 M10.2 6.3l5.8 13.7 M5 20l6 -16l2 0l7 16"
+        case .undo: "M9 14l-4 -4l4 -4 M5 10h11a4 4 0 1 1 0 8h-1"
         case .user: "M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0 M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"
         case .waveform: "M4 10.5v3 M8 7v10 M12 8v8 M16 4v16 M20 10v4"
         case .widgets: "M4 7h3a1 1 0 0 0 1 -1v-1a2 2 0 0 1 4 0v1a1 1 0 0 0 1 1h3a1 1 0 0 1 1 1v3a1 1 0 0 0 1 1h1a2 2 0 0 1 0 4h-1a1 1 0 0 0 -1 1v3a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-1a2 2 0 0 0 -4 0v1a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1h1a2 2 0 0 0 0 -4h-1a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1"
@@ -143,7 +147,7 @@ public enum MawaruIcon: String, CaseIterable, Sendable {
     /// 右から左に書く言語で左右を反転するもの（矢印など）
     public var autoMirror: Bool {
         switch self {
-        case .arrowBack, .arrowForward, .chevronRight, .layoutSidebar: true
+        case .arrowBack, .arrowForward, .chevronRight, .layoutSidebar, .openOutside, .undo: true
         default: false
         }
     }
