@@ -1,6 +1,7 @@
 # MAWARU UI Kit
 
 作業を始める前に `HANDOFF.md`（経緯・決めたこと・次にやること）と `spec/README.md`（共通ルール）を読む。
+指の操作・小窓（PiP）・ビューア・キーボード・振動に触るときは、先に `spec/patterns/README.md`（決まり帳の目次）から合う項目を選んで読む。直したことは同じ項目に書き足す。
 
 - 色・余白・角丸・動きの値は `tokens/tokens.json` だけを編集し、`node scripts/build-tokens.mjs` で各プラットフォーム用のコードを生成する。生成されたファイルは直接編集しない
 - 画面側では Material の部品を直接使わず、`android/mawaru-ui/.../containers/` の共通の器を通す
