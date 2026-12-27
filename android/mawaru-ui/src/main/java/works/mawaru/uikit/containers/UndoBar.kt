@@ -34,6 +34,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -212,11 +215,18 @@ private fun UndoBarContent(state: MawaruUndoState, item: MawaruUndoState.Item, a
         Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
             val at = item.message.indexOf(NAME)
             if (item.name != null && at >= 0) {
+                // 名前だけを切って1つの文にする（3つに分けると、切った名前のうしろに隙間が残る）
                 val before = item.message.substring(0, at)
                 val after = item.message.substring(at + NAME.length)
-                if (before.isNotEmpty()) Text(before, style = text, color = ink, maxLines = 1, softWrap = false)
-                Text(item.name, style = text, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (after.isNotEmpty()) Text(after, style = text, color = ink, maxLines = 1, softWrap = false)
+                val measurer = rememberTextMeasurer()
+                BoxWithConstraints {
+                    val shown = remember(item, constraints.maxWidth, text) {
+                        fitName(before, item.name, after, constraints.maxWidth) { candidate ->
+                            measurer.measure(candidate, text, maxLines = 1, softWrap = false).size.width
+                        }
+                    }
+                    Text(shown, style = text, color = ink, maxLines = 1, softWrap = false)
+                }
             } else {
                 Text(item.message, style = text, color = ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
@@ -241,6 +251,24 @@ private fun UndoBarContent(state: MawaruUndoState, item: MawaruUndoState.Item, a
             }
         }
     }
+}
+
+/** before＋name＋after が [maxWidth] に入るよう、name の後ろだけを「…」で切る（前後の文言はいつも残す） */
+internal fun fitName(before: String, name: String, after: String, maxWidth: Int, widthOf: (String) -> Int): String {
+    val full = before + name + after
+    if (maxWidth == Constraints.Infinity || widthOf(full) <= maxWidth) return full
+    fun cut(k: Int): String {
+        var end = k
+        if (end in 1 until name.length && Character.isLowSurrogate(name[end])) end-- // 絵文字などを半分で切らない
+        return before + name.substring(0, end).trimEnd() + "…" + after
+    }
+    var lo = 0
+    var hi = name.length - 1
+    while (lo < hi) {
+        val mid = (lo + hi + 1) / 2
+        if (widthOf(cut(mid)) <= maxWidth) lo = mid else hi = mid - 1
+    }
+    return cut(lo)
 }
 
 /** [color] を [ground] の上で文字として読める濃さ（コントラスト 4.5:1）まで、白か黒に寄せる */
