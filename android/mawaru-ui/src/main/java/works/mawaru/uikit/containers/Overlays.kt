@@ -243,7 +243,7 @@ fun MawaruActionSheet(
     }
 }
 
-/** 取り消しバー：操作のすぐあとに下に出て知らせる。「元に戻す」は付けても付けなくてもよい（付けると青い文字）。自動で消える */
+/** 古い取り消しバー（M3 Snackbar のまま。横幅いっぱい・操作は決まった青）。新しく使うときは UndoBar.kt の [MawaruUndoBar] にする */
 @Composable
 fun MawaruUndoHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
     SnackbarHost(state, modifier) { data ->
