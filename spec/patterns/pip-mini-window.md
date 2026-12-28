@@ -32,13 +32,12 @@
 - 動いている途中で触れたら、いまの位置から指に付ける（跳ねさせない）。
 - iOSで全画面のシート（fullScreenCover）を使うと、出入りが下からの決まった動きになり、小窓とつながらない。画面に重ねて出す。
 - 縦のまま全画面をやめるときも、上へ引いた動きを逆にたどって戻す。
-- 再生画面と小窓で別々の映像の面を使うと、入れ替わる瞬間に1〜2コマ黒くなる。入れ替える直前のコマを絵として取り、新しい面に最初のコマが出るまで重ねる（Android：TextureView.getBitmap と onRenderedFirstFrame、iOS：AVPlayerItemVideoOutput と AVPlayerLayer.isReadyForDisplay）。（動画アプリ 12-27）
-- Android の映像の面は TextureView にする。SurfaceView には Compose の透明度・縮小・切り抜きが効かず、薄くしながら消す動きができない。
+- 再生画面と小窓で別々の映像の面を使うと、入れ替わる瞬間に1〜2コマ黒くなる。入れ替える直前のコマを写し、新しい面に最初のコマが出るまで重ねる（Android：PixelCopy と onRenderedFirstFrame、iOS：snapshotView と AVPlayerLayer.isReadyForDisplay）。写すのは開け閉めの瞬間だけにする。（動画アプリ 12-27）
+- Android の映像の面は SurfaceView のまま。TextureView は透明度が効くが、再生中ずっと負担が増える（実機で CPU が増えた 12-28）。SurfaceView には透明度が効かないので、薄くしながら消すときは、コマを写して重ね、面を隠して、写した絵のほうを薄くする。iOS も、コマを取り出す出口（AVPlayerItemVideoOutput）を付けっぱなしにしない。
 - 縮む先は、小窓をまだ一度も出していなくても、小窓の最初の位置と同じにする（タブバーの高さを測って使う）。
 - iOS で透明度を withAnimation に任せると、始めと終わりの値の間をまっすぐつなぐので、「進み具合の0.2で消える」のような決まりが開くときに効かない。進み具合を Animatable で受けて、毎コマ計算する。
 - × で閉じるときも、ぱっと消さず、小さくなりながら消す（OSのPiPと同じ）。
-- Android は、下へ引くと下の真ん中に「×」の的を出し、重ねて離すか下へ強く投げると、的へ吸い込まれて消える（AndroidのPiPと同じ）。iOSのPiPにはないので入れない。
-  - 本物より早く消さない。本物（Pixel）は真下へ90pxでは残り、200pxで消える。間違って消えるほうが困る。的で消したら、次の小窓は最初の位置に出す。
+- アプリの中の小窓には、下の的へ引いて捨てる動きを置かない。閉じるのは右上の × だけ。下へ引いても投げても、下の端で止まる。アプリの外のPiPはOSの動きのまま。（Kinari 12-27）
 
 ## アプリの外の小窓（OSのPiP）
 - 自動で小窓にするのは映像があるときだけ。Android 12以上は `setAutoEnterEnabled`、11以下は `onUserLeaveHint`。
