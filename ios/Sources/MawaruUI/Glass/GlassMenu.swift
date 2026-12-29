@@ -29,10 +29,13 @@ public struct GlassReactions {
     public var selected: Set<String>
     /// 選んだ絵文字。nil は「ほかの絵文字」の＋
     public var onPick: (String?) -> Void
+    /// 付けてある絵文字に敷く色（アプリのテーマカラーを渡す。Android 版は accent を差しかえて同じことをしている）
+    public var tint: Color
 
-    public init(_ emojis: [String], selected: Set<String> = [], onPick: @escaping (String?) -> Void) {
+    public init(_ emojis: [String], selected: Set<String> = [], tint: Color = Mw.accent, onPick: @escaping (String?) -> Void) {
         self.emojis = emojis
         self.selected = selected
+        self.tint = tint
         self.onPick = onPick
     }
 }
@@ -235,7 +238,7 @@ struct GlassReactionBar: View {
         let on = hovered == index
         return content()
             .frame(width: GlassReactionMetrics.dot, height: GlassReactionMetrics.dot)
-            .background(selected ? Mw.accent.opacity(0.18) : Color.clear, in: Circle())
+            .background(selected ? reactions.tint.opacity(0.18) : Color.clear, in: Circle())
             .scaleEffect(on ? GlassReactionMetrics.hoverScale : 1)
             .animation(MawaruTokens.Spring.spatialFast, value: on)
             .accessibilityElement(children: .ignore)
