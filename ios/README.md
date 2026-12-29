@@ -24,6 +24,8 @@ ios/
 - キットから持ち込むのは色（Mw）・フォント（`.mawaruFont`、バーの文字は `MawaruNavigationFonts`）・アイコン（標準の部品には `MawaruIcon.image`）だけ
 - iOS に標準がないものは基本作らない：ドロワー・浮かぶドックは出さない（iPad は将来サイドバー）。例外は取り消し札（`UndoCenter`、ガラスの面）
 - 文字は `.mawaruFont(.body)` のように段で指定する。行の高さは lineSpacing で行と行のあいだにだけ足す（spec 5.8 の Center＋Trim.Both と同じ）。padding で字の位置をずらさない
+- タブの絵は、ラベルに線の絵、`.mawaruTabSelectedImages([...], selection:)` に塗りの絵を渡す。標準のタブバーがレンズの中に塗り、外に線を描くので、なぞっているあいだレンズにかかった部分だけ塗りになる（2026-12-24 Kinari）。選んでいるかで絵を1枚ずつ差し替えると、これが出ない
+- メニューは標準（ボタンから開く `Menu`、長押しの `.contextMenu`）。ボタンがそのままメニューに広がる iOS 26 の動きを残すため。字は標準の字（まわるのフォントにはできない）、アイコンはまわるのものを渡す。自作のガラスのメニュー（`.glassContextMenu`）は、チャットの吹き出しの長押し（絵文字の帯つき）だけに使い、字は標準と同じシステムの字・ふつうの太さ（Kinari 2026-12-24）。画面の外側に `.glassMenuHost()` が要る
 - アイコンは `MawaruIconView(.search)`（標準の部品に渡すときは `MawaruIcon.search.image`）。SF Symbols は使わない（検索タブなど OS が自分で出すものは除く）
 
 ## 手元（Mac）で動かす

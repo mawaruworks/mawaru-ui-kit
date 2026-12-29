@@ -44,7 +44,7 @@ struct SettingsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .close) { dismiss() }
+                    MawaruCloseButton { dismiss() }
                         .accessibilityIdentifier("sheet-close")
                 }
             }

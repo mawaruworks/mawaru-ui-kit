@@ -1,0 +1,27 @@
+# iOS 標準の長押しメニューを計る道具（見本アプリとは別）。
+#   cd ios/Tools/MenuProbe && xcodegen
+name: MenuProbe
+options:
+  bundleIdPrefix: works.mawaru
+  deploymentTarget:
+    iOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""
+targets:
+  MenuProbe:
+    type: application
+    platform: iOS
+    sources:
+      - path: MenuProbe
+    info:
+      path: MenuProbe/Info.plist
+      properties:
+        UILaunchScreen:
+          UIColorName: ""
+        UIFileSharingEnabled: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: works.mawaru.menuprobe
+        CODE_SIGN_STYLE: Automatic

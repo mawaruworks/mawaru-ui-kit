@@ -203,7 +203,7 @@ private struct SampleTabs: View {
                         .navigationTitle(t(tabs[i].0))
                         .toolbar {
                             ToolbarItem(placement: .topBarTrailing) {
-                                Button(role: .close) { dismiss() }.accessibilityIdentifier("sheet-close")
+                                MawaruCloseButton { dismiss() }.accessibilityIdentifier("sheet-close")
                             }
                         }
                     }
