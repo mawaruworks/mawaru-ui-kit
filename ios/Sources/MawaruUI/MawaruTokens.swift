@@ -74,6 +74,8 @@ public enum MawaruTokens {
         public static let iconButton: CGFloat = 44
         public static let iconButtonIcon: CGFloat = 24
         public static let iconButtonWide: CGFloat = 52
+        public static let bpHeaderActions: CGFloat = 400
+        public static let headerActionsCompactGap: CGFloat = 4
         public static let dialogButtonHeight: CGFloat = 48
         public static let menuWidth: CGFloat = 250
         public static let menuMinWidth: CGFloat = 160
