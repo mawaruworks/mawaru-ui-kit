@@ -10,9 +10,10 @@ import UIKit
  */
 public enum MawaruNavigationFonts {
     @MainActor
-    public static func apply(language: MawaruLanguage, kitFonts: Bool) {
+    /// sansOnly が true なら英語でもまわるサンズ（[mawaruTheme] の sansOnly と同じにする）
+    public static func apply(language: MawaruLanguage, kitFonts: Bool, sansOnly: Bool = false) {
         func font(_ style: MawaruTextStyle, _ text: UIFont.TextStyle) -> UIFont {
-            UIFontMetrics(forTextStyle: text).scaledFont(for: style.uiFont(language: language, kitFonts: kitFonts, dynamicType: nil))
+            UIFontMetrics(forTextStyle: text).scaledFont(for: style.uiFont(language: language, kitFonts: kitFonts, sansOnly: sansOnly, dynamicType: nil))
         }
         // 大きいタイトルは Android の大きいタイトルと同じ 28・700、縮んだタイトルは barTitle（18・600）
         let large = font(MawaruTextStyle(size: 28, line: 36, weight: 700), .largeTitle)

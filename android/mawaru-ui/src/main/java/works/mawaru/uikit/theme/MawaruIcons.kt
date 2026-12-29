@@ -72,6 +72,10 @@ object MawaruIcons {
     val Waveform: ImageVector by lazy { line("Waveform", "M4 10.5v3 M8 7v10 M12 8v8 M16 4v16 M20 10v4") }
     val History: ImageVector by lazy { line("History", "M12 8l0 4l2 2 M3.05 11a9 9 0 1 1 .5 4m-.5 5v-5h5") }
     val Heart: ImageVector by lazy { line("Heart", "M19.5 12.572l-7.5 7.428l-7.5 -7.428a5 5 0 1 1 7.5 -6.566a5 5 0 1 1 7.5 6.572") }
+    /** 取り消しバーの「戻す」に付ける、戻る向きに折り返す矢印（Tabler arrow-back-up） */
+    val Undo: ImageVector by lazy { line("Undo", "M9 14l-4 -4l4 -4 M5 10h11a4 4 0 1 1 0 8h-1", autoMirror = true) }
+    /** よそ（設定アプリなど）へ移る操作に付ける、右上への矢印（Tabler arrow-up-right） */
+    val OpenOutside: ImageVector by lazy { line("OpenOutside", "M17 7l-10 10 M8 7h9v9", autoMirror = true) }
     val Music: ImageVector by lazy { line("Music", "M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0 M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0 M9 17v-13h10v13 M9 8h10") }
 
     private fun builder(name: String, autoMirror: Boolean) = ImageVector.Builder(

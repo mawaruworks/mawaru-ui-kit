@@ -40,7 +40,7 @@ public enum Mw {
         : UIColor.black.withAlphaComponent(MawaruTokens.scrimOpacityLight) })
 }
 
-/// 表示の言語。日本語ならまわるサンズ、英語なら Allo
+/// 表示の言語。日本語ならまわるサンズ、英語なら Allo（[mawaruTheme] の sansOnly で英語もまわるサンズにできる）
 public enum MawaruLanguage: String, CaseIterable, Sendable {
     case en, ja
 
@@ -54,6 +54,7 @@ public enum MawaruLanguage: String, CaseIterable, Sendable {
 
 private struct LanguageKey: EnvironmentKey { static let defaultValue = MawaruLanguage.device }
 private struct KitFontsKey: EnvironmentKey { static let defaultValue = true }
+private struct SansOnlyKey: EnvironmentKey { static let defaultValue = false }
 
 public extension EnvironmentValues {
     /// 表示の言語（キットの文言とフォントの切り替えに使う）
@@ -66,17 +67,24 @@ public extension EnvironmentValues {
         get { self[KitFontsKey.self] }
         set { self[KitFontsKey.self] = newValue }
     }
+    /// true なら英語でもまわるサンズ（言語で書体を変えない）。false なら英語は Allo
+    var mawaruSansOnly: Bool {
+        get { self[SansOnlyKey.self] }
+        set { self[SansOnlyKey.self] = newValue }
+    }
 }
 
 public extension View {
     /// キットのテーマをかける。言語・フォントと字の段（本文）をそろえる。
     /// 色は iOS 標準のまま（強調は青、スイッチは緑、地と行はシステムの色）。iOS では Android 版の色に合わせない（2026-12-07 Kinari）
     /// 文字の色は上から一律にかけない（標準のボタンの白い字・削除の赤など、OS が部品ごとに決める色を消してしまうため）
-    func mawaruTheme(language: MawaruLanguage = .device, kitFonts: Bool = true) -> some View {
+    /// sansOnly が true なら英語でもまわるサンズ（文言の言語は language のまま）
+    func mawaruTheme(language: MawaruLanguage = .device, kitFonts: Bool = true, sansOnly: Bool = false) -> some View {
         MawaruFonts.register()
         return self
             .environment(\.mawaruLanguage, language)
             .environment(\.mawaruKitFonts, kitFonts)
+            .environment(\.mawaruSansOnly, sansOnly)
             .environment(\.locale, language.locale)
             .mawaruFont(.body)
     }

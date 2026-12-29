@@ -44,6 +44,8 @@ struct RootView: View {
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        // 選んでいるときの絵（塗り）。なぞっているあいだ、レンズにかかった部分だけ塗りになる
+        .mawaruTabSelectedImages(tabs.map { $0.selected.uiImage() }, selection: tab)
         // 言語・フォントを変えたら、バーの文字をキットのフォントで作り直す
         .id("\(settings.language.rawValue)-\(settings.kitFonts)")
         .sheet(isPresented: $settingsOpen) { SettingsSheet() }
@@ -51,7 +53,8 @@ struct RootView: View {
     }
 
     private func label(_ i: Int) -> some View {
-        Label { Text(tabs[i].title) } icon: { (tab == i ? tabs[i].selected : tabs[i].icon).image }
+        // ラベルには線の絵。塗りの絵は mawaruTabSelectedImages で渡す
+        Label { Text(tabs[i].title) } icon: { tabs[i].icon.image }
     }
 
     private func stack(_ i: Int) -> some View {
