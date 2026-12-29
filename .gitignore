@@ -14,3 +14,5 @@ ios/.swiftpm/
 ios/build/
 xcuserdata/
 DerivedData/
+ios/Tools/MenuProbe/MenuProbe.xcodeproj/
+ios/Tools/MenuProbe/MenuProbe/Info.plist
