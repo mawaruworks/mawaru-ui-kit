@@ -20,7 +20,9 @@ public extension View {
     /// 標準のタブバーの各タブに、選んでいるときの絵（塗り）を渡す。selection は選んでいるタブ（変わったときに入れ直すため）
     func mawaruTabSelectedImages<Selection: Hashable>(_ images: [UIImage?], selection: Selection) -> some View {
         background {
-            TabSelectedImages(images: images.map { $0?.withRenderingMode(.alwaysTemplate) }, tick: selection.hashValue)
+            // 線の絵から塗りの絵を作るのは Finder の中で、絵が変わったときだけ（毎回作ると、描き直しのたびに
+            // 別の絵として3つとも入れ直され、タブバーが組み直されて重かった。Nook 2026-12-30）
+            TabSelectedImages(images: images, tick: selection.hashValue)
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
         }
@@ -39,7 +41,15 @@ private struct TabSelectedImages: UIViewControllerRepresentable {
     }
 
     final class Finder: UIViewController {
-        var images: [UIImage?] = []
+        /// 渡された絵（UIImage(named:) は同じものを返すので、同じかは === で見る）
+        var images: [UIImage?] = [] {
+            didSet {
+                let same = oldValue.count == images.count && zip(oldValue, images).allSatisfy { $0 === $1 }
+                if !same { templates = images.map { $0?.withRenderingMode(.alwaysTemplate) } }
+            }
+        }
+        /// タブの項目に入れる塗りの絵。渡された絵が変わったときだけ作り直す
+        private var templates: [UIImage?] = []
 
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
@@ -50,8 +60,8 @@ private struct TabSelectedImages: UIViewControllerRepresentable {
         func apply() {
             DispatchQueue.main.async { [weak self] in
                 guard let self, let tabs = self.findTabBarController() else { return }
-                for (i, controller) in (tabs.viewControllers ?? []).enumerated() where i < self.images.count {
-                    guard let image = self.images[i] else { continue }
+                for (i, controller) in (tabs.viewControllers ?? []).enumerated() where i < self.templates.count {
+                    guard let image = self.templates[i] else { continue }
                     if controller.tabBarItem.selectedImage !== image { controller.tabBarItem.selectedImage = image }
                 }
             }
