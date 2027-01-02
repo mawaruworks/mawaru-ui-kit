@@ -45,8 +45,9 @@ public struct MawaruTextStyle: Sendable, Hashable {
 }
 
 public extension MawaruTextStyle {
-    /// いまの言語・フォントの設定・文字の大きさの設定で UIFont を作る
-    func uiFont(language: MawaruLanguage, kitFonts: Bool, dynamicType: DynamicTypeSize?) -> UIFont {
+    /// いまの言語・フォントの設定・文字の大きさの設定で UIFont を作る。
+    /// [sansOnly] が true なら英語でもまわるサンズ（英字は Allo と同じ形が入っている。日本語が混ざっても丸い字で出る）
+    func uiFont(language: MawaruLanguage, kitFonts: Bool, sansOnly: Bool = false, dynamicType: DynamicTypeSize?) -> UIFont {
         let scale = dynamicType.map { Self.scale(for: $0) } ?? 1
         let pt = size * scale
         if serif {
@@ -54,7 +55,7 @@ public extension MawaruTextStyle {
             return base.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: pt) } ?? base
         }
         if !kitFonts { return MawaruFonts.system(size: pt, weight: weight) }
-        return language == .ja ? MawaruFonts.sans(size: pt, weight: weight) : MawaruFonts.allo(size: pt, weight: weight)
+        return language == .ja || sansOnly ? MawaruFonts.sans(size: pt, weight: weight) : MawaruFonts.allo(size: pt, weight: weight)
     }
 
     /// 文字の大きさの設定（Dynamic Type）での倍率。本文の段の伸び方に合わせる
@@ -70,10 +71,11 @@ private struct MawaruFontModifier: ViewModifier {
     let scales: Bool
     @Environment(\.mawaruLanguage) private var language
     @Environment(\.mawaruKitFonts) private var kitFonts
+    @Environment(\.mawaruSansOnly) private var sansOnly
     @Environment(\.dynamicTypeSize) private var dynamicType
 
     func body(content: Content) -> some View {
-        let font = style.uiFont(language: language, kitFonts: kitFonts, dynamicType: scales ? dynamicType : nil)
+        let font = style.uiFont(language: language, kitFonts: kitFonts, sansOnly: sansOnly, dynamicType: scales ? dynamicType : nil)
         let scale = scales ? MawaruTextStyle.scale(for: dynamicType) : 1
         content
             .font(Font(font))
