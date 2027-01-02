@@ -56,6 +56,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimeInput
 import androidx.compose.material3.TimePicker
@@ -395,7 +396,8 @@ fun pickerDateColors(): DatePickerColors {
  * 日付を1つ選ぶシート。中身は M3 の DatePicker（月の横スワイプ・年の一覧は標準のまま）。
  * 確定ボタンはなく、日を押したらそれで決まり、そのままシートが閉じる（長い一覧の [ListPickerSheet] と同じ）。
  * 右上の確定の場所には「カレンダー ⇔ 数字で入力」の切り替えを置く。入力のときは、日付を打ち終えて正しい日になった時点で閉じる。
- * 上の大きな見出しと Cancel / OK、M3 の見出しの中の切り替えは外す
+ * 上の大きな見出しと Cancel / OK、M3 の見出しの中の切り替えは外す。
+ * [latest]：これより後の日は薄くして選べなくする（付き合った日など、もう来た日だけを聞くとき）
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -403,10 +405,18 @@ fun DatePickerSheet(
     title: String,
     selected: LocalDate?,
     onConfirm: (LocalDate) -> Unit,
+    latest: LocalDate? = null,
     onDismiss: () -> Unit,
 ) {
     val nav = rememberSheetNav(Unit)
-    val state = rememberDatePickerState(initialSelectedDateMillis = selected?.toPickerMillis())
+    val selectable = remember(latest) {
+        if (latest == null) DatePickerDefaults.AllDates else object : SelectableDates {
+            private val last = latest.toPickerMillis()
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= last
+            override fun isSelectableYear(year: Int) = year <= latest.year
+        }
+    }
+    val state = rememberDatePickerState(initialSelectedDateMillis = selected?.toPickerMillis(), selectableDates = selectable)
     val pick by rememberUpdatedState(onConfirm)
     // 選んだ日が変わったら（最初の値は除く）決めて閉じる。押した丸が塗られるのを一瞬見せてから閉じる
     LaunchedEffect(state) {
